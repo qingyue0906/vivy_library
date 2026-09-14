@@ -11,6 +11,7 @@ import '../models/library_item.dart';
 import '../models/snapshot_meta.dart';
 import 'app_data_service.dart';
 import 'snapshot_preview.dart';
+import 'source_service.dart';
 
 /// 快照中记录的项目顶层文件条目（只有名称/大小/时间/是否目录，
 /// 不存文件内容；用于快照模式下底部文件面板的只读展示）。
@@ -54,6 +55,11 @@ class SnapshotTree {
   final CategoryNode root;
   final Map<String, List<SnapshotFileEntry>> itemFiles;
 
+  /// 每个项目的来源信息（tree.json item 节点内联的 `.source/` 数据：
+  /// source.json 全文 + files/ 附件清单，键为 item.path）。
+  /// 未记录来源的项目不在表中。见 [_collectSourceData]。
+  final Map<String, Map<String, dynamic>> sourceData;
+
   /// tree.json 的格式版本。>= 2 表示记录了子目录内容（可下钻）；
   /// 旧快照为 1，只能浏览项目顶层。
   final int version;
@@ -61,6 +67,7 @@ class SnapshotTree {
   const SnapshotTree({
     required this.root,
     required this.itemFiles,
+    this.sourceData = const {},
     this.version = 1,
   });
 }
@@ -242,6 +249,10 @@ class SnapshotService {
       }
       final itemFiles = await _collectItemFiles(items, nested: nestedFiles);
 
+      // 1.5 收集每个项目 `.source/` 的来源数据（source.json 全文内联 +
+      //     files/ 附件清单；不复制附件本体，控制快照体积）。
+      final itemSource = await _collectSourceData(items);
+
       // 2. 处理预览图：源预览图自上次处理后未变（size+mtime 指纹一致）
       //    的项目直接复制上次快照里的现成产物，不再解码重编码；
       //    否则短边360 JPEG q80，失败复制原图。
@@ -318,7 +329,7 @@ class SnapshotService {
       }
 
       // 3. 序列化树（版本号 = 2 表示带子目录清单，1 表示仅顶层）
-      final treeJson = _treeToJson(root, previewRefs, itemFiles);
+      final treeJson = _treeToJson(root, previewRefs, itemFiles, itemSource);
       await AppDataService.writeText(
         _treePath(sourcePath, id),
         const JsonEncoder.withIndent('  ').convert({
@@ -480,6 +491,67 @@ class SnapshotService {
     return result;
   }
 
+  /// 收集每个项目 `.source/` 的来源数据（有界并发，键为 item.path）：
+  /// - source.json 全文内联（解析为 map，供快照模式只读查看条目）；
+  /// - `attachments`: files/ 附件清单（name/size/modified）——只记清单
+  ///   不复制文件本体，快照体积不受附件影响；
+  /// 无 `.source/` 的项目不进表。
+  static Future<Map<String, Map<String, dynamic>>> _collectSourceData(
+    List<LibraryItem> items,
+  ) async {
+    final result = <String, Map<String, dynamic>>{};
+    var next = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = next++;
+        if (i >= items.length) return;
+        final item = items[i];
+        final sep = Platform.pathSeparator;
+        final sourceDir =
+            '${item.path}$sep${SourceService.sourceDirName}';
+        final jsonFile = File('$sourceDir$sep${SourceService.fileName}');
+        Map<String, dynamic>? bundle;
+        if (await jsonFile.exists()) {
+          try {
+            final decoded =
+                jsonDecode(await jsonFile.readAsString(encoding: utf8));
+            if (decoded is Map<String, dynamic>) bundle = decoded;
+          } catch (_) {}
+        }
+        final filesDir = Directory(
+            '$sourceDir$sep${SourceService.filesDirName}');
+        final attachments = <Map<String, dynamic>>[];
+        if (await filesDir.exists()) {
+          try {
+            await for (final e
+                in filesDir.list(recursive: true, followLinks: false)) {
+              if (e is! File) continue;
+              try {
+                final stat = await e.stat();
+                attachments.add({
+                  'name': e.path
+                      .substring(filesDir.path.length + 1)
+                      .replaceAll('\\', '/'),
+                  'size': stat.size,
+                  'modified': stat.modified.toIso8601String(),
+                });
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+        if (bundle == null && attachments.isEmpty) continue;
+        result[item.path] = {
+          if (bundle != null) ...bundle,
+          'attachments': attachments,
+        };
+      }
+    }
+
+    final count = items.isEmpty ? 0 : 16.clamp(1, items.length);
+    await Future.wait(List.generate(count, (_) => worker()));
+    return result;
+  }
+
   /// 枚举 [dir] 下的条目：本层结果追加到 [out]；当 [nested] 为真且未达深度上限时，
   /// 递归把各子目录内容写入 [subDirs]（键为相对项目根目录的路径；[rel] 为空表示
   /// 项目根自身，故项目根不进入 [subDirs]）。
@@ -627,21 +699,24 @@ class SnapshotService {
     CategoryNode root,
     Map<String, String> previewRefs,
     Map<String, _ItemFileListing> itemFiles,
+    Map<String, Map<String, dynamic>> itemSource,
   ) {
-    return _nodeToJson(root, previewRefs, itemFiles);
+    return _nodeToJson(root, previewRefs, itemFiles, itemSource);
   }
 
   static Map<String, dynamic> _nodeToJson(
     CategoryNode node,
     Map<String, String> previewRefs,
     Map<String, _ItemFileListing> itemFiles,
+    Map<String, Map<String, dynamic>> itemSource,
   ) {
     return {
       'path': node.path,
       'name': node.name,
       'info': node.info?.toJson(),
       'subDirs': [
-        for (final s in node.subDirs) _nodeToJson(s, previewRefs, itemFiles),
+        for (final s in node.subDirs)
+          _nodeToJson(s, previewRefs, itemFiles, itemSource),
       ],
       'items': [
         for (final i in node.items)
@@ -667,6 +742,10 @@ class SnapshotService {
                 for (final e in itemFiles[i.path]!.subDirs.entries)
                   e.key: [for (final f in e.value) f.toJson()],
               },
+            // 来源信息内联（source.json 全文 + files/ 附件清单）。
+            // 同为只做加法的可选字段：旧版本 App 忽略，新版本 App 读
+            // 旧快照时无此字段 → 来源入口不显示。
+            if (itemSource.containsKey(i.path)) 'source': itemSource[i.path],
           },
       ],
       'files': [
@@ -686,14 +765,21 @@ class SnapshotService {
     int version = 1,
   ]) {
     final itemFiles = <String, List<SnapshotFileEntry>>{};
-    final root = _nodeFromJson(json, snapDir, itemFiles);
-    return SnapshotTree(root: root, itemFiles: itemFiles, version: version);
+    final sourceData = <String, Map<String, dynamic>>{};
+    final root = _nodeFromJson(json, snapDir, itemFiles, sourceData);
+    return SnapshotTree(
+      root: root,
+      itemFiles: itemFiles,
+      sourceData: sourceData,
+      version: version,
+    );
   }
 
   static CategoryNode _nodeFromJson(
     Map<String, dynamic> json,
     String snapDir,
     Map<String, List<SnapshotFileEntry>> itemFiles,
+    Map<String, Map<String, dynamic>> sourceData,
   ) {
     final infoRaw = json['info'];
     final items = <LibraryItem>[];
@@ -718,6 +804,12 @@ class SnapshotService {
         files.add(SnapshotFileEntry.fromJson(f as Map<String, dynamic>));
       }
       itemFiles[item.path] = files;
+
+      // 来源信息内联（创建时有 .source/ 的项目才有此字段）。
+      final srcRaw = m['source'];
+      if (srcRaw is Map<String, dynamic>) {
+        sourceData[item.path] = srcRaw;
+      }
 
       // 子目录清单（版本 2+）：展开成"绝对目录路径 -> 条目"并入同一张表，
       // 使文件面板可以像普通目录一样按当前目录直接查表（无需识别快照结构）。
@@ -757,7 +849,8 @@ class SnapshotService {
           : ItemInfo.fromJson(infoRaw as Map<String, dynamic>, ItemInfo.hardcodedDefaults),
       subDirs: [
         for (final s in (json['subDirs'] as List<dynamic>? ?? []))
-          _nodeFromJson(s as Map<String, dynamic>, snapDir, itemFiles),
+          _nodeFromJson(
+              s as Map<String, dynamic>, snapDir, itemFiles, sourceData),
       ],
       items: items,
       files: files,

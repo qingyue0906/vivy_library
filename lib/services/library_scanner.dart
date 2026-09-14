@@ -9,6 +9,7 @@ import '../models/category_node.dart';
 import '../models/item_info.dart';
 import '../models/library_item.dart';
 import '../models/direct_file.dart';
+import 'source_service.dart';
 
 /// 支持的预览图后缀,对应 Python 里的 PREVIEW_EXTS。
 const List<String> previewExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
@@ -460,7 +461,13 @@ class LibraryScanner {
       final isInfoFile = fileName == 'info.json';
       final isPreviewFile =
           fileName.startsWith('preview') && _hasPreviewExtension(fileName);
-      if (!isInfoFile && !isPreviewFile) {
+      // .source/source.json 是来源元数据，与 info.json/preview 同待遇：
+      // 不计入"最新业务文件时间"（避免编辑来源让项目在排序里冒泡）。
+      // 大小仍计入；.source/files/ 下的附件照常计入大小与时间。
+      final isSourceMetaFile =
+          rel.startsWith('${SourceService.sourceDirName}/') &&
+              fileName == SourceService.fileName;
+      if (!isInfoFile && !isPreviewFile && !isSourceMetaFile) {
         final modified = e.modified;
         if (latestModifiedTime == null ||
             modified.isAfter(latestModifiedTime)) {

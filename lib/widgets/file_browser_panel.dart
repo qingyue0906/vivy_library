@@ -15,15 +15,18 @@ import '../services/translations.dart';
 import '../services/comic_playlist_service.dart';
 import '../services/ebook_service.dart';
 import '../services/audio_tag_service.dart';
+import '../services/source_service.dart';
 import 'exe_picker_dialog.dart';
 import 'file_properties_dialog.dart';
 import 'compact_level.dart';
 import 'gif_image.dart';
 import 'script_result_dialog.dart';
 import 'smooth_scroll.dart';
+import 'source_manager_page.dart';
 
 /// 判断目录在文件浏览器当前设置下是否显示"空状态"（目录不存在 / 为空 /
-/// 仅含 Info/Preview 等隐藏系统文件）。供父面板决定是否让内容铺满剩余空间。
+/// 仅含 Info/Preview/.source 等隐藏系统项）。供父面板决定是否让内容铺满
+/// 剩余空间。`.source/` 是来源信息入口，不算业务内容。
 bool browserShowsEmptyState(String itemPath, bool showSystemFiles) {
   final dir = Directory(itemPath);
   if (!dir.existsSync()) return true;
@@ -37,7 +40,8 @@ bool browserShowsEmptyState(String itemPath, bool showSystemFiles) {
     final name = e.path.replaceAll('\\', '/').split('/').last.toLowerCase();
     final isInfo = name == 'info.json';
     final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
-    if (!isInfo && !isPreview) return false;
+    final isSource = name == SourceService.sourceDirName && e is Directory;
+    if (!isInfo && !isPreview && !isSource) return false;
   }
   return true;
 }
@@ -548,33 +552,98 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     );
   }
 
+  /// 当前浏览目录是否显示"来源信息"入口磁贴：仅项目根目录、且存在
+  /// `.source/`（正常模式看磁盘；快照模式看快照是否记录了来源数据）。
+  bool _showSourceTile(List<_FileEntry> raw) {
+    if (_canGoUp) return false; // .source 只存在于项目根
+    if (widget.state.isSnapshotMode) {
+      return widget.state.snapshotSourceData
+          .containsKey(widget.item.path);
+    }
+    return raw.any((e) =>
+        e.isDir &&
+        e.name.toLowerCase() == SourceService.sourceDirName);
+  }
+
+  /// 打开项目的来源信息管理页。[filterPaths] 为项目内相对路径过滤
+  /// （右键文件进入时传所选文件，磁贴进入时为空显示全部）。
+  ///
+  /// 注意：本方法会被右键菜单的 `showMenu().then(...)` 异步回调调用，
+  /// 那时 `context` 已跨越 async gap，且菜单关闭后组件可能已卸载 ——
+  /// 因此进入前先做 mounted 检查，避免对已卸载 State 用 context 抛
+  /// "Null check operator used on a null value"（会连带污染 MouseTracker）。
+  Future<void> _openSourceManager(
+      {Set<String> filterPaths = const {}}) async {
+    if (!mounted) return;
+    final navigator = Navigator.of(context);
+    await navigator.push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => SourceManagerPage(
+          item: widget.item,
+          state: widget.state,
+          filterPaths: filterPaths,
+        ),
+      ),
+    );
+    // 管理页里可能首次创建了 .source/（或删除了条目），返回后刷新磁贴。
+    if (!mounted) return;
+    _invalidateRawCache();
+    setState(() {});
+  }
+
   Widget _buildFileGrid(BuildContext context, double c, {bool shrinkWrap = false}) {
     final raw = _getRawList();
-    final visible = widget.state.showSystemFiles
-        ? raw
-        : raw.where((f) {
-            final name = _baseName(f.path).toLowerCase();
-            final isInfo = name == 'info.json';
-            final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
-            return !isInfo && !isPreview;
-          }).toList();
+    final showSourceTile = _showSourceTile(raw);
+    final visible = raw.where((f) {
+      final name = _baseName(f.path).toLowerCase();
+      // .source/ 不作为普通目录显示：它被专属"来源信息"磁贴替代
+      //（与 showSystemFiles 开关无关）。
+      if (f.isDir && name == SourceService.sourceDirName) return false;
+      if (widget.state.showSystemFiles) return true;
+      final isInfo = name == 'info.json';
+      final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
+      return !isInfo && !isPreview;
+    }).toList();
 
-    // 只有真实文件路径参与全选 / 连选；"返回上一级"磁贴是伪条目，不参与。
+    // 只有真实文件路径参与全选 / 连选；"返回上一级"与来源磁贴是伪条目，不参与。
     final visiblePaths = visible.map((e) => e.path).toList();
     final canGoUp = _canGoUp;
     final isEmpty = visible.isEmpty;
 
-    final total = visible.length + (canGoUp ? 1 : 0);
+    final total =
+        visible.length + (canGoUp ? 1 : 0) + (showSourceTile ? 1 : 0);
 
     Widget itemBuilder(BuildContext context, int index) {
-      if (canGoUp && index == 0) {
-        return _UpGridItem(
-          compactLevel: c,
-          label: Strings.t('goUpOneLevel'),
-          onTap: _goUp,
-        );
+      var idx = index;
+      if (canGoUp) {
+        if (idx == 0) {
+          return _UpGridItem(
+            compactLevel: c,
+            label: Strings.t('goUpOneLevel'),
+            onTap: _goUp,
+          );
+        }
+        idx--;
       }
-      return _buildFileItem(context, visible[index - (canGoUp ? 1 : 0)], c);
+      if (showSourceTile) {
+        if (idx == 0) {
+          return _SourceGridItem(
+            compactLevel: c,
+            label: Strings.t('sourceInfo'),
+            // 包一层：_openSourceManager 返回 Future，直接当 VoidCallback 传
+            // 会让其内部异常变成"未捕获的异步错误"（表现为 Another exception
+            // was thrown，且污染后续手势派发）。这里显式捕获并记录。
+            onTap: () {
+              _openSourceManager().catchError((Object e, StackTrace st) {
+                debugPrint('openSourceManager failed: $e\n$st');
+              });
+            },
+          );
+        }
+        idx--;
+      }
+      return _buildFileItem(context, visible[idx], c);
     }
 
     // 按当前目录重建滚动视图：进入/返回目录后滚动位置回到顶部。
@@ -611,7 +680,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
 
     // 空态与非空态的内容必须不同：空态【绝不能】出现 viewport 或 LayoutBuilder，
     // 详见 [_buildEmptyContent] 的说明。
-    final content = isEmpty ? _buildEmptyContent(c, canGoUp) : grid;
+    final content =
+        isEmpty ? _buildEmptyContent(c, canGoUp, showSourceTile) : grid;
 
     // 点击空白处清除选中；键盘见 [_onBrowserKey]。
     // Focus 在空态下同样保留：既让 _focusNode 始终挂载，也保证空目录里
@@ -654,7 +724,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   ///
   /// 因此空态只用 Align / Padding / Column(mainAxisSize.min) 这类
   /// 支持 intrinsic 且不依赖父级约束的布局。
-  Widget _buildEmptyContent(double c, bool canGoUp) {
+  Widget _buildEmptyContent(double c, bool canGoUp, bool showSourceTile) {
     // 快照模式下原目录必然不存在，统一显示"无文件"而非"文件夹不存在"。
     final dirMissing = !widget.state.isSnapshotMode &&
         !Directory(_currentDir).existsSync();
@@ -662,6 +732,33 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       dirMissing ? Strings.t('folderNotExist') : Strings.t('noFiles'),
       style: TextStyle(color: Colors.grey.shade500, fontSize: 12 * c),
     );
+    // 项目根目录空但有来源数据：仍给出"来源信息"磁贴入口。
+    // 磁贴用 Align/Padding/Column(min) 摆放——空态布局必须支持固有尺寸，
+    // 不能出现 viewport / LayoutBuilder（详见上方注释）。
+    if (!canGoUp && showSourceTile) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            SizedBox(
+              width: 82 * c,
+              height: 96 * c,
+              child: _SourceGridItem(
+                compactLevel: c,
+                label: Strings.t('sourceInfo'),
+                onTap: () {
+                  _openSourceManager().catchError((Object e, StackTrace st) {
+                    debugPrint('openSourceManager failed: $e\n$st');
+                  });
+                },
+              ),
+            ),
+            SizedBox(height: 8 * c),
+            hint,
+          ],
+        ),
+      );
+    }
     if (!canGoUp) return Center(child: hint);
     // 子目录为空时仍要给出返回入口，否则用户被困在该层级。
     // 磁贴按网格单元尺寸摆放，与网格态视觉一致。
@@ -959,6 +1056,20 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               ],
             ),
           ),
+        // 来源信息：单选=查看该文件的来源（无条目时可新建）；多选=过滤到
+        // 所选文件集合。管理页内始终可"添加来源"。
+        PopupMenuItem(
+          value: 'source',
+          height: 32,
+          child: Row(
+            children: [
+              const Icon(Icons.source_outlined, size: 14),
+              const SizedBox(width: 8),
+              Text(Strings.t('sourceInfo'),
+                  style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
         ..._buildScriptMenuItems(context),
         if (isBatch) ...[
           const PopupMenuDivider(),
@@ -977,6 +1088,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       ],
     ).then((value) async {
       if (value == null) return;
+      if (!mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
         final script = widget.scriptService.scripts.where((s) => s.id == scriptId).firstOrNull;
@@ -1016,6 +1128,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           if (record != null) {
             Process.run(record.path, [file.path]);
           }
+        case 'source':
+          await _openSourceManager(filterPaths: {
+            for (final path in paths)
+              SourceService.toRelPath(widget.item.path, path),
+          });
         case 'rename':
           _showRenameDialog(context, file);
         case 'locate':
@@ -1394,8 +1511,7 @@ class _FileGridItemState extends State<_FileGridItem> {
 ///
 /// 刻意不加 Tooltip / cursor：磁贴自身已有可见文字说明，去掉一层
 /// 悬停监听与浮层，缩小切换目录时需要重建的子树。
-class _UpGridItem extends StatefulWidget {
-  final double compactLevel;
+class _UpGridItem extends StatefulWidget {  final double compactLevel;
   final String label;
   final VoidCallback onTap;
 
@@ -1450,6 +1566,85 @@ class _UpGridItemState extends State<_UpGridItem> {
                   Icons.arrow_upward,
                   size: 26 * c,
                   color: cs.onSurfaceVariant,
+                ),
+              ),
+              SizedBox(height: 4 * c),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9 * c, color: cs.onSurface),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "来源信息"磁贴：替代 `.source/` 目录出现在项目根目录的网格中
+/// （`.source/` 本身从普通列表剔除）。双击/单击进入来源管理页。
+/// 与 _UpGridItem 同样刻意不加 Tooltip / cursor。
+class _SourceGridItem extends StatefulWidget {
+  final double compactLevel;
+  final String label;
+  final VoidCallback onTap;
+
+  const _SourceGridItem({
+    required this.compactLevel,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  State<_SourceGridItem> createState() => _SourceGridItemState();
+}
+
+class _SourceGridItemState extends State<_SourceGridItem> {
+  bool _isHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.compactLevel;
+    final cs = Theme.of(context).colorScheme;
+    return MouseRegion(
+      // mounted 保护：鼠标回调运行在 Flutter 的设备更新阶段内，
+      // 若对已卸载的 State 调 setState 会抛异常，进而污染 MouseTracker
+      // 的重入标志位、导致鼠标整体失效。
+      onEnter: (_) {
+        if (mounted) setState(() => _isHovering = true);
+      },
+      onExit: (_) {
+        if (mounted) setState(() => _isHovering = false);
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: _isHovering
+                ? cs.onSurface.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6 * c),
+          ),
+          padding: EdgeInsets.symmetric(vertical: 4 * c),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 56 * c,
+                height: 56 * c,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6 * c),
+                  color: cs.surfaceContainerHighest,
+                ),
+                child: Icon(
+                  Icons.source_outlined,
+                  size: 26 * c,
+                  color: cs.primary,
                 ),
               ),
               SizedBox(height: 4 * c),

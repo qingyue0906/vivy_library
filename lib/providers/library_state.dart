@@ -64,6 +64,10 @@ class LibraryState extends ChangeNotifier {
   SnapshotMeta? _activeSnapshot;
   Map<String, List<SnapshotFileEntry>> _snapshotItemFiles = {};
 
+  /// 快照内联的来源信息（tree.json item 节点 'source' 字段），
+  /// 键为 item.path；供来源管理页在快照模式下只读展示。
+  Map<String, Map<String, dynamic>> _snapshotSourceData = {};
+
   /// 当前快照的 tree.json 格式版本：>= 2 表示记录了子目录内容（可逐层下钻），
   /// 1（旧快照）只能浏览项目顶层。见 `snapshotSupportsNestedBrowsing`。
   int _snapshotTreeVersion = 1;
@@ -155,6 +159,10 @@ class LibraryState extends ChangeNotifier {
   /// 供文件面板按"当前目录"查表、逐层下钻浏览（只读虚拟列表）。
   Map<String, List<SnapshotFileEntry>> get snapshotItemFiles =>
       _snapshotItemFiles;
+
+  /// 快照内联的来源信息（键为 item.path，值为 source.json 全文 + 附件清单）。
+  Map<String, Map<String, dynamic>> get snapshotSourceData =>
+      _snapshotSourceData;
 
   /// 当前快照是否记录了子目录内容（格式版本 >= 2）。
   /// 旧快照只能浏览项目顶层，进入文件夹时应给出"请重新创建快照"的提示。
@@ -1856,6 +1864,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = true;
     _activeSnapshot = meta;
     _snapshotItemFiles = tree.itemFiles;
+    _snapshotSourceData = tree.sourceData;
     _snapshotTreeVersion = tree.version;
     _currentRootPath = meta.sourcePath;
     _categoryRoot = tree.root;
@@ -1885,6 +1894,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = false;
     _activeSnapshot = null;
     _snapshotItemFiles = {};
+    _snapshotSourceData = {};
     _snapshotTreeVersion = 1;
     _snapshotCreatingCleanup();
     final source = _currentRootPath;
@@ -1906,6 +1916,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = false;
     _activeSnapshot = null;
     _snapshotItemFiles = {};
+    _snapshotSourceData = {};
     _snapshotTreeVersion = 1;
     _isLoading = true;
     _error = null;

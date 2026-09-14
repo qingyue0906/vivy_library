@@ -2690,5 +2690,240 @@ class Strings {
       AppLocale.en: 'Rename Snapshot',
       AppLocale.ja: 'スナップショット名を変更',
     },
+
+    // ======== 来源信息（.source/） ========
+    'delete': {
+      AppLocale.zhHans: '删除',
+      AppLocale.zhHant: '刪除',
+      AppLocale.en: 'Delete',
+      AppLocale.ja: '削除',
+    },
+    'sourceInfo': {
+      AppLocale.zhHans: '来源信息',
+      AppLocale.zhHant: '來源資訊',
+      AppLocale.en: 'Source Info',
+      AppLocale.ja: 'ソース情報',
+    },
+    'snapshotNoSourceData': {
+      AppLocale.zhHans: '此快照未记录来源信息',
+      AppLocale.zhHant: '此快照未記錄來源資訊',
+      AppLocale.en: 'This snapshot has no source info recorded',
+      AppLocale.ja: 'このスナップショットにはソース情報が記録されていません',
+    },
+    'srcManagerTitle': {
+      AppLocale.zhHans: '来源信息',
+      AppLocale.zhHant: '來源資訊',
+      AppLocale.en: 'Source Info',
+      AppLocale.ja: 'ソース情報',
+    },
+    'srcManagerReadOnly': {
+      AppLocale.zhHans: '快照只读',
+      AppLocale.zhHant: '快照唯讀',
+      AppLocale.en: 'Snapshot (read-only)',
+      AppLocale.ja: 'スナップショット（読み取り専用）',
+    },
+    'srcAdd': {
+      AppLocale.zhHans: '添加来源',
+      AppLocale.zhHant: '新增來源',
+      AppLocale.en: 'Add Source',
+      AppLocale.ja: 'ソースを追加',
+    },
+    'srcFilterOn': {
+      AppLocale.zhHans: '已按 {n} 个文件过滤来源',
+      AppLocale.zhHant: '已按 {n} 個檔案過濾來源',
+      AppLocale.en: 'Filtered by {n} file(s)',
+      AppLocale.ja: '{n} 件のファイルでフィルタ中',
+    },
+    'srcNoEntries': {
+      AppLocale.zhHans: '暂无来源记录',
+      AppLocale.zhHant: '暫無來源記錄',
+      AppLocale.en: 'No source records yet',
+      AppLocale.ja: 'ソース記録はまだありません',
+    },
+    'srcAttachmentsTitle': {
+      AppLocale.zhHans: '附件',
+      AppLocale.zhHant: '附件',
+      AppLocale.en: 'Attachments',
+      AppLocale.ja: '添付ファイル',
+    },
+    'srcNoAttachments': {
+      AppLocale.zhHans: '暂无附件',
+      AppLocale.zhHant: '暫無附件',
+      AppLocale.en: 'No attachments',
+      AppLocale.ja: '添付ファイルはありません',
+    },
+    'srcPlatform': {
+      AppLocale.zhHans: '平台',
+      AppLocale.zhHant: '平台',
+      AppLocale.en: 'Platform',
+      AppLocale.ja: 'プラットフォーム',
+    },
+    'srcDownload': {
+      AppLocale.zhHans: '下载',
+      AppLocale.zhHant: '下載',
+      AppLocale.en: 'Download',
+      AppLocale.ja: 'ダウンロード',
+    },
+    'srcProcessing': {
+      AppLocale.zhHans: '处理',
+      AppLocale.zhHant: '處理',
+      AppLocale.en: 'Processing',
+      AppLocale.ja: '処理',
+    },
+    'srcNote': {
+      AppLocale.zhHans: '备注',
+      AppLocale.zhHant: '備註',
+      AppLocale.en: 'Note',
+      AppLocale.ja: 'メモ',
+    },
+    'srcCopy': {
+      AppLocale.zhHans: '复制',
+      AppLocale.zhHant: '複製',
+      AppLocale.en: 'Copy',
+      AppLocale.ja: 'コピー',
+    },
+    'srcCopied': {
+      AppLocale.zhHans: '已复制到剪贴板',
+      AppLocale.zhHant: '已複製到剪貼簿',
+      AppLocale.en: 'Copied to clipboard',
+      AppLocale.ja: 'クリップボードにコピーしました',
+    },
+    'srcEmptySkipped': {
+      AppLocale.zhHans: '来源内容为空，未保存',
+      AppLocale.zhHant: '來源內容為空，未儲存',
+      AppLocale.en: 'Empty source entry was not saved',
+      AppLocale.ja: '空のソースは保存されませんでした',
+    },
+    'srcSaveFailed': {
+      AppLocale.zhHans: '来源信息保存失败',
+      AppLocale.zhHant: '來源資訊儲存失敗',
+      AppLocale.en: 'Failed to save source info',
+      AppLocale.ja: 'ソース情報の保存に失敗しました',
+    },
+    'srcOpenFailed': {
+      AppLocale.zhHans: '打开失败',
+      AppLocale.zhHant: '開啟失敗',
+      AppLocale.en: 'Failed to open',
+      AppLocale.ja: '開くのに失敗しました',
+    },
+    'srcAttachmentMissing': {
+      AppLocale.zhHans: '附件不存在或已被删除',
+      AppLocale.zhHant: '附件不存在或已被刪除',
+      AppLocale.en: 'Attachment is missing or deleted',
+      AppLocale.ja: '添付ファイルが存在しないか、削除されました',
+    },
+    'srcReadOnlyAttachment': {
+      AppLocale.zhHans: '快照模式下附件不可打开',
+      AppLocale.zhHant: '快照模式下附件不可開啟',
+      AppLocale.en: 'Attachments cannot be opened in snapshot mode',
+      AppLocale.ja: 'スナップショットモードでは添付ファイルを開けません',
+    },
+    'srcDeleteAttachment': {
+      AppLocale.zhHans: '删除附件',
+      AppLocale.zhHant: '刪除附件',
+      AppLocale.en: 'Delete Attachment',
+      AppLocale.ja: '添付ファイルを削除',
+    },
+    'srcDeleteConfirmTitle': {
+      AppLocale.zhHans: '删除来源记录',
+      AppLocale.zhHant: '刪除來源記錄',
+      AppLocale.en: 'Delete Source Record',
+      AppLocale.ja: 'ソース記録を削除',
+    },
+    'srcDeleteConfirm': {
+      AppLocale.zhHans: '确定删除这条来源记录吗？不会删除项目文件本身。',
+      AppLocale.zhHant: '確定刪除這條來源記錄嗎？不會刪除專案檔案本身。',
+      AppLocale.en:
+          'Delete this source record? Project files themselves are not affected.',
+      AppLocale.ja: 'このソース記録を削除しますか？プロジェクトファイルには影響しません。',
+    },
+    'srcDeleteAttachmentConfirmTitle': {
+      AppLocale.zhHans: '删除附件',
+      AppLocale.zhHant: '刪除附件',
+      AppLocale.en: 'Delete Attachment',
+      AppLocale.ja: '添付ファイルを削除',
+    },
+    'srcDeleteAttachmentConfirm': {
+      AppLocale.zhHans: '确定删除附件文件“{name}”吗？引用它的来源条目会同步移除引用。',
+      AppLocale.zhHant: '確定刪除附件檔案「{name}」嗎？引用它的來源條目會同步移除引用。',
+      AppLocale.en:
+          'Delete attachment file "{name}"? References in source entries will be removed as well.',
+      AppLocale.ja:
+          '添付ファイル「{name}」を削除しますか？参照するソース項目からも参照が削除されます。',
+    },
+    'srcDeleteAttachmentFailed': {
+      AppLocale.zhHans: '附件删除失败',
+      AppLocale.zhHant: '附件刪除失敗',
+      AppLocale.en: 'Failed to delete attachment',
+      AppLocale.ja: '添付ファイルの削除に失敗しました',
+    },
+    'srcEditTitle': {
+      AppLocale.zhHans: '编辑来源',
+      AppLocale.zhHant: '編輯來源',
+      AppLocale.en: 'Edit Source',
+      AppLocale.ja: 'ソースを編集',
+    },
+    'srcAddTitle': {
+      AppLocale.zhHans: '添加来源',
+      AppLocale.zhHant: '新增來源',
+      AppLocale.en: 'Add Source',
+      AppLocale.ja: 'ソースを追加',
+    },
+    'srcFiles': {
+      AppLocale.zhHans: '关联文件',
+      AppLocale.zhHant: '關聯檔案',
+      AppLocale.en: 'Linked Files',
+      AppLocale.ja: '関連ファイル',
+    },
+    'srcNoFileChip': {
+      AppLocale.zhHans: '未关联文件',
+      AppLocale.zhHant: '未關聯檔案',
+      AppLocale.en: 'No linked files',
+      AppLocale.ja: '関連ファイルなし',
+    },
+    'srcPlatformUrl': {
+      AppLocale.zhHans: '平台网址',
+      AppLocale.zhHant: '平台網址',
+      AppLocale.en: 'Platform URL',
+      AppLocale.ja: 'プラットフォーム URL',
+    },
+    'srcDownloadUrl': {
+      AppLocale.zhHans: '下载链接',
+      AppLocale.zhHant: '下載連結',
+      AppLocale.en: 'Download Link',
+      AppLocale.ja: 'ダウンロードリンク',
+    },
+    'srcDownloadUrlHint': {
+      AppLocale.zhHans: '直链、网盘分享链接与提取码等，可多行',
+      AppLocale.zhHant: '直鏈、網盤分享連結與提取碼等，可多行',
+      AppLocale.en:
+          'Direct link, cloud share link & extraction code, etc. (multi-line)',
+      AppLocale.ja:
+          '直リンク、クラウド共有リンクとパスコードなど（複数行可）',
+    },
+    'srcProcessingHint': {
+      AppLocale.zhHans: '压缩包密码、二次压制说明等',
+      AppLocale.zhHant: '壓縮包密碼、二次壓制說明等',
+      AppLocale.en: 'Archive password, re-encode notes, etc.',
+      AppLocale.ja: '圧縮パスワード、再エンコードの説明など',
+    },
+    'srcAttachments': {
+      AppLocale.zhHans: '附件',
+      AppLocale.zhHant: '附件',
+      AppLocale.en: 'Attachments',
+      AppLocale.ja: '添付ファイル',
+    },
+    'srcNoAttachment': {
+      AppLocale.zhHans: '无附件',
+      AppLocale.zhHant: '無附件',
+      AppLocale.en: 'No attachments',
+      AppLocale.ja: '添付ファイルなし',
+    },
+    'srcAddAttachment': {
+      AppLocale.zhHans: '添加附件',
+      AppLocale.zhHant: '新增附件',
+      AppLocale.en: 'Add Attachment',
+      AppLocale.ja: '添付ファイルを追加',
+    },
   };
 }

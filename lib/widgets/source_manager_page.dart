@@ -1,0 +1,1305 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:window_manager/window_manager.dart';
+
+import '../models/library_item.dart';
+import '../providers/library_state.dart';
+import '../services/audio_playlist_service.dart';
+import '../services/audio_tag_service.dart';
+import '../services/comic_playlist_service.dart';
+import '../services/ebook_playlist_service.dart';
+import '../services/ebook_service.dart';
+import '../services/settings_service.dart';
+import '../services/source_service.dart';
+import '../services/translations.dart';
+import '../services/video_playlist_service.dart';
+import 'audio_player_page.dart';
+import 'comic_reader_page.dart';
+import 'compact_level.dart';
+import 'ebook_reader_page.dart';
+import 'edge_html_viewer_page.dart';
+import 'gif_image.dart';
+import 'smooth_scroll.dart';
+import 'source_edit_dialog.dart';
+import 'video_player_page.dart';
+
+/// 项目来源信息管理页（全屏）。
+///
+/// 左栏为来源条目列表（可按文件过滤），右栏为 `.source/files/` 附件区
+/// （磁盘扫描式：未被任何条目引用的孤儿附件同样可见）。快照模式下整页
+/// 只读，附件清单来自快照记录、无法打开。
+class SourceManagerPage extends StatefulWidget {
+  final LibraryItem item;
+  final LibraryState? state;
+
+  /// 初始过滤：只显示标注了这些项目内相对路径（`/` 分隔）的条目；
+  /// 右键"来源信息"进入时传入所选文件，从磁贴进入时为空（显示全部）。
+  final Set<String> filterPaths;
+
+  const SourceManagerPage({
+    super.key,
+    required this.item,
+    this.state,
+    this.filterPaths = const {},
+  });
+
+  @override
+  State<SourceManagerPage> createState() => _SourceManagerPageState();
+}
+
+class _SourceManagerPageState extends State<SourceManagerPage>
+    with WindowListener {
+  bool _loading = true;
+  SourceBundle _bundle = SourceBundle.empty();
+  List<_Attachment> _attachments = [];
+  bool _isMaximized = false;
+  String? _selectedAttachment;
+  DateTime? _lastTileTapTime;
+
+  bool get _readOnly => widget.state?.isSnapshotMode ?? false;
+
+  bool get _hasFilter => widget.filterPaths.isNotEmpty;
+
+  /// 过滤后的条目（快照下同样生效）。
+  List<SourceEntry> get _filteredEntries {
+    if (!_hasFilter) return _bundle.entries;
+    return _bundle.entries
+        .where((e) => e.files.any(widget.filterPaths.contains))
+        .toList();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    windowManager.addListener(this);
+    windowManager.isMaximized().then((v) {
+      if (mounted) setState(() => _isMaximized = v);
+    });
+    _reload();
+  }
+
+  @override
+  void dispose() {
+    windowManager.removeListener(this);
+    super.dispose();
+  }
+
+  @override
+  void onWindowMaximize() {
+    if (mounted) setState(() => _isMaximized = true);
+  }
+
+  @override
+  void onWindowUnmaximize() {
+    if (mounted) setState(() => _isMaximized = false);
+  }
+
+  Future<void> _toggleMaximize() async {
+    if (_isMaximized) {
+      await windowManager.unmaximize();
+    } else {
+      await windowManager.maximize();
+    }
+  }
+
+  // ====================== 数据加载 ======================
+
+  Future<void> _reload() async {
+    if (_readOnly) {
+      // 快照模式：数据来自 tree.json 里内联的来源信息（附件只是清单）。
+      final data = widget.state?.snapshotSourceData[widget.item.path];
+      final bundle = data == null
+          ? SourceBundle.empty()
+          : SourceBundle.fromJson(data);
+      final raw = (data?['attachments'] as List<dynamic>? ?? const []);
+      final list = <_Attachment>[];
+      for (final a in raw) {
+        if (a is! Map<String, dynamic>) continue;
+        final name = (a['name'] as String?) ?? '';
+        if (name.isEmpty) continue;
+        list.add(_Attachment(
+          rel: '${SourceService.filesDirName}/$name',
+          absPath: null,
+          sizeInBytes: (a['size'] as num?)?.toInt() ?? 0,
+          modifiedTime:
+              DateTime.tryParse(a['modified'] as String? ?? '') ??
+                  DateTime.fromMillisecondsSinceEpoch(0),
+        ));
+      }
+      list.sort((a, b) => a.rel.compareTo(b.rel));
+      if (!mounted) return;
+      setState(() {
+        _bundle = bundle;
+        _attachments = list;
+        _loading = false;
+      });
+      return;
+    }
+
+    final bundle = await SourceService.load(widget.item.path);
+    final attachments = await _scanAttachments();
+    if (!mounted) return;
+    setState(() {
+      _bundle = bundle;
+      _attachments = attachments;
+      _loading = false;
+    });
+  }
+
+  /// 递归扫描 `.source/files/`，返回全部附件（含未被条目引用的孤儿）。
+  Future<List<_Attachment>> _scanAttachments() async {
+    final dir = Directory(SourceService.filesDirOf(widget.item.path));
+    if (!await dir.exists()) return [];
+    final out = <_Attachment>[];
+    try {
+      await for (final e
+          in dir.list(recursive: true, followLinks: false)) {
+        if (e is! File) continue;
+        try {
+          final stat = await e.stat();
+          final rel =
+              '${SourceService.filesDirName}/'
+              '${e.path.substring(dir.path.length + 1)}'.replaceAll('\\', '/');
+          out.add(_Attachment(
+            rel: rel,
+            absPath: e.path,
+            sizeInBytes: stat.size,
+            modifiedTime: stat.modified,
+          ));
+        } catch (_) {}
+      }
+    } catch (_) {}
+    out.sort((a, b) => a.rel.compareTo(b.rel));
+    return out;
+  }
+
+  // ====================== 保存 ======================
+
+  Future<void> _persist(SourceBundle bundle) async {
+    final ok = await SourceService.save(widget.item.path, bundle);
+    if (!mounted) return;
+    if (!ok) {
+      _toast(Strings.t('srcSaveFailed'), error: true);
+      return;
+    }
+    await _reload();
+  }
+
+  // ====================== 构建 ======================
+
+  @override
+  Widget build(BuildContext context) {
+    final c = CompactLevel.of(context);
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      backgroundColor: cs.surface,
+      body: Column(
+        children: [
+          _buildToolbar(context, c, cs),
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : LayoutBuilder(
+                    builder: (context, constraints) {
+                      final wide = constraints.maxWidth >= 900;
+                      if (wide) {
+                        return Row(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            SizedBox(
+                              width: 420,
+                              child: _buildEntriesPane(c, cs),
+                            ),
+                            VerticalDivider(
+                                width: 1, color: cs.outlineVariant),
+                            Expanded(child: _buildAttachmentsPane(c, cs)),
+                          ],
+                        );
+                      }
+                      return SmoothScroll(
+                        builder: (context, controller, physics) =>
+                            ListView(
+                          controller: controller,
+                          physics: physics,
+                          children: [
+                            _buildEntriesList(c, cs, shrink: true),
+                            Divider(color: cs.outlineVariant),
+                            _buildAttachmentsList(c, cs),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ====================== 顶栏 ======================
+
+  Widget _buildToolbar(BuildContext context, double c, ColorScheme cs) {
+    return Container(
+      height: 36 * c,
+      padding: EdgeInsets.only(left: 8 * c),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        border: Border(bottom: BorderSide(color: cs.outlineVariant)),
+      ),
+      // 与主界面标题栏一致的两层结构：底层全幅拖拽，上层按钮吸收事件。
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: DragToMoveArea(child: const SizedBox.expand()),
+          ),
+          Positioned.fill(
+            child: Row(
+              children: [
+                _toolbarIconButton(
+                  c: c,
+                  cs: cs,
+                  icon: Icons.arrow_back,
+                  tooltip: Strings.t('back'),
+                  onTap: () => Navigator.of(context).pop(),
+                ),
+                SizedBox(width: 6 * c),
+                Icon(Icons.source_outlined,
+                    size: 14 * c, color: cs.onSurfaceVariant),
+                SizedBox(width: 6 * c),
+                Expanded(
+                  child: DragToMoveArea(
+                    child: Container(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        '${widget.item.info.title} · ${Strings.t('srcManagerTitle')}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                            fontSize: 12 * c, color: cs.onSurface),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_readOnly)
+                  Padding(
+                    padding: EdgeInsets.only(right: 8 * c),
+                    child: Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 6 * c, vertical: 2 * c),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4 * c),
+                      ),
+                      child: Text(
+                        Strings.t('srcManagerReadOnly'),
+                        style: TextStyle(
+                            fontSize: 10 * c, color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  ),
+                if (!_readOnly)
+                  Padding(
+                    padding: EdgeInsets.only(right: 8 * c),
+                    child: OutlinedButton.icon(
+                      onPressed: _addEntry,
+                      icon: Icon(Icons.add, size: 14 * c),
+                      label: Text(
+                        Strings.t('srcAdd'),
+                        style: TextStyle(fontSize: 11 * c),
+                      ),
+                    ),
+                  ),
+                _toolbarIconButton(
+                  c: c,
+                  cs: cs,
+                  icon: Icons.horizontal_rule,
+                  tooltip: Strings.t('minimize'),
+                  padding: 8,
+                  iconSize: 16,
+                  onTap: () => windowManager.minimize(),
+                ),
+                SizedBox(width: 4 * c),
+                _toolbarIconButton(
+                  c: c,
+                  cs: cs,
+                  icon: _isMaximized ? Icons.crop_square : Icons.crop_16_9,
+                  tooltip: Strings.t('maximize'),
+                  padding: 8,
+                  iconSize: 16,
+                  onTap: _toggleMaximize,
+                ),
+                SizedBox(width: 4 * c),
+                _toolbarIconButton(
+                  c: c,
+                  cs: cs,
+                  icon: Icons.close,
+                  tooltip: Strings.t('closePanel'),
+                  padding: 8,
+                  iconSize: 16,
+                  onTap: () => Navigator.of(context).pop(),
+                  color: Colors.red.shade400,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _toolbarIconButton({
+    required double c,
+    required ColorScheme cs,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color? color,
+    double padding = 5,
+    double iconSize = 15,
+  }) {
+    final iconColor = color ?? cs.onSurfaceVariant;
+    return Tooltip(
+      message: tooltip,
+      waitDuration: const Duration(milliseconds: 300),
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(6 * c),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(6 * c),
+          hoverColor: cs.onSurface.withValues(alpha: 0.08),
+          child: Padding(
+            padding: EdgeInsets.all(padding * c),
+            child: Icon(icon, size: iconSize * c, color: iconColor),
+          ),
+        ),
+      ),
+    );
+  }
+
+  // ====================== 条目栏 ======================
+
+  Widget _buildEntriesPane(double c, ColorScheme cs) {
+    return SmoothScroll(
+      builder: (context, controller, physics) => ListView(
+        controller: controller,
+        physics: physics,
+        padding: const EdgeInsets.all(12),
+        children: [
+          _buildFilterBanner(c, cs),
+          _buildEntriesList(c, cs, shrink: false),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEntriesList(double c, ColorScheme cs, {required bool shrink}) {
+    final entries = _filteredEntries;
+    if (entries.isEmpty) {
+      return _buildEntriesEmpty(c, cs);
+    }
+    final list = Column(
+      children: [
+        for (var i = 0; i < entries.length; i++) ...[
+          if (i > 0) SizedBox(height: 8 * c),
+          _buildEntryCard(entries[i], c, cs),
+        ],
+      ],
+    );
+    if (shrink) return list;
+    return list;
+  }
+
+  Widget _buildFilterBanner(double c, ColorScheme cs) {
+    if (!_hasFilter) return const SizedBox.shrink();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.symmetric(horizontal: 10 * c, vertical: 6 * c),
+      decoration: BoxDecoration(
+        color: cs.primary.withValues(alpha: 0.08),
+        borderRadius: BorderRadius.circular(6 * c),
+        border: Border.all(color: cs.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          Icon(Icons.filter_alt, size: 13 * c, color: cs.primary),
+          SizedBox(width: 6 * c),
+          Expanded(
+            child: Text(
+              Strings.tn('srcFilterOn',
+                  {'n': '${widget.filterPaths.length}'}),
+              style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          InkWell(
+            onTap: () {
+              // 清除过滤：弹回本页的"无过滤"版本（重建路由参数）。
+              Navigator.of(context).pushReplacement(
+                MaterialPageRoute(
+                  fullscreenDialog: true,
+                  builder: (_) => SourceManagerPage(
+                    item: widget.item,
+                    state: widget.state,
+                  ),
+                ),
+              );
+            },
+            borderRadius: BorderRadius.circular(4 * c),
+            child: Padding(
+              padding: EdgeInsets.all(2 * c),
+              child: Icon(Icons.close,
+                  size: 13 * c, color: cs.onSurfaceVariant),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEntriesEmpty(double c, ColorScheme cs) {
+    // 本方法的结果会被放进外层 ListView 的 children 中，故给一个确定高度，
+    // 避免依赖 unbounded 约束下的 Center 收缩行为。
+    return SizedBox(
+      height: 160 * c,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.source_outlined,
+              size: 40 * c, color: cs.onSurfaceVariant.withValues(alpha: 0.4)),
+          SizedBox(height: 10 * c),
+          Text(
+            Strings.t('srcNoEntries'),
+            style: TextStyle(
+                fontSize: 12 * c, color: cs.onSurfaceVariant),
+          ),
+          if (!_readOnly) ...[
+            SizedBox(height: 12 * c),
+            FilledButton.tonalIcon(
+              onPressed: _addEntry,
+              icon: Icon(Icons.add, size: 14 * c),
+              label: Text(Strings.t('srcAdd'),
+                  style: TextStyle(fontSize: 12 * c)),
+            ),
+          ],
+        ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEntryCard(SourceEntry entry, double c, ColorScheme cs) {
+    final referenced = entry.attachments
+        .toSet()
+        .intersection(_attachments.map((a) => a.rel).toSet());
+    return Container(
+      padding: EdgeInsets.all(10 * c),
+      decoration: BoxDecoration(
+        color: cs.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(8 * c),
+        border: Border.all(color: cs.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildEntryFiles(entry, c, cs),
+              ),
+              if (!_readOnly) ...[
+                SizedBox(width: 4 * c),
+                _entryAction(
+                  c: c,
+                  cs: cs,
+                  icon: Icons.edit_outlined,
+                  tooltip: Strings.t('edit'),
+                  onTap: () => _editEntry(entry),
+                ),
+                _entryAction(
+                  c: c,
+                  cs: cs,
+                  icon: Icons.delete_outline,
+                  tooltip: Strings.t('delete'),
+                  onTap: () => _deleteEntry(entry),
+                  color: Colors.red.shade400,
+                ),
+              ],
+            ],
+          ),
+          SizedBox(height: 6 * c),
+          _buildUrlRow(
+            c: c,
+            cs: cs,
+            icon: Icons.language,
+            label: Strings.t('srcPlatform'),
+            value: entry.platformUrl,
+            canOpen: true,
+          ),
+          _buildUrlRow(
+            c: c,
+            cs: cs,
+            icon: Icons.download,
+            label: Strings.t('srcDownload'),
+            value: entry.downloadUrl,
+            canOpen: entry.downloadUrl.trim().startsWith('http'),
+          ),
+          _buildUrlRow(
+            c: c,
+            cs: cs,
+            icon: Icons.build_outlined,
+            label: Strings.t('srcProcessing'),
+            value: entry.processing,
+            canOpen: false,
+          ),
+          _buildUrlRow(
+            c: c,
+            cs: cs,
+            icon: Icons.notes,
+            label: Strings.t('srcNote'),
+            value: entry.note,
+            canOpen: false,
+          ),
+          if (referenced.isNotEmpty) ...[
+            SizedBox(height: 4 * c),
+            Wrap(
+              spacing: 6 * c,
+              runSpacing: 4 * c,
+              children: [
+                for (final rel in referenced)
+                  ActionChip(
+                    visualDensity: VisualDensity.compact,
+                    materialTapTargetSize:
+                        MaterialTapTargetSize.shrinkWrap,
+                    avatar: Icon(Icons.attach_file,
+                        size: 12 * c, color: cs.onSurfaceVariant),
+                    label: Text(
+                      rel.split('/').last,
+                      style: TextStyle(fontSize: 10 * c),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    onPressed: () =>
+                        _openAttachmentRel(rel),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildEntryFiles(SourceEntry entry, double c, ColorScheme cs) {
+    if (entry.files.isEmpty) {
+      return Text(
+        Strings.t('srcNoFileChip'),
+        style: TextStyle(
+            fontSize: 10 * c,
+            color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+      );
+    }
+    return Wrap(
+      spacing: 6 * c,
+      runSpacing: 4 * c,
+      children: [
+        for (final f in entry.files)
+          Container(
+            padding:
+                EdgeInsets.symmetric(horizontal: 6 * c, vertical: 2 * c),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerHighest,
+              borderRadius: BorderRadius.circular(4 * c),
+            ),
+            child: Text(
+              f,
+              style: TextStyle(
+                  fontSize: 10 * c, color: cs.onSurfaceVariant),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildUrlRow({
+    required double c,
+    required ColorScheme cs,
+    required IconData icon,
+    required String label,
+    required String value,
+    required bool canOpen,
+  }) {
+    if (value.trim().isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: EdgeInsets.only(bottom: 4 * c),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: EdgeInsets.only(top: 2 * c),
+            child: Icon(icon, size: 12 * c, color: cs.onSurfaceVariant),
+          ),
+          SizedBox(width: 6 * c),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                      fontSize: 9 * c, color: cs.onSurfaceVariant),
+                ),
+                SelectionArea(
+                  child: Text(
+                    value,
+                    style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          _entryAction(
+            c: c,
+            cs: cs,
+            icon: Icons.copy,
+            tooltip: Strings.t('srcCopy'),
+            onTap: () => _copyText(value),
+          ),
+          if (canOpen)
+            _entryAction(
+              c: c,
+              cs: cs,
+              icon: Icons.open_in_new,
+              tooltip: Strings.t('openInSystemBrowser'),
+              onTap: () => _openUrl(value.trim()),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _entryAction({
+    required double c,
+    required ColorScheme cs,
+    required IconData icon,
+    required String tooltip,
+    required VoidCallback onTap,
+    Color? color,
+  }) {
+    return Tooltip(
+      message: tooltip,
+      waitDuration: const Duration(milliseconds: 400),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4 * c),
+        hoverColor: cs.onSurface.withValues(alpha: 0.08),
+        child: Padding(
+          padding: EdgeInsets.all(3 * c),
+          child: Icon(icon, size: 13 * c, color: color ?? cs.onSurfaceVariant),
+        ),
+      ),
+    );
+  }
+
+  // ====================== 附件栏 ======================
+
+  Widget _buildAttachmentsPane(double c, ColorScheme cs) {
+    return SmoothScroll(
+      builder: (context, controller, physics) => ListView(
+        controller: controller,
+        physics: physics,
+        padding: const EdgeInsets.all(12),
+        children: [_buildAttachmentsList(c, cs)],
+      ),
+    );
+  }
+
+  /// 附件区内容。返回值**始终**被放进外层 ListView 的 children 中，
+  /// 因此内部所有子项都必须有确定高度（不能用 double.infinity）。
+  Widget _buildAttachmentsList(double c, ColorScheme cs) {
+    final header = Padding(
+      padding: EdgeInsets.only(bottom: 8 * c),
+      child: Row(
+        children: [
+          Icon(Icons.attach_file, size: 13 * c, color: cs.onSurfaceVariant),
+          SizedBox(width: 6 * c),
+          Text(
+            '${Strings.t('srcAttachmentsTitle')} (${_attachments.length})',
+            style: TextStyle(
+                fontSize: 12 * c,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurface),
+          ),
+          const Spacer(),
+          if (!_readOnly)
+            OutlinedButton.icon(
+              onPressed: _importAttachments,
+              icon: Icon(Icons.add, size: 14 * c),
+              label: Text(
+                Strings.t('srcAddAttachment'),
+                style: TextStyle(fontSize: 11 * c),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (_attachments.isEmpty) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          header,
+          SizedBox(
+            // 注意：这里只能给确定高度。本方法的结果始终被放进外层
+            // ListView 的 children 里（宽屏/窄屏两条路径都是），而
+            // ListView 要求每个子项有确定高度 —— 一旦用 double.infinity，
+            // 父级 RenderSliverList 就无法给子项定尺寸，布局期直接抛
+            // "RenderBox was not laid out"，进而污染 MouseTracker 使鼠标失效。
+            height: 60 * c,
+            child: Center(
+              child: Text(
+                Strings.t('srcNoAttachments'),
+                style: TextStyle(
+                    fontSize: 12 * c, color: cs.onSurfaceVariant),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    final grid = GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: EdgeInsets.zero,
+      gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 96 * c,
+        mainAxisExtent: 100 * c,
+        crossAxisSpacing: 8 * c,
+        mainAxisSpacing: 8 * c,
+      ),
+      itemCount: _attachments.length,
+      itemBuilder: (context, index) =>
+          _buildAttachmentTile(_attachments[index], c, cs),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [header, grid],
+    );
+  }
+
+  Widget _buildAttachmentTile(_Attachment a, double c, ColorScheme cs) {
+    final name = a.rel.split('/').last;
+    final isSelected = _selectedAttachment == a.rel;
+    final isImage = a.absPath != null &&
+        const ['.jpg', '.jpeg', '.png', '.gif', '.webp']
+            .any((ext) => name.toLowerCase().endsWith(ext));
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: () => _handleTileTap(a),
+        onDoubleTap: () => _openAttachment(a),
+        onSecondaryTapUp: (details) =>
+            _showAttachmentMenu(a, details.globalPosition),
+        child: Tooltip(
+          message: name,
+          waitDuration: const Duration(milliseconds: 500),
+          child: Container(
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? cs.primary.withValues(alpha: 0.12)
+                  : Colors.transparent,
+              border: isSelected
+                  ? Border.all(color: cs.primary, width: 1.5)
+                  : null,
+              borderRadius: BorderRadius.circular(6 * c),
+            ),
+            padding: EdgeInsets.symmetric(vertical: 4 * c),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Container(
+                  width: 56 * c,
+                  height: 56 * c,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(6 * c),
+                    color: cs.surfaceContainerHighest,
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: isImage
+                      ? GifImage(
+                          file: File(a.absPath!),
+                          gifMode: GifDisplayMode.hover,
+                          cacheWidth: 120,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_) => Icon(
+                            Icons.attach_file,
+                            size: 26 * c,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        )
+                      : Icon(
+                          Icons.attach_file,
+                          size: 26 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
+                ),
+                SizedBox(height: 4 * c),
+                Flexible(
+                  child: Text(
+                    name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 9 * c,
+                      color: isSelected ? cs.primary : cs.onSurface,
+                      fontWeight: isSelected
+                          ? FontWeight.w600
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _handleTileTap(_Attachment a) {
+    final now = DateTime.now();
+    if (_lastTileTapTime != null &&
+        now.difference(_lastTileTapTime!).inMilliseconds < 300) {
+      _lastTileTapTime = null;
+      _openAttachment(a);
+      return;
+    }
+    _lastTileTapTime = now;
+    setState(() => _selectedAttachment = a.rel);
+  }
+
+  void _showAttachmentMenu(_Attachment a, Offset globalPos) {
+    if (_readOnly) {
+      _toast(Strings.t('srcReadOnlyAttachment'));
+      return;
+    }
+    showMenu<String>(
+      context: context,
+      position: RelativeRect.fromLTRB(
+        globalPos.dx,
+        globalPos.dy,
+        globalPos.dx + 1,
+        globalPos.dy + 1,
+      ),
+      items: [
+        PopupMenuItem(
+          value: 'open',
+          height: 32,
+          child: Row(
+            children: [
+              const Icon(Icons.open_in_new, size: 14),
+              const SizedBox(width: 8),
+              Text(Strings.t('open'), style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'locate',
+          height: 32,
+          child: Row(
+            children: [
+              const Icon(Icons.folder_open, size: 14),
+              const SizedBox(width: 8),
+              Text(Strings.t('showInExplorer'),
+                  style: const TextStyle(fontSize: 12)),
+            ],
+          ),
+        ),
+        PopupMenuItem(
+          value: 'delete',
+          height: 32,
+          child: Row(
+            children: [
+              Icon(Icons.delete_outline,
+                  size: 14, color: Colors.red.shade400),
+              const SizedBox(width: 8),
+              Text(
+                Strings.t('srcDeleteAttachment'),
+                style: TextStyle(fontSize: 12, color: Colors.red.shade400),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ).then((value) {
+      if (value == null) return;
+      switch (value) {
+        case 'open':
+          _openAttachment(a);
+        case 'locate':
+          _revealInExplorer(a);
+        case 'delete':
+          _deleteAttachment(a);
+      }
+    });
+  }
+
+  // ====================== 条目操作 ======================
+
+  Future<void> _addEntry() async {
+    final edited = await showDialog<SourceEntry>(
+      context: context,
+      builder: (_) => SourceEditDialog(
+        itemPath: widget.item.path,
+        entry: SourceEntry.create(files: widget.filterPaths.toList()),
+        isNew: true,
+      ),
+    );
+    if (edited == null || !mounted) return;
+    if (edited.files.isEmpty && edited.attachments.isEmpty && edited.isEmpty) {
+      _toast(Strings.t('srcEmptySkipped'));
+      return;
+    }
+    await _persist(
+      _bundle.copyWith(entries: [..._bundle.entries, edited]),
+    );
+  }
+
+  Future<void> _editEntry(SourceEntry entry) async {
+    final edited = await showDialog<SourceEntry>(
+      context: context,
+      builder: (_) => SourceEditDialog(
+        itemPath: widget.item.path,
+        entry: entry,
+        isNew: false,
+      ),
+    );
+    if (edited == null || !mounted) return;
+    final index = _bundle.entries.indexWhere((e) => e.id == entry.id);
+    if (index == -1) return;
+    final entries = List.of(_bundle.entries);
+    entries[index] = edited;
+    await _persist(_bundle.copyWith(entries: entries));
+  }
+
+  Future<void> _deleteEntry(SourceEntry entry) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(Strings.t('srcDeleteConfirmTitle'),
+            style: const TextStyle(fontSize: 14)),
+        content: Text(
+          Strings.t('srcDeleteConfirm'),
+          style: const TextStyle(fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(Strings.t('cancel'),
+                style: const TextStyle(fontSize: 12)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(Strings.t('delete'),
+                style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    await _persist(_bundle.copyWith(
+      entries: _bundle.entries.where((e) => e.id != entry.id).toList(),
+    ));
+  }
+
+  // ====================== 附件操作 ======================
+
+  Future<void> _importAttachments() async {
+    final result = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (result == null) return;
+    final paths = result.paths.whereType<String>().toList();
+    if (paths.isEmpty) return;
+    await SourceService.importAttachments(widget.item.path, paths);
+    await _reload();
+  }
+
+  Future<void> _deleteAttachment(_Attachment a) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(Strings.t('srcDeleteAttachmentConfirmTitle'),
+            style: const TextStyle(fontSize: 14)),
+        content: Text(
+          Strings.tn('srcDeleteAttachmentConfirm',
+              {'name': a.rel.split('/').last}),
+          style: const TextStyle(fontSize: 12),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(Strings.t('cancel'),
+                style: const TextStyle(fontSize: 12)),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(Strings.t('delete'),
+                style: const TextStyle(fontSize: 12)),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final ok = await SourceService.deleteAttachment(widget.item.path, a.rel);
+    if (!ok) {
+      if (mounted) _toast(Strings.t('srcDeleteAttachmentFailed'), error: true);
+      return;
+    }
+    // 同步移除所有条目对该附件的引用。
+    final entries = _bundle.entries
+        .map((e) => e.copyWith(
+              attachments:
+                  e.attachments.where((r) => r != a.rel).toList(),
+            ))
+        .toList();
+    await SourceService.save(
+        widget.item.path, _bundle.copyWith(entries: entries));
+    await _reload();
+  }
+
+  void _revealInExplorer(_Attachment a) {
+    final abs = a.absPath;
+    if (abs == null) return;
+    // explorer 对含 '/' 的参数按命令行开关解析，必须全反斜杠。
+    final normalized = abs.replaceAll('/', Platform.pathSeparator);
+    Process.run('explorer.exe', ['/select,', normalized]);
+  }
+
+  // ====================== 附件预览路由 ======================
+
+  Future<void> _openAttachment(_Attachment a) async {
+    if (a.absPath == null) {
+      _toast(Strings.t('srcReadOnlyAttachment'));
+      return;
+    }
+    final abs = a.absPath!;
+    final name = a.rel.split('/').last.toLowerCase();
+    try {
+      // 网页附件：html 走本地 HTTP 服务、mhtml 走 file:// 直开，
+      // 一次收集 files/ 下全部网页附件，顶栏下拉可切换。
+      if (name.endsWith('.html') ||
+          name.endsWith('.htm') ||
+          name.endsWith('.mhtml') ||
+          name.endsWith('.mht')) {
+        final files = await _collectWebFiles();
+        if (files.isEmpty) return;
+        var index =
+            files.indexWhere((f) => f.toLowerCase().endsWith(abs.toLowerCase()));
+        if (index < 0) index = 0;
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => EdgeHtmlViewerPage(
+              title: widget.item.info.title,
+              rootPath: SourceService.filesDirOf(widget.item.path),
+              htmlFiles: files,
+              initialIndex: index,
+            ),
+          ),
+        );
+        return;
+      }
+      // 图片 / 压缩包 → 内置漫画阅读器（仅索引附件目录）
+      if (ComicPlaylistService.isReadableFile(abs)) {
+        final playlist = await ComicPlaylistService.buildFromPath(
+            SourceService.filesDirOf(widget.item.path));
+        if (!mounted) return;
+        if (playlist.entries.isEmpty) return;
+        final norm = abs.replaceAll('\\', '/').toLowerCase();
+        var index = playlist.entries.indexWhere((e) {
+          if (e.isArchived) {
+            return e.archivePath != null &&
+                e.archivePath!.replaceAll('\\', '/').toLowerCase() == norm;
+          }
+          return e.sourcePath != null &&
+              e.sourcePath!.replaceAll('\\', '/').toLowerCase() == norm;
+        });
+        if (index < 0) index = 0;
+        final thumbWidth = await SettingsService.loadReaderThumbnailWidth();
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => ComicReaderPage(
+              playlist: playlist,
+              initialIndex: index,
+              title: widget.item.info.title,
+              initialThumbnailWidth: thumbWidth,
+            ),
+          ),
+        );
+        return;
+      }
+      // 视频 → 内置播放器
+      if (_isVideoFile(abs)) {
+        final playlist = await VideoPlaylistService.buildFromPath(
+            SourceService.filesDirOf(widget.item.path));
+        if (!mounted) return;
+        if (playlist.entries.isEmpty) return;
+        var index = playlist.entries
+            .indexWhere((e) => e.path == abs);
+        if (index < 0) index = 0;
+        final width = await SettingsService.loadPlayerPlaylistWidth();
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => VideoPlayerPage(
+              playlist: playlist,
+              initialIndex: index,
+              title: widget.item.info.title,
+              initialPlaylistWidth: width,
+            ),
+          ),
+        );
+        return;
+      }
+      // 音频 → 内置播放器
+      if (AudioTagService.isAudioFile(abs)) {
+        final playlist = await AudioPlaylistService.buildFromPath(
+            SourceService.filesDirOf(widget.item.path));
+        if (!mounted) return;
+        if (playlist.entries.isEmpty) return;
+        var index =
+            playlist.entries.indexWhere((e) => e.path == abs);
+        if (index < 0) index = 0;
+        final width = await SettingsService.loadAudioPlaylistWidth();
+        if (!mounted) return;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => AudioPlayerPage(
+              playlist: playlist,
+              initialIndex: index,
+              title: widget.item.info.title,
+              initialPlaylistWidth: width,
+            ),
+          ),
+        );
+        return;
+      }
+      // txt/epub/pdf/md → 内置电子书阅读器
+      if (EbookService.isReadableFile(abs)) {
+        final playlist = await EbookPlaylistService.buildFromPath(
+            SourceService.filesDirOf(widget.item.path));
+        if (!mounted) return;
+        if (playlist.entries.isEmpty) return;
+        final norm = abs.replaceAll('\\', '/').toLowerCase();
+        var index = playlist.entries.indexWhere(
+            (e) => e.replaceAll('\\', '/').toLowerCase() == norm);
+        if (index < 0) index = 0;
+        await Navigator.of(context).push(
+          MaterialPageRoute(
+            fullscreenDialog: true,
+            builder: (_) => EbookReaderPage(
+              playlist: playlist,
+              initialIndex: index,
+              title: widget.item.info.title,
+            ),
+          ),
+        );
+        return;
+      }
+      // 其余交给系统默认程序
+      Process.run('cmd', ['/c', 'start', '', abs]);
+    } catch (_) {
+      if (mounted) _toast(Strings.t('srcOpenFailed'), error: true);
+    }
+  }
+
+  /// 从条目附件 chips 打开：rel → 附件记录。
+  Future<void> _openAttachmentRel(String rel) async {
+    final match = _attachments.where((a) => a.rel == rel).firstOrNull;
+    if (match == null) {
+      _toast(Strings.t('srcAttachmentMissing'));
+      return;
+    }
+    await _openAttachment(match);
+  }
+
+  /// 收集 `.source/files/` 下全部网页附件（html/htm/mhtml/mht，排序）。
+  Future<List<String>> _collectWebFiles() async {
+    final dir = Directory(SourceService.filesDirOf(widget.item.path));
+    final out = <String>[];
+    if (!await dir.exists()) return out;
+    try {
+      await for (final e in dir.list(recursive: true, followLinks: false)) {
+        if (e is! File) continue;
+        final lower = e.path.toLowerCase();
+        if (lower.endsWith('.html') ||
+            lower.endsWith('.htm') ||
+            lower.endsWith('.mhtml') ||
+            lower.endsWith('.mht')) {
+          out.add(e.path);
+        }
+      }
+    } catch (_) {}
+    out.sort();
+    return out;
+  }
+
+  static bool _isVideoFile(String path) {
+    final ext = path.toLowerCase().split('.').last;
+    return const {
+      'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v',
+    }.contains(ext);
+  }
+
+  // ====================== 小工具 ======================
+
+  void _copyText(String text) {
+    Clipboard.setData(ClipboardData(text: text));
+    _toast(Strings.t('srcCopied'));
+  }
+
+  void _openUrl(String url) {
+    // rundll32 直调 URL 协议处理器，避免 cmd start 对 URL 中
+    // & 等字符的转义问题。
+    Process.run('rundll32', ['url.dll,FileProtocolHandler', url]);
+  }
+
+  void _toast(String msg, {bool error = false}) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: error ? Colors.orange.shade700 : null,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+}
+
+class _Attachment {
+  /// `.source/` 内相对路径（`files/` 开头，`/` 分隔）。
+  final String rel;
+
+  /// 绝对路径；快照模式下为 null（文件不在快照内，不可打开）。
+  final String? absPath;
+  final int sizeInBytes;
+  final DateTime modifiedTime;
+
+  const _Attachment({
+    required this.rel,
+    required this.absPath,
+    this.sizeInBytes = 0,
+    required this.modifiedTime,
+  });
+}

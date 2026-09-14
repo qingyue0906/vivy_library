@@ -1,4 +1,6 @@
-import 'dart:io' show Platform;
+import 'dart:io' show Platform, File, FileMode, IOSink;
+import 'dart:ui' show PlatformDispatcher;
+import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:flutter/material.dart';
 import 'package:fvp/fvp.dart' as fvp;
 import 'package:fvp/mdk.dart' as mdk;
@@ -12,8 +14,51 @@ import 'services/translations.dart';
 import 'utils/app_quit.dart';
 import 'widgets/shell_page.dart';
 
+/// debug 模式下把框架异常（含完整堆栈）追加写入日志文件，便于定位
+/// 「只显示一句 Another exception was thrown、拿不到堆栈」的疑难崩溃。
+/// 日志路径：<用户目录>/.vivy_library_debug.log，release 构建不生效。
+IOSink? _debugLogSink;
+
+void _installDebugErrorLogger() {
+  if (!kDebugMode) return;
+  try {
+    final logFile = File(
+      '${Platform.environment['USERPROFILE'] ?? Platform.environment['HOME'] ?? '.'}'
+      '/.vivy_library_debug.log',
+    );
+    _debugLogSink = logFile.openWrite(mode: FileMode.append);
+    final original = FlutterError.onError;
+    FlutterError.onError = (FlutterErrorDetails details) {
+      try {
+        _debugLogSink?.writeln('=== ${DateTime.now()} ===');
+        _debugLogSink?.writeln(details.exception);
+        _debugLogSink?.writeln(details.stack);
+        _debugLogSink?.writeln('--- library: ${details.library} '
+            'context: ${details.context} ---');
+      } catch (_) {}
+      if (original != null) {
+        original(details);
+      } else {
+        FlutterError.presentError(details);
+      }
+    };
+    // 未捕获的异步错误同样落盘（"Another exception was thrown" 多来自这里）
+    PlatformDispatcher.instance.onError = (Object error, StackTrace stack) {
+      try {
+        _debugLogSink?.writeln('=== ASYNC ${DateTime.now()} ===');
+        _debugLogSink?.writeln(error);
+        _debugLogSink?.writeln(stack);
+      } catch (_) {}
+      return false;
+    };
+  } catch (_) {
+    // 日志文件不可写时静默降级，不影响应用启动
+  }
+}
+
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _installDebugErrorLogger();
   // pdfrx 在任何 pdfrx 控件/引擎 API 使用前初始化 PDFium native assets（Windows 需开发者模式）。
   await pdfrxFlutterInitialize();
 
