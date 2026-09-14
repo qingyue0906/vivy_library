@@ -2613,6 +2613,35 @@ class Strings {
       AppLocale.en: 'Preview {done}/{total} · {title}',
       AppLocale.ja: 'プレビュー処理 {done}/{total} · {title}',
     },
+    'snapshotEnumerating': {
+      AppLocale.zhHans: '正在采集文件清单…（大库需要一会儿）',
+      AppLocale.zhHant: '正在採集檔案清單…（大庫需要一會兒）',
+      AppLocale.en: 'Collecting file list… (may take a while for large libraries)',
+      AppLocale.ja: 'ファイル一覧を収集中…（大きなライブラリでは時間がかかります）',
+    },
+    'snapshotNoNestedData': {
+      AppLocale.zhHans: '此快照由旧版本创建，未记录子目录内容，请重新创建快照',
+      AppLocale.zhHant: '此快照由舊版本建立，未記錄子目錄內容，請重新建立快照',
+      AppLocale.en:
+          'This snapshot was created by an older version and has no subfolder data. Recreate the snapshot to browse subfolders.',
+      AppLocale.ja: 'このスナップショットは旧バージョンで作成されたため、サブフォルダの情報がありません。再作成してください。',
+    },
+    'snapshotNestedFiles': {
+      AppLocale.zhHans: '快照记录子目录内容',
+      AppLocale.zhHant: '快照記錄子目錄內容',
+      AppLocale.en: 'Record subfolder contents in snapshots',
+      AppLocale.ja: 'スナップショットにサブフォルダの内容を記録',
+    },
+    'snapshotNestedFilesDesc': {
+      AppLocale.zhHans:
+          '开启后创建快照时会递归记录项目内各子目录的文件清单（最多 8 层），\n快照模式下可逐层进入文件夹；快照体积与创建耗时随文件数增长。关闭则只记录项目顶层。',
+      AppLocale.zhHant:
+          '開啟後建立快照時會遞迴記錄專案內各子目錄的檔案清單（最多 8 層），\n快照模式下可逐層進入資料夾；快照體積與建立耗時隨檔案數增長。關閉則只記錄專案頂層。',
+      AppLocale.en:
+          'When enabled, snapshots recursively record the file listing of every subfolder (up to 8 levels), so folders can be browsed level by level in snapshot mode. Snapshot size and creation time grow with the file count. When disabled, only the item top level is recorded.',
+      AppLocale.ja:
+          '有効にすると、スナップショット作成時に各サブフォルダのファイル一覧を再帰的に記録します（最大 8 階層）。スナップショットモードでフォルダを階層的に閲覧できます。サイズと作成時間はファイル数に比例して増加します。無効の場合は最上位のみ記録します。',
+    },
     'snapshotNotSupported': {
       AppLocale.zhHans: '快照模式不支持此操作',
       AppLocale.zhHant: '快照模式不支援此操作',

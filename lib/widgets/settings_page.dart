@@ -85,16 +85,21 @@ class _SettingsPageState extends State<SettingsPage>
 
   bool _collapseSingleFolders = true;
 
+  /// 创建快照时是否递归记录子目录内容（默认开启，见"数据"标签页）。
+  bool _snapshotNestedFiles = true;
+
   Future<void> _load() async {
     final theme = await SettingsService.loadThemeMode();
     final grid = await SettingsService.loadGridSettings();
     final accent = await SettingsService.loadAccentColor();
     final collapse = await SettingsService.loadCollapseSingleFileFolders();
+    final snapshotNested = await SettingsService.loadSnapshotNestedFiles();
     setState(() {
       _themeMode = theme;
       _gridSettings = grid;
       _accentColor = accent;
       _collapseSingleFolders = collapse;
+      _snapshotNestedFiles = snapshotNested;
     });
     _syncNumberFields();
   }
@@ -438,6 +443,16 @@ class _SettingsPageState extends State<SettingsPage>
         children: [
           _sectionHeader(Strings.t('dataManage')),
           const SizedBox(height: 12),
+          _buildSwitchRow(
+            labelKey: 'snapshotNestedFiles',
+            hintKey: 'snapshotNestedFilesDesc',
+            value: _snapshotNestedFiles,
+            onChanged: (v) {
+              setState(() => _snapshotNestedFiles = v);
+              SettingsService.saveSnapshotNestedFiles(v);
+            },
+          ),
+          const Divider(height: 24),
           _buildActionButton(
             Strings.t('exportData'),
             Icons.file_upload_outlined,

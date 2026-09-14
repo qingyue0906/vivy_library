@@ -1169,6 +1169,20 @@ class SettingsService {
     await AppDataService.setString('show_system_files', v.toString());
   }
 
+  // --- Snapshot: record nested directory listings ---
+
+  /// 创建快照时是否递归记录子目录内容（默认开启）。
+  /// 关闭后退回"只记项目顶层文件"的旧行为，快照体积与创建耗时更小，
+  /// 但快照模式下无法逐层下钻浏览。
+  static Future<bool> loadSnapshotNestedFiles() async {
+    final v = await AppDataService.getString('snapshot_nested_files');
+    return v == null || v == 'true';
+  }
+
+  static Future<void> saveSnapshotNestedFiles(bool v) async {
+    await AppDataService.setString('snapshot_nested_files', v.toString());
+  }
+
   // --- Background settings ---
 
   static Future<BackgroundSettings> loadBackgroundSettings() async {

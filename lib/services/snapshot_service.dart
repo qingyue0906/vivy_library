@@ -45,11 +45,24 @@ class SnapshotFileEntry {
       };
 }
 
-/// 加载快照后的内存数据：还原的树 + 每个项目的顶层文件清单。
+/// 加载快照后的内存数据：还原的树 + 每个项目的文件清单。
+///
+/// [itemFiles] 的键是**目录绝对路径**：每个项目的根目录（即 item.path），
+/// 以及（格式版本 >= 2 时）项目内各层子目录。文件面板据此按"当前目录"查表，
+/// 从而支持逐层下钻（见 FileBrowserPanel._getRawList）。
 class SnapshotTree {
   final CategoryNode root;
   final Map<String, List<SnapshotFileEntry>> itemFiles;
-  const SnapshotTree({required this.root, required this.itemFiles});
+
+  /// tree.json 的格式版本。>= 2 表示记录了子目录内容（可下钻）；
+  /// 旧快照为 1，只能浏览项目顶层。
+  final int version;
+
+  const SnapshotTree({
+    required this.root,
+    required this.itemFiles,
+    this.version = 1,
+  });
 }
 
 /// 快照服务：负责快照的创建、加载、列表、重命名、删除、排序，
@@ -69,7 +82,24 @@ class SnapshotService {
   /// 加 1 即可让旧索引整体失效、强制全量重处理一次。
   static const int _previewCacheVersion = 1;
 
+  /// tree.json 格式版本：
+  /// 1 = 只记录项目顶层文件（旧格式，快照模式下无法逐层下钻）
+  /// 2 = 额外用 items[].dirs 记录各层级子目录内容（可逐层浏览）
+  static const int treeVersionWithNested = 2;
+
+  /// 子目录最大记录深度（相对项目根，项目根为 0）。
+  /// 防止超深目录让 tree.json 体积与创建耗时失控：达到上限的目录仍会作为
+  /// 目录条目被记录，只是不再展开其内容。
+  static const int maxNestedDepth = 8;
+
+  /// 快照根目录覆盖（仅测试用）：避免测试写入真实 %APPDATA%。
+  static String? _rootOverride;
+
+  @visibleForTesting
+  static void setRootOverrideForTest(String? path) => _rootOverride = path;
+
   static String get snapshotRoot =>
+      _rootOverride ??
       '${AppDataService.baseDir}${Platform.pathSeparator}snapshot';
 
   /// 资源库路径的稳定短哈希（FNV-1a 双种子 64 位 hex，16 字符）。
@@ -169,11 +199,18 @@ class SnapshotService {
 
   // ====================== 创建 ======================
 
-  /// 创建快照：序列化内存树 + 枚举项目顶层文件 + 处理预览图。
+  /// 创建快照：序列化内存树 + 枚举项目文件 + 处理预览图。
   ///
   /// 预览图增量复用：源预览图的 (size+mtime) 指纹与 preview_cache.json 中
   /// 记录一致时，直接复制上次快照里的现成产物（不重新解码编码）；创建成功后
   /// 把本次各预览图的指纹与产物路径回写进索引，并指向本次快照。
+  ///
+  /// [nestedFiles] 为真时递归记录项目内各子目录的文件清单（tree.json 写成
+  /// 版本 2，快照模式下可逐层下钻）；为假时退回只记项目顶层的旧行为（版本 1）。
+  ///
+  /// [enumeratingMessage] 非空时，会在耗时最长的"枚举文件"阶段开始前先推一条
+  /// 进度（约定：total <= 0 表示阶段提示，不含逐项进度），避免进度条长时间停在 0%。
+  ///
   /// [onProgress] 进度回调（done/total/message），用于 UI 进度条。
   static Future<SnapshotMeta?> create({
     required String sourcePath,
@@ -181,6 +218,8 @@ class SnapshotService {
     required String name,
     required String note,
     required void Function(int done, int total, String message) onProgress,
+    bool nestedFiles = true,
+    String enumeratingMessage = '',
   }) async {
     try {
       final id = _timestampId();
@@ -195,8 +234,13 @@ class SnapshotService {
           ? null
           : _snapshotDir(sourcePath, prevCache.snapshotId);
 
-      // 1. 枚举每个项目的顶层文件（只记名称/大小/时间/是否目录）
-      final itemFiles = await _collectItemFiles(items);
+      // 1. 枚举每个项目的文件（只记名称/大小/时间/是否目录）。
+      //    nestedFiles 时递归记录子目录内容，供快照模式下逐层下钻。
+      //    该阶段没有逐项进度，先推一条阶段提示。
+      if (enumeratingMessage.isNotEmpty) {
+        onProgress(0, 0, enumeratingMessage);
+      }
+      final itemFiles = await _collectItemFiles(items, nested: nestedFiles);
 
       // 2. 处理预览图：源预览图自上次处理后未变（size+mtime 指纹一致）
       //    的项目直接复制上次快照里的现成产物，不再解码重编码；
@@ -273,12 +317,12 @@ class SnapshotService {
         }
       }
 
-      // 3. 序列化树
+      // 3. 序列化树（版本号 = 2 表示带子目录清单，1 表示仅顶层）
       final treeJson = _treeToJson(root, previewRefs, itemFiles);
       await AppDataService.writeText(
         _treePath(sourcePath, id),
         const JsonEncoder.withIndent('  ').convert({
-          'version': 1,
+          'version': nestedFiles ? treeVersionWithNested : 1,
           'sourcePath': sourcePath,
           'tree': treeJson,
         }),
@@ -402,50 +446,91 @@ class SnapshotService {
     }
   }
 
-  /// 有界并发枚举项目顶层文件。
-  static Future<Map<String, List<SnapshotFileEntry>>> _collectItemFiles(
-    List<LibraryItem> items,
-  ) async {
-    final result = <String, List<SnapshotFileEntry>>{};
+  /// 有界并发枚举项目文件；[nested] 为 true 时递归记录子目录内容。
+  static Future<Map<String, _ItemFileListing>> _collectItemFiles(
+    List<LibraryItem> items, {
+    required bool nested,
+  }) async {
+    final result = <String, _ItemFileListing>{};
     var next = 0;
     Future<void> worker() async {
       while (true) {
         final i = next++;
         if (i >= items.length) return;
         final item = items[i];
-        final list = <SnapshotFileEntry>[];
-        try {
-          final dir = Directory(item.path);
-          if (await dir.exists()) {
-            await for (final e in dir.list(followLinks: false)) {
-              final name = e.path.replaceAll('\\', '/').split('/').last;
-              if (name.startsWith('.')) continue;
-              if (e is Directory) {
-                list.add(SnapshotFileEntry(
-                  name: name,
-                  modifiedTime: DateTime.now(),
-                  isDir: true,
-                ));
-              } else if (e is File) {
-                try {
-                  final stat = await e.stat();
-                  list.add(SnapshotFileEntry(
-                    name: name,
-                    sizeInBytes: stat.size,
-                    modifiedTime: stat.modified,
-                  ));
-                } catch (_) {}
-              }
-            }
-          }
-        } catch (_) {}
-        list.sort((a, b) => a.name.compareTo(b.name));
-        result[item.path] = list;
+        final top = <SnapshotFileEntry>[];
+        final subDirs = <String, List<SnapshotFileEntry>>{};
+        await _collectDir(
+          Directory(item.path),
+          top,
+          subDirs,
+          '',
+          nested,
+          0,
+        );
+        top.sort((a, b) => a.name.compareTo(b.name));
+        for (final list in subDirs.values) {
+          list.sort((a, b) => a.name.compareTo(b.name));
+        }
+        result[item.path] = _ItemFileListing(top: top, subDirs: subDirs);
       }
     }
     final count = items.isEmpty ? 0 : 16.clamp(1, items.length);
     await Future.wait(List.generate(count, (_) => worker()));
     return result;
+  }
+
+  /// 枚举 [dir] 下的条目：本层结果追加到 [out]；当 [nested] 为真且未达深度上限时，
+  /// 递归把各子目录内容写入 [subDirs]（键为相对项目根目录的路径；[rel] 为空表示
+  /// 项目根自身，故项目根不进入 [subDirs]）。
+  ///
+  /// 不跟随目录链接（防 junction 成环），跳过点号开头的隐藏项，逐目录容错。
+  static Future<void> _collectDir(
+    Directory dir,
+    List<SnapshotFileEntry> out,
+    Map<String, List<SnapshotFileEntry>> subDirs,
+    String rel,
+    bool nested,
+    int depth,
+  ) async {
+    final pending = <MapEntry<String, Directory>>[];
+    try {
+      if (!await dir.exists()) return;
+      await for (final e in dir.list(followLinks: false)) {
+        final name = e.path.replaceAll('\\', '/').split('/').last;
+        if (name.startsWith('.')) continue;
+        if (e is Directory) {
+          // 目录也记真实 mtime（stat 失败才退回当前时间）
+          var modified = DateTime.now();
+          try {
+            modified = (await e.stat()).modified;
+          } catch (_) {}
+          out.add(SnapshotFileEntry(
+            name: name,
+            modifiedTime: modified,
+            isDir: true,
+          ));
+          if (nested && depth < maxNestedDepth) {
+            pending.add(MapEntry(rel.isEmpty ? name : '$rel/$name', e));
+          }
+        } else if (e is File) {
+          try {
+            final stat = await e.stat();
+            out.add(SnapshotFileEntry(
+              name: name,
+              sizeInBytes: stat.size,
+              modifiedTime: stat.modified,
+            ));
+          } catch (_) {}
+        }
+      }
+    } catch (_) {}
+    // 本层列举完成后再递归，避免在 await for 里嵌套等待
+    for (final entry in pending) {
+      final list = <SnapshotFileEntry>[];
+      await _collectDir(entry.value, list, subDirs, entry.key, nested, depth + 1);
+      subDirs[entry.key] = list;
+    }
   }
 
   static Future<int> _dirSize(String dir) async {
@@ -473,7 +558,12 @@ class SnapshotService {
       final decoded =
           jsonDecode(await file.readAsString(encoding: utf8)) as Map<String, dynamic>;
       final snapDir = _snapshotDir(meta.sourcePath, meta.id);
-      return _treeFromJson(decoded['tree'] as Map<String, dynamic>, snapDir);
+      return _treeFromJson(
+        decoded['tree'] as Map<String, dynamic>,
+        snapDir,
+        // 旧快照没有 version 字段，按 1 处理（只能浏览项目顶层）
+        decoded['version'] as int? ?? 1,
+      );
     } catch (_) {
       return null;
     }
@@ -536,7 +626,7 @@ class SnapshotService {
   static Map<String, dynamic> _treeToJson(
     CategoryNode root,
     Map<String, String> previewRefs,
-    Map<String, List<SnapshotFileEntry>> itemFiles,
+    Map<String, _ItemFileListing> itemFiles,
   ) {
     return _nodeToJson(root, previewRefs, itemFiles);
   }
@@ -544,7 +634,7 @@ class SnapshotService {
   static Map<String, dynamic> _nodeToJson(
     CategoryNode node,
     Map<String, String> previewRefs,
-    Map<String, List<SnapshotFileEntry>> itemFiles,
+    Map<String, _ItemFileListing> itemFiles,
   ) {
     return {
       'path': node.path,
@@ -565,9 +655,18 @@ class SnapshotService {
             'modifiedTime': i.modifiedTime.toIso8601String(),
             'previewRef': previewRefs[i.path],
             'files': [
-              for (final f in itemFiles[i.path] ?? const <SnapshotFileEntry>[])
+              for (final f in itemFiles[i.path]?.top ??
+                  const <SnapshotFileEntry>[])
                 f.toJson(),
             ],
+            // 子目录清单（仅 nestedFiles 创建的快照非空）：
+            // 键为相对项目根的目录路径，如 'sub'、'sub/deep'。
+            // 只做加法：旧版本 App 读本文件时忽略本字段，仍能显示顶层。
+            if ((itemFiles[i.path]?.subDirs.isNotEmpty) ?? false)
+              'dirs': {
+                for (final e in itemFiles[i.path]!.subDirs.entries)
+                  e.key: [for (final f in e.value) f.toJson()],
+              },
           },
       ],
       'files': [
@@ -581,10 +680,14 @@ class SnapshotService {
     };
   }
 
-  static SnapshotTree _treeFromJson(Map<String, dynamic> json, String snapDir) {
+  static SnapshotTree _treeFromJson(
+    Map<String, dynamic> json,
+    String snapDir, [
+    int version = 1,
+  ]) {
     final itemFiles = <String, List<SnapshotFileEntry>>{};
     final root = _nodeFromJson(json, snapDir, itemFiles);
-    return SnapshotTree(root: root, itemFiles: itemFiles);
+    return SnapshotTree(root: root, itemFiles: itemFiles, version: version);
   }
 
   static CategoryNode _nodeFromJson(
@@ -615,6 +718,23 @@ class SnapshotService {
         files.add(SnapshotFileEntry.fromJson(f as Map<String, dynamic>));
       }
       itemFiles[item.path] = files;
+
+      // 子目录清单（版本 2+）：展开成"绝对目录路径 -> 条目"并入同一张表，
+      // 使文件面板可以像普通目录一样按当前目录直接查表（无需识别快照结构）。
+      final dirsRaw = m['dirs'] as Map<String, dynamic>?;
+      if (dirsRaw != null) {
+        final sep = Platform.pathSeparator;
+        for (final entry in dirsRaw.entries) {
+          final list = <SnapshotFileEntry>[];
+          for (final f in (entry.value as List<dynamic>? ?? [])) {
+            list.add(SnapshotFileEntry.fromJson(f as Map<String, dynamic>));
+          }
+          final rel = entry.key
+              .replaceAll('/', sep)
+              .replaceAll('\\', sep);
+          itemFiles['${item.path}$sep$rel'] = list;
+        }
+      }
     }
     final nodePath = json['path'] as String;
     final files = <DirectFile>[];
@@ -643,6 +763,20 @@ class SnapshotService {
       files: files,
     );
   }
+}
+
+/// 一个项目枚举出的文件清单。
+///
+/// [top] 为项目顶层条目（对应 tree.json 里 items[].files）；
+/// [subDirs] 为项目内各子目录内容，键是**相对项目根目录**的目录路径
+/// （如 'sub'、'sub/deep'），项目根自身不在此表内。未开启 nested 时恒为空。
+class _ItemFileListing {
+  final List<SnapshotFileEntry> top;
+  final Map<String, List<SnapshotFileEntry>> subDirs;
+
+  const _ItemFileListing({required this.top, required this.subDirs});
+
+  bool get hasSubDirs => subDirs.isNotEmpty;
 }
 
 /// preview_cache.json 中单条记录：源预览图在生成 [file] 产物那一刻的

@@ -64,6 +64,10 @@ class LibraryState extends ChangeNotifier {
   SnapshotMeta? _activeSnapshot;
   Map<String, List<SnapshotFileEntry>> _snapshotItemFiles = {};
 
+  /// 当前快照的 tree.json 格式版本：>= 2 表示记录了子目录内容（可逐层下钻），
+  /// 1（旧快照）只能浏览项目顶层。见 `snapshotSupportsNestedBrowsing`。
+  int _snapshotTreeVersion = 1;
+
   bool _fileBrowserVisible = false;
   bool _showSystemFiles = false;
   double _copyProgress = -1;
@@ -145,10 +149,17 @@ class LibraryState extends ChangeNotifier {
   bool get isSnapshotMode => _snapshotMode;
   SnapshotMeta? get activeSnapshot => _activeSnapshot;
 
-  /// 快照中记录的各项目顶层文件清单（key=项目原绝对路径），
-  /// 供底部文件面板在快照模式下以只读虚拟列表展示。
+  /// 快照中记录的文件清单（key=目录绝对路径）。
+  ///
+  /// 含每个项目的根目录；若快照格式版本 >= 2，还含项目内各层子目录，
+  /// 供文件面板按"当前目录"查表、逐层下钻浏览（只读虚拟列表）。
   Map<String, List<SnapshotFileEntry>> get snapshotItemFiles =>
       _snapshotItemFiles;
+
+  /// 当前快照是否记录了子目录内容（格式版本 >= 2）。
+  /// 旧快照只能浏览项目顶层，进入文件夹时应给出"请重新创建快照"的提示。
+  bool get snapshotSupportsNestedBrowsing =>
+      _snapshotMode && _snapshotTreeVersion >= SnapshotService.treeVersionWithNested;
 
   /// 快照模式禁止一切编辑/写操作。
   bool get canEdit => !_snapshotMode;
@@ -1783,8 +1794,9 @@ class LibraryState extends ChangeNotifier {
     }
   }
 
-  /// 创建当前资源库的快照（序列化内存树 + 处理预览图），
-  /// 复用复制进度条机制展示"处理预览图 x/y"进度。
+  /// 创建当前资源库的快照（序列化内存树 + 采集文件清单 + 处理预览图），
+  /// 复用复制进度条机制展示进度（先阶段提示，再"处理预览图 x/y"）。
+  /// 文件清单是否递归记录子目录，由设置项决定（见 loadSnapshotNestedFiles）。
   /// 返回创建的 SnapshotMeta；失败返回 null。
   Future<SnapshotMeta?> createSnapshot({
     required String name,
@@ -1792,6 +1804,7 @@ class LibraryState extends ChangeNotifier {
   }) async {
     if (_currentRootPath.isEmpty || _snapshotMode) return null;
     final rootPath = _currentRootPath;
+    final nestedFiles = await SettingsService.loadSnapshotNestedFiles();
     startCopy(Strings.t('snapshotCreating'));
     try {
       final meta = await SnapshotService.create(
@@ -1799,9 +1812,20 @@ class LibraryState extends ChangeNotifier {
         root: _categoryRoot,
         name: name,
         note: note,
+        nestedFiles: nestedFiles,
+        enumeratingMessage:
+            nestedFiles ? Strings.t('snapshotEnumerating') : '',
         onProgress: (done, total, title) {
+          // total <= 0 表示阶段提示（耗时最长的文件采集阶段），无逐项进度
+          if (total <= 0) {
+            updateCopyProgress(
+              1.0,
+              title.isEmpty ? Strings.t('snapshotCreating') : title,
+            );
+            return;
+          }
           updateCopyProgress(
-            total <= 0 ? 1.0 : done / total,
+            done / total,
             done >= total
                 ? Strings.t('snapshotCreating')
                 : Strings.tn('snapshotPreviewProgress', {
@@ -1832,6 +1856,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = true;
     _activeSnapshot = meta;
     _snapshotItemFiles = tree.itemFiles;
+    _snapshotTreeVersion = tree.version;
     _currentRootPath = meta.sourcePath;
     _categoryRoot = tree.root;
     _allItems = _categoryRoot.allItems;
@@ -1860,6 +1885,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = false;
     _activeSnapshot = null;
     _snapshotItemFiles = {};
+    _snapshotTreeVersion = 1;
     _snapshotCreatingCleanup();
     final source = _currentRootPath;
     if (source.isNotEmpty && Directory(source).existsSync()) {
@@ -1880,6 +1906,7 @@ class LibraryState extends ChangeNotifier {
     _snapshotMode = false;
     _activeSnapshot = null;
     _snapshotItemFiles = {};
+    _snapshotTreeVersion = 1;
     _isLoading = true;
     _error = null;
     _selectedCategoryPath = null;

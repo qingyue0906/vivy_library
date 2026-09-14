@@ -155,10 +155,14 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     _invalidateRawCache();
   }
 
-  /// 进入子目录（快照模式只读：不进入，统一 toast 提示）。
+  /// 进入子目录。
+  ///
+  /// 快照模式同样允许下钻（数据来自快照内记录的子目录清单）；但旧格式快照
+  /// 只记录了项目顶层，进入任何子目录都只会看到空目录，故直接提示重新创建。
   void _enterDir(String path) {
-    if (widget.state.isSnapshotMode) {
-      _snapshotToast();
+    if (widget.state.isSnapshotMode &&
+        !widget.state.snapshotSupportsNestedBrowsing) {
+      _snapshotToast('snapshotNoNestedData');
       return;
     }
     if (!_isWithinRoot(path)) return;
@@ -191,11 +195,14 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   }
 
   /// 快照模式下受限操作统一 toast 提示。
-  void _snapshotToast() {
+  /// [messageKey] 默认是通用的"不支持此操作"；进入旧格式快照的子目录时
+  /// 换成更具体的说明（文案较长，停留久一点）。
+  void _snapshotToast([String messageKey = 'snapshotNotSupported']) {
+    final isGeneric = messageKey == 'snapshotNotSupported';
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(Strings.t('snapshotNotSupported')),
-        duration: const Duration(seconds: 1),
+        content: Text(Strings.t(messageKey)),
+        duration: Duration(seconds: isGeneric ? 1 : 3),
       ),
     );
   }
@@ -798,13 +805,14 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   /// 双击 / Enter 的激活逻辑：文件夹进入下一级，文件按项目类型路由到内置查看器，
   /// 其余交给系统默认程序。
   void _activateFile(_FileEntry file) {
-    // 快照模式只读：不进入、不打开
-    if (widget.state.isSnapshotMode) {
-      _snapshotToast();
-      return;
-    }
+    // 目录：面板内下钻（快照模式下也允许，能否下钻见 _enterDir）
     if (file.isDir) {
       _enterDir(file.path);
+      return;
+    }
+    // 快照模式只读：不打开文件
+    if (widget.state.isSnapshotMode) {
+      _snapshotToast();
       return;
     }
     final ext = file.path.toLowerCase().split('.').last;
