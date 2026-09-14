@@ -984,9 +984,13 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     );
   }
 
-  /// 打开内置网页浏览器：收集项目顶层指定扩展名的文件构建打开流程，
+  /// 打开内置网页浏览器：收集项目内指定扩展名的文件构建打开流程，
   /// [noFilesKey] 为无文件时的提示文案键，[startPath] 指定从哪个文件
   /// 开始（底部面板双击文件时传入）。
+  ///
+  /// 必须递归收集：底部文件面板支持下钻子目录后，双击的网页/文档可能位于
+  /// 任意层级；若只收集顶层，[startPath] 匹配不到就会退回第 0 个文件、
+  /// 打开错误的页面。深度上限用于防御目录链接成环。
   Future<void> _openWebPage(
     LibraryItem item, {
     required List<String> extensions,
@@ -998,13 +1002,7 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     final files = <String>[];
     if (dir.existsSync()) {
       try {
-        for (final e in dir.listSync()) {
-          if (e is! File) continue;
-          final name = e.path.toLowerCase();
-          if (extensions.any(name.endsWith)) {
-            files.add(e.path);
-          }
-        }
+        _collectByExtensions(dir, extensions, files, 0);
         files.sort();
       } catch (_) {}
     }
@@ -1038,7 +1036,31 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     );
   }
 
-  /// 打开内置网页浏览器：收集项目顶层 html/mhtml 文件，
+  /// 递归收集 [dir] 下匹配 [extensions] 的文件路径（不跟随目录链接，深度上限 8）。
+  void _collectByExtensions(
+    Directory dir,
+    List<String> extensions,
+    List<String> out,
+    int depth,
+  ) {
+    if (depth > 8) return;
+    List<FileSystemEntity> list;
+    try {
+      list = dir.listSync(followLinks: false);
+    } catch (_) {
+      return;
+    }
+    for (final e in list) {
+      if (e is File) {
+        final name = e.path.toLowerCase();
+        if (extensions.any(name.endsWith)) out.add(e.path);
+      } else if (e is Directory) {
+        _collectByExtensions(e, extensions, out, depth + 1);
+      }
+    }
+  }
+
+  /// 打开内置网页浏览器：递归收集项目内 html/mhtml 文件，
   /// [startPath] 指定从哪个网页开始（底部面板双击网页文件时传入）。
   Future<void> _openEdgeHtml(LibraryItem item, {String? startPath}) =>
       _openWebPage(
@@ -1048,7 +1070,7 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
         startPath: startPath,
       );
 
-  /// 打开内置网页浏览器：收集项目顶层 markdown 文件，
+  /// 打开内置网页浏览器：递归收集项目内 markdown 文件，
   /// [startPath] 指定从哪个文档开始（底部面板双击文档文件时传入）。
   Future<void> _openMarkdown(LibraryItem item, {String? startPath}) =>
       _openWebPage(

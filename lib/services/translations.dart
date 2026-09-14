@@ -1162,6 +1162,12 @@ class Strings {
       AppLocale.en: 'No files to display',
       AppLocale.ja: '表示できるファイルがありません',
     },
+    'goUpOneLevel': {
+      AppLocale.zhHans: '返回上一级',
+      AppLocale.zhHant: '返回上一層',
+      AppLocale.en: 'Back to parent folder',
+      AppLocale.ja: '上の階層に戻る',
+    },
     'defaultOpen': {
       AppLocale.zhHans: '以默认方式打开',
       AppLocale.zhHant: '以預設方式開啟',

@@ -116,8 +116,15 @@ class _GifImageState extends State<GifImage> {
 
     // hover mode
     return MouseRegion(
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() => _isHovering = false),
+      // mounted 保护：回调运行在 Flutter 的设备更新阶段内，对已卸载的 State
+      // 调 setState 会抛异常，并污染 MouseTracker 的重入标志位，导致之后
+      // 所有鼠标事件失效（表现为界面"卡死"）。
+      onEnter: (_) {
+        if (mounted) setState(() => _isHovering = true);
+      },
+      onExit: (_) {
+        if (mounted) setState(() => _isHovering = false);
+      },
       child: (_isHovering && canAnimate)
           ? _buildAnimatedImage()
           : _buildFrozenImage(),

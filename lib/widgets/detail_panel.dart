@@ -185,10 +185,15 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   bool get _isFile => widget.file != null;
 
   /// 空态判断缓存：文件标签页在项目为空时用 SliverFillRemaining 铺满剩余空间。
-  /// 与 FileBrowserPanel 的读盘缓存一样，按 item.path + showSystemFiles 缓存，
+  /// 与 FileBrowserPanel 的读盘缓存一样，按当前目录 + showSystemFiles 缓存，
   /// 避免面板每帧重建时反复 listSync 读盘。
   String? _filesEmptyKey;
   bool _filesTabEmpty = false;
+
+  /// 嵌入文件浏览器当前浏览的目录（由面板 onDirectoryChanged 上报）。
+  /// 用户在标签页内下钻子目录后，空态必须按该目录判断，
+  /// 否则"根目录非空、当前子目录为空"时会退化成一小块拖放区。
+  String? _embeddedCurrentDir;
 
   bool _isFilesTabEmpty() {
     final it = widget.item;
@@ -196,15 +201,24 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     if (widget.showBottomFilePanel) return false;
     final st = widget.state;
     if (st == null || widget.scriptService == null) return false;
-    final key = '${it.path}|${st.showSystemFiles}|${st.isSnapshotMode}';
+    final dir = _embeddedCurrentDir ?? it.path;
+    final key = '$dir|${st.showSystemFiles}|${st.isSnapshotMode}';
     if (key != _filesEmptyKey) {
       _filesEmptyKey = key;
       // 快照模式：原目录不存在，空态由快照内记录的文件清单决定
       _filesTabEmpty = st.isSnapshotMode
-          ? (st.snapshotItemFiles[it.path]?.isEmpty ?? true)
-          : browserShowsEmptyState(it.path, st.showSystemFiles);
+          ? (st.snapshotItemFiles[dir]?.isEmpty ?? true)
+          : browserShowsEmptyState(dir, st.showSystemFiles);
     }
     return _filesTabEmpty;
+  }
+
+  /// 嵌入文件浏览器切换目录后回调：失效空态缓存并重建，让空态铺满判断
+  /// 跟随当前目录。
+  void _onEmbeddedDirectoryChanged(String dir) {
+    _embeddedCurrentDir = dir;
+    _filesEmptyKey = null;
+    if (mounted) setState(() {});
   }
 
   /// 嵌入文件浏览器拖入文件后回调：失效空态缓存并重建，
@@ -299,6 +313,12 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     final tabContent = _tabContent(context, c, cs, activeTab);
     // 文件标签页处于空状态时用 SliverFillRemaining 铺满 tab 下方剩余空间，
     // 让拖放区至少占满剩余高度，并随窗口拉高/缩小自动伸缩。
+    //
+    // ⚠️ 约束：SliverFillRemaining(hasScrollBody: false) 会对子节点索取固有尺寸
+    // （performLayout 里调 getMaxIntrinsicHeight），因此 tabContent（尤其是
+    // FileBrowserPanel 的空目录分支）**不得包含 LayoutBuilder 或任何 viewport**
+    // （shrinkWrap 的 GridView/ListView 也不行）——它们不支持 intrinsic，会在布局期
+    // 直接抛错，进而使后续鼠标设备更新异常、MouseTracker 标志位卡死、鼠标整体失效。
     final filesTabEmpty = activeTab == _DetailTab.files && _isFilesTabEmpty();
     final body = SmoothScroll(
       builder: (context, controller, physics) {
@@ -701,6 +721,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
       gifMode: widget.gifMode,
       embedded: true,
       onFilesImported: _onEmbeddedFilesImported,
+      onDirectoryChanged: _onEmbeddedDirectoryChanged,
       onPlayProject: v == null ? null : () => v(it),
       onPlayVideoFile: v == null ? null : (path) => v(it, startPath: path),
       onPlayAudioProject: a == null ? null : () => a(it),

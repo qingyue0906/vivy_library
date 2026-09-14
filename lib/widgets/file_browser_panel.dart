@@ -80,6 +80,8 @@ class FileBrowserPanel extends StatefulWidget {
   final void Function(String path)? onBrowseMarkdownFile;
   final bool embedded; // 嵌入右侧面板时隐藏无意义的 ✕ 关闭按钮
   final VoidCallback? onFilesImported; // 拖入文件复制完成后回调（用于失效外层空态缓存）
+  /// 当前浏览目录变化回调：嵌入右侧面板时外层据此判断"文件"标签页空态。
+  final ValueChanged<String>? onDirectoryChanged;
 
   const FileBrowserPanel({
     super.key,
@@ -103,6 +105,7 @@ class FileBrowserPanel extends StatefulWidget {
     this.onBrowseMarkdownFile,
     this.embedded = false,
     this.onFilesImported,
+    this.onDirectoryChanged,
   });
 
   @override
@@ -113,10 +116,79 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   final FocusNode _focusNode = FocusNode();
   bool _isDragOver = false;
 
-  /// 目录列举结果缓存：拖动底部分隔条时本面板每帧重建，但 item.path
+  /// 目录列举结果缓存：拖动底部分隔条时本面板每帧重建，但当前目录
   /// 与 showSystemFiles 不变，故缓存一次即可，避免每帧同步 listSync 读盘造成卡顿。
+  /// 缓存键即 [_currentDir]，切换目录后自然失效，无需额外清理。
   String? _rawListPath;
   List<_FileEntry>? _rawListCache;
+
+  /// 目录导航栈：首元素恒为项目根目录，末元素为当前浏览目录。
+  /// 用栈而非单一路径，是为了让面包屑与"返回上一级"天然成立，
+  /// 同时结构上保证永远不会越出项目根目录。
+  final List<String> _dirNavStack = [];
+
+  /// 当前浏览目录。快照模式下恒为项目根目录（快照未记录嵌套目录内容）。
+  String get _currentDir =>
+      _dirNavStack.isEmpty ? widget.item.path : _dirNavStack.last;
+
+  /// 是否可返回上一级（已在项目根目录时不可返回）。
+  bool get _canGoUp => _dirNavStack.length > 1;
+
+  /// 路径归一化：统一分隔符、去尾部斜杠、转小写，用于比较。
+  String _normPath(String path) => path
+      .replaceAll('\\', '/')
+      .replaceAll(RegExp(r'/+$'), '')
+      .toLowerCase();
+
+  /// 目标目录是否位于当前项目子树内（防止导航越出项目根目录）。
+  bool _isWithinRoot(String path) {
+    final root = _normPath(widget.item.path);
+    final target = _normPath(path);
+    return target == root || target.startsWith('$root/');
+  }
+
+  /// 重置导航栈回项目根目录。
+  void _resetNavigation() {
+    _dirNavStack
+      ..clear()
+      ..add(widget.item.path);
+    _invalidateRawCache();
+  }
+
+  /// 进入子目录（快照模式只读：不进入，统一 toast 提示）。
+  void _enterDir(String path) {
+    if (widget.state.isSnapshotMode) {
+      _snapshotToast();
+      return;
+    }
+    if (!_isWithinRoot(path)) return;
+    if (_normPath(path) == _normPath(_currentDir)) return;
+    setState(() => _dirNavStack.add(path));
+    _afterNavChanged();
+  }
+
+  /// 返回上一级（已在根目录时无操作）。
+  void _goUp() {
+    if (!_canGoUp) return;
+    setState(() => _dirNavStack.removeLast());
+    _afterNavChanged();
+  }
+
+  /// 跳转到导航栈第 [index] 层（点击面包屑）。末层即当前目录，忽略。
+  void _navigateToLevel(int index) {
+    if (index < 0 || index >= _dirNavStack.length - 1) return;
+    setState(() => _dirNavStack.removeRange(index + 1, _dirNavStack.length));
+    _afterNavChanged();
+  }
+
+  /// 目录切换后的统一善后：失效列举缓存、清空多选（避免残留在旧目录路径上）、
+  /// 保持键盘焦点、通知外层当前目录已变化。
+  void _afterNavChanged() {
+    _invalidateRawCache();
+    widget.state.clearBrowserSelection();
+    _focusNode.requestFocus();
+    widget.onDirectoryChanged?.call(_currentDir);
+  }
 
   /// 快照模式下受限操作统一 toast 提示。
   void _snapshotToast() {
@@ -128,9 +200,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     );
   }
 
-  /// 取文件清单：快照模式用快照内记录的只读虚拟列表；正常模式读盘。
+  /// 取文件清单：快照模式用快照内记录的只读虚拟列表（仅项目根目录）；
+  /// 正常模式按 [_currentDir] 读盘。
   List<_FileEntry> _getRawList() {
-    final path = widget.item.path;
+    final path = _currentDir;
     if (widget.state.isSnapshotMode) {
       final entries = widget.state.snapshotItemFiles[path] ?? const [];
       return [
@@ -174,6 +247,24 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     }
     _rawListPath = path;
     return _rawListCache!;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _resetNavigation();
+  }
+
+  /// 两个调用点（底部文件面板 / 右侧"文件"标签页）都用 GlobalKey 持有本面板，
+  /// State 会跨选中项目复用，因此切换项目或进出快照模式时必须重置导航栈，
+  /// 否则会停留在上一个项目的子目录里。
+  @override
+  void didUpdateWidget(covariant FileBrowserPanel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item.path != widget.item.path ||
+        oldWidget.state.isSnapshotMode != widget.state.isSnapshotMode) {
+      _resetNavigation();
+    }
   }
 
   @override
@@ -251,22 +342,22 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       ),
       child: Row(
         children: [
-          Icon(Icons.folder_open, size: 12 * c, color: cs.onSurfaceVariant),
-          SizedBox(width: 4 * c),
-          Expanded(
-            child: Text(
-              selectedCount > 0
-                  ? '${Strings.tn('fileContent', {'title': widget.item.info.title})}  ·  $selectedCount'
-                  : Strings.tn('fileContent', {'title': widget.item.info.title}),
-              style: TextStyle(
-                fontSize: 11 * c,
-                fontWeight: FontWeight.w500,
-                color: cs.onSurface,
-              ),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+          if (_canGoUp)
+            _headerIconButton(
+              c: c,
+              cs: cs,
+              icon: Icons.arrow_back,
+              tooltip: Strings.t('goUpOneLevel'),
+              onTap: _goUp,
+            )
+          else
+            Padding(
+              padding: EdgeInsets.only(right: 4 * c),
+              child: Icon(Icons.folder_open,
+                  size: 12 * c, color: cs.onSurfaceVariant),
             ),
-          ),
+          SizedBox(width: 4 * c),
+          Expanded(child: _buildBreadcrumb(c, cs, selectedCount)),
           if (selectedCount > 0)
             _headerIconButton(
               c: c,
@@ -348,6 +439,77 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     );
   }
 
+  /// 头部标题：仍在项目根目录时保持原有"「标题」的内容"文案；
+  /// 深入子目录后改为"标题 / 子目录 / 子目录"面包屑，点击任一段即回到该层。
+  Widget _buildBreadcrumb(double c, ColorScheme cs, int selectedCount) {
+    final title = widget.item.info.title;
+    final suffix = selectedCount > 0 ? '  ·  $selectedCount' : '';
+
+    if (!_canGoUp) {
+      return Text(
+        '${Strings.tn('fileContent', {'title': title})}$suffix',
+        style: TextStyle(
+          fontSize: 11 * c,
+          fontWeight: FontWeight.w500,
+          color: cs.onSurface,
+        ),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      );
+    }
+
+    final children = <Widget>[
+      _crumb(c, cs, title, 0, isLast: false),
+    ];
+    for (var i = 1; i < _dirNavStack.length; i++) {
+      children.add(Text(' / ',
+          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)));
+      children.add(_crumb(c, cs, _baseName(_dirNavStack[i]), i,
+          isLast: i == _dirNavStack.length - 1));
+    }
+    if (suffix.isNotEmpty) {
+      children.add(Text(suffix,
+          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)));
+    }
+    // 路径过长时横向可滚动，避免窄面板下溢出。
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    );
+  }
+
+  Widget _crumb(
+    double c,
+    ColorScheme cs,
+    String text,
+    int level, {
+    required bool isLast,
+  }) {
+    final style = TextStyle(
+      fontSize: 11 * c,
+      fontWeight: isLast ? FontWeight.w500 : FontWeight.normal,
+      color: isLast ? cs.onSurface : cs.onSurfaceVariant,
+    );
+    if (isLast) {
+      return Text(text, style: style, maxLines: 1);
+    }
+    // 与 _headerIconButton 一致：外层包一层透明 Material，保证水波纹有落点
+    // （也避免依赖距离很远的祖先 Material）。
+    return Material(
+      type: MaterialType.transparency,
+      borderRadius: BorderRadius.circular(4 * c),
+      child: InkWell(
+        onTap: () => _navigateToLevel(level),
+        borderRadius: BorderRadius.circular(4 * c),
+        hoverColor: cs.onSurface.withValues(alpha: 0.08),
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 2 * c),
+          child: Text(text, style: style, maxLines: 1),
+        ),
+      ),
+    );
+  }
+
   Widget _headerIconButton({
     required double c,
     required ColorScheme cs,
@@ -390,85 +552,177 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             return !isInfo && !isPreview;
           }).toList();
 
+    // 只有真实文件路径参与全选 / 连选；"返回上一级"磁贴是伪条目，不参与。
     final visiblePaths = visible.map((e) => e.path).toList();
+    final canGoUp = _canGoUp;
+    final isEmpty = visible.isEmpty;
 
-    // 空状态（目录不存在 / 为空 / 仅含隐藏系统文件）：
-    // 与底部面板一致，包一层 DropTarget，整块剩余区域都能拖入文件。
-    if (raw.isEmpty || visible.isEmpty) {
-      // 快照模式下原目录必然不存在，统一显示"无文件"而非"文件夹不存在"
-      final dirMissing = !widget.state.isSnapshotMode &&
-          !Directory(widget.item.path).existsSync();
-      return _buildDropTarget(
-        c,
-        Center(
-          child: Text(
-            dirMissing ? Strings.t('folderNotExist') : Strings.t('noFiles'),
-            style: TextStyle(color: Colors.grey.shade500, fontSize: 12 * c),
-          ),
-        ),
-        visiblePaths,
-      );
+    final total = visible.length + (canGoUp ? 1 : 0);
+
+    Widget itemBuilder(BuildContext context, int index) {
+      if (canGoUp && index == 0) {
+        return _UpGridItem(
+          compactLevel: c,
+          label: Strings.t('goUpOneLevel'),
+          onTap: _goUp,
+        );
+      }
+      return _buildFileItem(context, visible[index - (canGoUp ? 1 : 0)], c);
     }
+
+    // 按当前目录重建滚动视图：进入/返回目录后滚动位置回到顶部。
+    final gridKey = ValueKey('browserGrid:$_currentDir');
+    final gridDelegate = SliverGridDelegateWithMaxCrossAxisExtent(
+      maxCrossAxisExtent: 82 * c,
+      mainAxisExtent: 96 * c,
+      crossAxisSpacing: 4 * c,
+      mainAxisSpacing: 4 * c,
+    );
+    final gridPadding = EdgeInsets.symmetric(horizontal: 8 * c, vertical: 6 * c);
 
     final grid = shrinkWrap
         ? GridView.builder(
+            key: gridKey,
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            padding: EdgeInsets.symmetric(horizontal: 8 * c, vertical: 6 * c),
-            gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-              maxCrossAxisExtent: 82 * c,
-              mainAxisExtent: 96 * c,
-              crossAxisSpacing: 4 * c,
-              mainAxisSpacing: 4 * c,
-            ),
-            itemCount: visible.length,
-            itemBuilder: (context, index) =>
-                _buildFileItem(context, visible[index], c),
+            padding: gridPadding,
+            gridDelegate: gridDelegate,
+            itemCount: total,
+            itemBuilder: itemBuilder,
           )
         : SmoothScroll(
             builder: (context, controller, physics) => GridView.builder(
+              key: gridKey,
               controller: controller,
               physics: physics,
-              padding: EdgeInsets.symmetric(horizontal: 8 * c, vertical: 6 * c),
-              gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
-                maxCrossAxisExtent: 82 * c,
-                mainAxisExtent: 96 * c,
-                crossAxisSpacing: 4 * c,
-                mainAxisSpacing: 4 * c,
-              ),
-              itemCount: visible.length,
-              itemBuilder: (context, index) =>
-                  _buildFileItem(context, visible[index], c),
+              padding: gridPadding,
+              gridDelegate: gridDelegate,
+              itemCount: total,
+              itemBuilder: itemBuilder,
             ),
           );
 
-    // 点击空白处清除选中；Ctrl+A 全选
+    // 空态与非空态的内容必须不同：空态【绝不能】出现 viewport 或 LayoutBuilder，
+    // 详见 [_buildEmptyContent] 的说明。
+    final content = isEmpty ? _buildEmptyContent(c, canGoUp) : grid;
+
+    // 点击空白处清除选中；键盘见 [_onBrowserKey]。
+    // Focus 在空态下同样保留：既让 _focusNode 始终挂载，也保证空目录里
+    // 仍可用 Backspace/Esc 返回上一级。
     final interactive = GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () {
         _focusNode.requestFocus();
         widget.state.clearBrowserSelection();
       },
-      child: grid,
+      child: content,
     );
 
     return _buildDropTarget(
       c,
       Focus(
         focusNode: _focusNode,
-        onKeyEvent: (node, event) {
-          if (event is KeyDownEvent &&
-              event.logicalKey == LogicalKeyboardKey.keyA &&
-              HardwareKeyboard.instance.isControlPressed) {
-            widget.state.selectAllBrowserFiles(visiblePaths);
-            return KeyEventResult.handled;
-          }
-          return KeyEventResult.ignored;
-        },
+        onKeyEvent: (node, event) => _onBrowserKey(event, visiblePaths),
         child: interactive,
       ),
       visiblePaths,
     );
+  }
+
+  /// 空目录内容（目录为空 / 不存在 / 仅含 Info·Preview 等隐藏文件）。
+  ///
+  /// 这里【不能】使用 viewport（GridView/ListView/SingleChildScrollView）或
+  /// [LayoutBuilder]，两者都必须支持返回固有尺寸（intrinsic）：
+  /// - 详情面板「文件」标签页在空态时用 `SliverFillRemaining(hasScrollBody: false)`
+  ///   包住本面板，该 sliver 的 performLayout 会对子节点调用
+  ///   `getMaxIntrinsicHeight()`；
+  /// - 而 `RenderShrinkWrappingViewport`（shrinkWrap 的网格）与 `LayoutBuilder`
+  ///   都不支持 intrinsic，会直接抛 FlutterError（"…does not support returning
+  ///   intrinsic dimensions."）。
+  ///
+  /// 一旦布局期抛错，渲染树会处于不一致状态，紧随其后的 post-frame
+  /// `MouseTracker.updateAllDevices()` 命中该树时再次抛异常，使
+  /// `_debugDuringDeviceUpdate` 永久卡在 true —— 之后每个鼠标事件都在派发手势前
+  /// 抛断言，表现为鼠标整体失效、界面"卡死"。
+  ///
+  /// 因此空态只用 Align / Padding / Column(mainAxisSize.min) 这类
+  /// 支持 intrinsic 且不依赖父级约束的布局。
+  Widget _buildEmptyContent(double c, bool canGoUp) {
+    // 快照模式下原目录必然不存在，统一显示"无文件"而非"文件夹不存在"。
+    final dirMissing = !widget.state.isSnapshotMode &&
+        !Directory(_currentDir).existsSync();
+    final hint = Text(
+      dirMissing ? Strings.t('folderNotExist') : Strings.t('noFiles'),
+      style: TextStyle(color: Colors.grey.shade500, fontSize: 12 * c),
+    );
+    if (!canGoUp) return Center(child: hint);
+    // 子目录为空时仍要给出返回入口，否则用户被困在该层级。
+    // 磁贴按网格单元尺寸摆放，与网格态视觉一致。
+    return Align(
+      alignment: Alignment.topLeft,
+      child: Padding(
+        padding: EdgeInsets.all(8 * c),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 82 * c,
+              height: 96 * c,
+              child: _UpGridItem(
+                compactLevel: c,
+                label: Strings.t('goUpOneLevel'),
+                onTap: _goUp,
+              ),
+            ),
+            SizedBox(height: 8 * c),
+            hint,
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// 文件浏览区键盘：
+  /// - Ctrl+A 全选；
+  /// - Backspace / Esc / Alt+← 返回上一级；
+  /// - Enter 打开选中项（文件夹则进入下一级）。
+  KeyEventResult _onBrowserKey(KeyEvent event, List<String> visiblePaths) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    final kb = HardwareKeyboard.instance;
+
+    if (key == LogicalKeyboardKey.keyA && kb.isControlPressed) {
+      widget.state.selectAllBrowserFiles(visiblePaths);
+      return KeyEventResult.handled;
+    }
+
+    final wantsUp = key == LogicalKeyboardKey.backspace ||
+        key == LogicalKeyboardKey.escape ||
+        (key == LogicalKeyboardKey.arrowLeft && kb.isAltPressed);
+    if (wantsUp) {
+      if (!_canGoUp) return KeyEventResult.ignored;
+      _goUp();
+      return KeyEventResult.handled;
+    }
+
+    if (key == LogicalKeyboardKey.enter ||
+        key == LogicalKeyboardKey.numpadEnter) {
+      final selected = widget.state.selectedBrowserPaths;
+      if (selected.length != 1) return KeyEventResult.ignored;
+      _FileEntry? entry;
+      for (final e in _getRawList()) {
+        if (e.path == selected.first) {
+          entry = e;
+          break;
+        }
+      }
+      if (entry == null) return KeyEventResult.ignored;
+      _activateFile(entry);
+      return KeyEventResult.handled;
+    }
+
+    return KeyEventResult.ignored;
   }
 
   /// 拖入文件后清空目录列举缓存，让下一次 build 重新读盘。
@@ -495,7 +749,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           // 等待复制真正完成、文件落盘后再失效目录列举缓存并强制重建。
           // 不能在复制前失效：复制期间的中间重建会把仍为空的目录重新写回
           // 缓存，导致复制完成后 listSync 命中陈旧空缓存、新文件不显示。
-          await widget.state.copyFilesToDirectory(paths, widget.item.path);
+          // 目标是当前浏览目录（可能位于子目录内），而非项目根目录。
+          await widget.state.copyFilesToDirectory(paths, _currentDir);
           _invalidateRawCache();
           if (mounted) setState(() {});
           widget.onFilesImported?.call();
@@ -507,6 +762,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
 
   Widget _buildFileItem(BuildContext context, _FileEntry file, double c) {
     return _FileGridItem(
+      // 按路径取 key：切换目录时同名文件不会复用上一层的悬停/双击计时状态。
+      key: ValueKey('browserFile:${file.path}'),
       file: file,
       compactLevel: c,
       gifMode: widget.gifMode,
@@ -526,45 +783,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         final list = _getRawList().map((e) => e.path).toList();
         widget.state.selectBrowserRange(file.path, list);
       },
-      onDoubleTap: () {
-        // 快照模式只读：双击不打开
-        if (widget.state.isSnapshotMode) {
-          _snapshotToast();
-          return;
-        }
-        final ext = file.path.toLowerCase().split('.').last;
-        final isVid = const {
-          'mp4',
-          'mkv',
-          'avi',
-          'mov',
-          'wmv',
-          'flv',
-          'webm',
-          'm4v',
-        }.contains(ext);
-        final isAud = AudioTagService.isAudioFile(file.path);
-        final itemType =
-            widget.state.effectiveInfo(widget.item).type.toLowerCase();
-        if (itemType == 'markdown' && isMarkdownFile(file.path)) {
-          // markdown 类型下的文档文件双击用内置浏览器打开（优先于电子书阅读器）
-          widget.onBrowseMarkdownFile?.call(file.path);
-        } else if (EbookService.isReadableFile(file.path)) {
-          // 电子书文件（txt/epub/pdf/md）双击直接用内置阅读器打开。
-          widget.onReadEbookFile?.call(file.path);
-        } else if ((itemType == 'video' || itemType == 'anime') && isVid) {
-          widget.onPlayVideoFile?.call(file.path);
-        } else if ((itemType == 'voice' || itemType == 'music') && isAud) {
-          widget.onPlayAudioFile?.call(file.path);
-        } else if ((itemType == 'comic' || itemType == 'picture') &&
-            ComicPlaylistService.isReadableFile(file.path)) {
-          widget.onReadImageFile?.call(file.path);
-        } else if (itemType == 'edgehtml' && isHtmlFile(file.path)) {
-          widget.onBrowseHtmlFile?.call(file.path);
-        } else {
-          _openFile(file.path);
-        }
-      },
+      onDoubleTap: () => _activateFile(file),
       onRightClick: (globalPos) {
         // 快照模式只读：右键不弹操作菜单，统一 toast 提示
         if (widget.state.isSnapshotMode) {
@@ -574,6 +793,52 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         _showContextMenu(context, file, globalPos);
       },
     );
+  }
+
+  /// 双击 / Enter 的激活逻辑：文件夹进入下一级，文件按项目类型路由到内置查看器，
+  /// 其余交给系统默认程序。
+  void _activateFile(_FileEntry file) {
+    // 快照模式只读：不进入、不打开
+    if (widget.state.isSnapshotMode) {
+      _snapshotToast();
+      return;
+    }
+    if (file.isDir) {
+      _enterDir(file.path);
+      return;
+    }
+    final ext = file.path.toLowerCase().split('.').last;
+    final isVid = const {
+      'mp4',
+      'mkv',
+      'avi',
+      'mov',
+      'wmv',
+      'flv',
+      'webm',
+      'm4v',
+    }.contains(ext);
+    final isAud = AudioTagService.isAudioFile(file.path);
+    final itemType =
+        widget.state.effectiveInfo(widget.item).type.toLowerCase();
+    if (itemType == 'markdown' && isMarkdownFile(file.path)) {
+      // markdown 类型下的文档文件双击用内置浏览器打开（优先于电子书阅读器）
+      widget.onBrowseMarkdownFile?.call(file.path);
+    } else if (EbookService.isReadableFile(file.path)) {
+      // 电子书文件（txt/epub/pdf/md）双击直接用内置阅读器打开。
+      widget.onReadEbookFile?.call(file.path);
+    } else if ((itemType == 'video' || itemType == 'anime') && isVid) {
+      widget.onPlayVideoFile?.call(file.path);
+    } else if ((itemType == 'voice' || itemType == 'music') && isAud) {
+      widget.onPlayAudioFile?.call(file.path);
+    } else if ((itemType == 'comic' || itemType == 'picture') &&
+        ComicPlaylistService.isReadableFile(file.path)) {
+      widget.onReadImageFile?.call(file.path);
+    } else if (itemType == 'edgehtml' && isHtmlFile(file.path)) {
+      widget.onBrowseHtmlFile?.call(file.path);
+    } else {
+      _openFile(file.path);
+    }
   }
 
   void _showContextMenu(BuildContext context, _FileEntry file, Offset globalPos) {
@@ -591,21 +856,36 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         globalPos.dy + 1,
       ),
       items: [
-        PopupMenuItem(
-          value: 'open',
-          height: 32,
-          child: Row(
-            children: [
-              const Icon(Icons.open_in_new, size: 14),
-              const SizedBox(width: 8),
-              Text(
-                isBatch ? Strings.t('open') : Strings.t('defaultOpen'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
+        // 文件夹：菜单首项改为"进入文件夹"（在面板内下钻，而不是丢给资源管理器）
+        if (!isBatch && file.isDir)
+          PopupMenuItem(
+            value: 'enter_dir',
+            height: 32,
+            child: Row(
+              children: [
+                const Icon(Icons.subdirectory_arrow_right, size: 14),
+                const SizedBox(width: 8),
+                Text(Strings.t('enterFolder'),
+                    style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+          )
+        else
+          PopupMenuItem(
+            value: 'open',
+            height: 32,
+            child: Row(
+              children: [
+                const Icon(Icons.open_in_new, size: 14),
+                const SizedBox(width: 8),
+                Text(
+                  isBatch ? Strings.t('open') : Strings.t('defaultOpen'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ],
+            ),
           ),
-        ),
-        if (!isBatch)
+        if (!isBatch && !file.isDir)
           PopupMenuItem(
             value: 'open_as',
             height: 32,
@@ -698,8 +978,16 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         return;
       }
       switch (value) {
+        case 'enter_dir':
+          _enterDir(file.path);
         case 'open':
           {
+            // 单个文件夹的"打开"也走面板内下钻（菜单项已替换为"进入文件夹"，
+            // 这里保留兜底，避免旧交互路径把文件夹丢给资源管理器）。
+            if (!isBatch && file.isDir) {
+              _enterDir(file.path);
+              break;
+            }
             final type =
                 widget.state.effectiveInfo(widget.item).type.toLowerCase();
             for (final p in paths) {
@@ -724,7 +1012,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           _showRenameDialog(context, file);
         case 'locate':
           if (isBatch) {
-            Process.run('explorer', [widget.item.path]);
+            // 批量定位到当前浏览目录（可能在子目录内），而非项目根目录
+            Process.run('explorer', [_currentDir]);
           } else {
             Process.run('explorer', ['/select,', file.path]);
           }
@@ -921,6 +1210,7 @@ class _FileGridItem extends StatefulWidget {
   final void Function(Offset globalPosition) onRightClick;
 
   const _FileGridItem({
+    super.key,
     required this.file,
     required this.compactLevel,
     required this.gifMode,
@@ -979,8 +1269,15 @@ class _FileGridItemState extends State<_FileGridItem> {
         : (_isHovering ? cs.onSurface.withValues(alpha: 0.08) : Colors.transparent);
 
     return MouseRegion(
-      onEnter: (_) => setState(() => _isHovering = true),
-      onExit: (_) => setState(() => _isHovering = false),
+      // mounted 保护：这些回调运行在 Flutter 的设备更新阶段内，
+      // 对已卸载的 State 调 setState 会抛异常，并污染 MouseTracker 的重入
+      // 标志位（!_debugDuringDeviceUpdate），使之后的鼠标事件全部失效。
+      onEnter: (_) {
+        if (mounted) setState(() => _isHovering = true);
+      },
+      onExit: (_) {
+        if (mounted) setState(() => _isHovering = false);
+      },
       child: GestureDetector(
         onTap: _handleTap,
         onSecondaryTapUp: (details) => widget.onRightClick(details.globalPosition),
@@ -1081,5 +1378,86 @@ class _FileGridItemState extends State<_FileGridItem> {
 
   String _baseName(String fullPath) {
     return fullPath.replaceAll('\\', '/').split('/').last;
+  }
+}
+
+/// "返回上一级"磁贴：固定占据网格第一格。
+/// 单击即返回，因此嵌入模式（无头部栏）下也有稳定的返回入口。
+///
+/// 刻意不加 Tooltip / cursor：磁贴自身已有可见文字说明，去掉一层
+/// 悬停监听与浮层，缩小切换目录时需要重建的子树。
+class _UpGridItem extends StatefulWidget {
+  final double compactLevel;
+  final String label;
+  final VoidCallback onTap;
+
+  const _UpGridItem({
+    required this.compactLevel,
+    required this.label,
+    required this.onTap,
+  });
+
+  @override
+  State<_UpGridItem> createState() => _UpGridItemState();
+}
+
+class _UpGridItemState extends State<_UpGridItem> {
+  bool _isHovering = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = widget.compactLevel;
+    final cs = Theme.of(context).colorScheme;
+    return MouseRegion(
+      // mounted 保护：鼠标回调运行在 Flutter 的设备更新阶段内，
+      // 若对已卸载的 State 调 setState 会抛异常，进而污染 MouseTracker
+      // 的重入标志位、导致鼠标整体失效。
+      onEnter: (_) {
+        if (mounted) setState(() => _isHovering = true);
+      },
+      onExit: (_) {
+        if (mounted) setState(() => _isHovering = false);
+      },
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: Container(
+          decoration: BoxDecoration(
+            color: _isHovering
+                ? cs.onSurface.withValues(alpha: 0.08)
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(6 * c),
+          ),
+          padding: EdgeInsets.symmetric(vertical: 4 * c),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 56 * c,
+                height: 56 * c,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(6 * c),
+                  color: cs.surfaceContainerHighest,
+                ),
+                child: Icon(
+                  Icons.arrow_upward,
+                  size: 26 * c,
+                  color: cs.onSurfaceVariant,
+                ),
+              ),
+              SizedBox(height: 4 * c),
+              Flexible(
+                child: Text(
+                  widget.label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 9 * c, color: cs.onSurface),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
