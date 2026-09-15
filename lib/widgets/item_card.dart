@@ -7,6 +7,42 @@ import '../services/settings_service.dart';
 import 'compact_level.dart';
 import 'gif_image.dart';
 
+// ===== 徽章拼接条参数（想微调观感改这里）=====
+
+/// 斜切系数（tan 倾角）：0.66 ≈ 33°。段宽会自动加上斜边占用的水平空间。
+/// 之前 0.3（≈17°）在 18px 高度上只有 2.7px 位移，斜切根本看不出来。
+const double _kBadgeSkew = 0.66;
+
+/// 整条左端圆角半径（右端贴齐缩略图右边缘、被裁成竖边，不圆角）。
+const double _kBadgeStripRadius = 4;
+
+/// 标签条距缩略图顶边的内缩：0 = 与缩略图顶边齐平（右上角贴紧）。
+const double _kBadgeStripTopInset = 0;
+
+/// 段高。
+const double _kBadgeSegHeight = 15;
+
+/// 段内内容左右留白（另加斜边占用的水平空间）。
+const double _kBadgeSegPadX = 4;
+
+/// 段间分隔线：相邻两段颜色接近时靠它分开（半透明底更需要这道线）。
+const Color _kBadgeDividerColor = Color(0x38FFFFFF);
+const double _kBadgeDividerWidth = 1;
+
+/// 段底不透明度：半透明，能透出封面，观感比实色轻。
+const double _kBadgeSegAlpha = 0.72;
+
+/// 段底亮度上限：语义色本身偏亮时（greenAccent / tealAccent 等）先朝黑压到
+/// 这个亮度再套透明度，否则白色图标/文字会看不清。
+const double _kBadgeSegMaxLum = 0.24;
+
+/// 拼接条上的一段：实色底 + 内容。
+class _BadgeSeg {
+  final Color color;
+  final Widget child;
+  const _BadgeSeg(this.color, this.child);
+}
+
 class ItemCard extends StatefulWidget {
   final LibraryItem item;
   final ItemInfo effectiveInfo;
@@ -23,8 +59,8 @@ class ItemCard extends StatefulWidget {
   final GridBadgeFlags badges;
 
   /// 项目是否有来源（`.source/` 存在），由调用方从 LibraryState 取。
-  /// 仅在 [GridBadge.source] 开启时用于左下角的来源徽章；默认 false，
-  /// 因此其它调用点不受影响。
+  /// 仅在 [GridBadge.source] 开启时用于徽章拼接条里的「来源」段；
+  /// 默认 false，因此其它调用点不受影响。
   final bool hasSource;
 
   const ItemCard({
@@ -132,27 +168,6 @@ class _ItemCardState extends State<ItemCard> {
         if (widget.displayMode != GridDisplayMode.compact)
           Expanded(child: _buildInfo(c)),
       ],
-    );
-  }
-
-  Widget _buildTypeBadge(double c) {
-    final type = widget.effectiveInfo.type.toLowerCase();
-    if (type.isEmpty || type == 'default') return const SizedBox.shrink();
-    return Positioned(
-      top: 2 * c,
-      left: 2 * c,
-      child: Container(
-        padding: EdgeInsets.all(2 * c),
-        decoration: BoxDecoration(
-          color: Colors.black.withValues(alpha: 0.5),
-          borderRadius: BorderRadius.circular(10 * c),
-        ),
-        child: Icon(
-          _typeIcon(type),
-          size: 14 * c,
-          color: _typeColor(type),
-        ),
-      ),
     );
   }
 
@@ -267,83 +282,182 @@ class _ItemCardState extends State<ItemCard> {
     );
   }
 
-  /// 构建预览图与所有徽章的叠加层（紧凑模式额外把标题封到图内底部）。
+  /// 构建预览图与徽章层（紧凑模式额外把标题封到图内底部）。
+  ///
+  /// 徽章不再是四角分散的圆形小标，而是**一条拼接的斜切标签**
+  /// （类型 → 分级 → 标星 → 来源），贴在缩略图左上角，见 [_buildBadgeStrip]。
   List<Widget> _buildBadges(BuildContext context, double c) {
     final list = <Widget>[_buildPreviewImage(context, c)];
-    if (widget.badges.isEnabled(GridBadge.type)) {
-      list.add(_buildTypeBadge(c));
-    }
-    if (widget.item.info.star && widget.badges.isEnabled(GridBadge.star)) {
-      list.add(_buildStarBadge(c));
-    }
-    final rating = widget.effectiveInfo.contentRating;
-    if (rating.isNotEmpty && widget.badges.isEnabled(GridBadge.rating)) {
-      list.add(_buildRatingBadge(c, rating));
-    }
-    if (widget.hasSource && widget.badges.isEnabled(GridBadge.source)) {
-      list.add(_buildSourceBadge(c));
-    }
+    final strip = _buildBadgeStrip(c);
+    if (strip != null) list.add(strip);
     if (widget.displayMode == GridDisplayMode.compact) {
       list.add(_buildCompactTitle(c));
     }
     return list;
   }
 
-  Widget _buildStarBadge(double c) => Positioned(
-        top: 2 * c,
-        right: 2 * c,
-        child: Container(
-          padding: EdgeInsets.all(2 * c),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(10 * c),
-          ),
-          child: Icon(Icons.star, size: 14 * c, color: Colors.amber),
-        ),
-      );
-
-  /// 来源徽章（项目有 `.source/`）。
+  /// 拼接式徽章条：类型 / 分级 / 标星 / 来源 依次拼成一条**实色**斜切标签，
+  /// 停靠在缩略图**右上角** —— 顶边与顶边齐平、右端与右边缘齐平（被裁成竖边），
+  /// 只有左端是斜切收尾。
   ///
-  /// 位置取**左下角**：左上=类型、右上=标星、右下=分级，只剩这个角空着。
-  /// 紧凑模式把标题压在图内底部，因此和分级徽章一样上移 20 避开标题。
-  Widget _buildSourceBadge(double c) => Positioned(
-        bottom: widget.displayMode == GridDisplayMode.compact ? 20 * c : 2 * c,
-        left: 2 * c,
-        child: Container(
-          padding: EdgeInsets.all(2 * c),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.5),
-            borderRadius: BorderRadius.circular(10 * c),
-          ),
-          child: Icon(
-            Icons.source_outlined,
-            size: 14 * c,
-            color: Theme.of(context).colorScheme.primary,
+  /// 每段是一个实色块，各自套同一个 `Matrix4.skewX`（绕自身中心斜切）。
+  /// 由于斜率、段高相同且相邻段中心在同一水平线上，**第 i 段的右斜边与第
+  /// i+1 段的左斜边在任意高度都重合**，接缝天然对齐，不需要负 margin 补偿。
+  /// 图标/文字放在**未变换**的一层上，不会被斜切拉歪；每段左右各留
+  /// `斜切量/2 + 内边距`，避免内容贴到斜边上。
+  ///
+  /// 底色是**每段各自的语义色 + 半透明**（见 [_segTint]）：能透出封面、整体
+  /// 比实色轻；注意别用"半透明黑"—— 黑底压花哨封面会发灰发脏，而半透明语义色
+  /// 既保留色相识别度，又不会糊成一片。
+  ///
+  /// 右端用 `right: -斜切量/2` 让它越出边界、被缩略图裁成齐平的竖边：
+  /// 斜切后顶部正好落在右边缘上、底部越出 斜切量，裁完就是一条贴边的竖口，
+  /// 而不是一条斜口子。
+  Widget? _buildBadgeStrip(double c) {
+    final segs = _badgeSegments(c);
+    if (segs.isEmpty) return null;
+    final h = _kBadgeSegHeight * c;
+    return Positioned(
+      top: _kBadgeStripTopInset * c,
+      right: -(h * _kBadgeSkew / 2),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var i = 0; i < segs.length; i++)
+            _badgeSegment(
+              c: c,
+              seg: segs[i],
+              // 右端贴边、被裁齐，所以只有最左那一段需要圆角
+              roundLeft: i == 0,
+              withDivider: i > 0,
+              // 末段有半个斜切量被缩略图裁掉，内容要相应左移，
+              // 否则图标会看着贴在右边缘上（偏约 斜切量/4）
+              extraRightPad: i == segs.length - 1 ? h * _kBadgeSkew / 2 : 0,
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// 按开关与项目数据组装各段（顺序：类型 → 分级 → 标星 → 来源）。
+  ///
+  /// 底色用**该段自己的语义色**（类型色 / 分级色 / 琥珀 / 主题色），再套半透明
+  /// （见 [_segTint]）—— 半透明能透出封面，比实色轻。
+  List<_BadgeSeg> _badgeSegments(double c) {
+    final cs = Theme.of(context).colorScheme;
+    final segs = <_BadgeSeg>[];
+    if (widget.badges.isEnabled(GridBadge.type)) {
+      final type = widget.effectiveInfo.type.toLowerCase();
+      // 与旧徽章一致：类型为空或 default（继承保底）时不显示类型段
+      if (type.isNotEmpty && type != 'default') {
+        segs.add(_BadgeSeg(
+          _segTint(_typeColor(type)),
+          Icon(_typeIcon(type), size: 12 * c, color: Colors.white),
+        ));
+      }
+    }
+    final rating = widget.effectiveInfo.contentRating;
+    if (rating.isNotEmpty && widget.badges.isEnabled(GridBadge.rating)) {
+      segs.add(_BadgeSeg(
+        _segTint(_ratingColor(rating)),
+        Text(
+          rating,
+          style: TextStyle(
+            fontSize: 10 * c,
+            color: Colors.white,
+            fontWeight: FontWeight.bold,
           ),
         ),
-      );
+      ));
+    }
+    if (widget.item.info.star && widget.badges.isEnabled(GridBadge.star)) {
+      segs.add(_BadgeSeg(
+        _segTint(Colors.amber),
+        Icon(Icons.star, size: 12 * c, color: Colors.white),
+      ));
+    }
+    if (widget.hasSource && widget.badges.isEnabled(GridBadge.source)) {
+      segs.add(_BadgeSeg(
+        _segTint(cs.primary),
+        Icon(Icons.source_outlined, size: 12 * c, color: Colors.white),
+      ));
+    }
+    return segs;
+  }
 
-  Widget _buildRatingBadge(double c, String rating) => Positioned(
-        bottom: widget.displayMode == GridDisplayMode.compact ? 20 * c : 2 * c,
-        right: 2 * c,
-        child: Container(
-          constraints: BoxConstraints(minWidth: 18 * c, minHeight: 18 * c),
-          alignment: Alignment.center,
-          padding: EdgeInsets.symmetric(horizontal: 5 * c),
-          decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(9 * c),
-          ),
-          child: Text(
-            rating,
-            style: TextStyle(
-              fontSize: 11 * c,
-              color: _ratingColor(rating),
-              fontWeight: FontWeight.bold,
+  /// 段底色：该段语义色 → 压到白内容可读 → 套半透明。
+  ///
+  /// `_typeColor` / `_ratingColor` 里有 greenAccent / tealAccent 这类很亮的
+  /// 颜色，直接半透明铺上去白图标会看不清，所以先朝黑压到 [_kBadgeSegMaxLum]
+  /// 以内，再上 [_kBadgeSegAlpha] 的透明度（保色相、保可读）。
+  static Color _segTint(Color base) {
+    var solid = base;
+    for (var i = 0; i < 8 && solid.computeLuminance() > _kBadgeSegMaxLum; i++) {
+      solid = Color.lerp(base, Colors.black, (i + 1) * 0.1)!;
+    }
+    return solid.withValues(alpha: _kBadgeSegAlpha);
+  }
+
+  /// 单段：实色斜切背景（左端可选圆角 + 接缝线）+ 未变换的内容。
+  Widget _badgeSegment({
+    required double c,
+    required _BadgeSeg seg,
+    required bool roundLeft,
+    required bool withDivider,
+    double extraRightPad = 0,
+  }) {
+    final h = _kBadgeSegHeight * c;
+    final radius = Radius.circular(_kBadgeStripRadius * c);
+    return SizedBox(
+      height: h,
+      // Stack 默认会裁剪溢出的子级，而斜切后的背景恰好会越出段边界
+      //（两端各越出半个斜切量），必须 Clip.none，否则外端被切平、
+      // 接缝处露出缺口。
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned.fill(
+            child: Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.skewX(_kBadgeSkew),
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: seg.color,
+                      borderRadius: BorderRadius.horizontal(
+                        left: roundLeft ? radius : Radius.zero,
+                      ),
+                    ),
+                  ),
+                  // 接缝线：贴本段左边缘的细线，随背景一起斜切。
+                  // 不能用 BoxDecoration 的 Border：非均匀边框（只给 left）
+                  // 与 borderRadius 不能共存，会断言失败。
+                  if (withDivider)
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: _kBadgeDividerWidth * c,
+                        height: double.infinity,
+                        child: const ColoredBox(color: _kBadgeDividerColor),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
+          Padding(
+            padding: EdgeInsets.only(
+              left: h * _kBadgeSkew / 2 + _kBadgeSegPadX * c,
+              right: h * _kBadgeSkew / 2 + _kBadgeSegPadX * c + extraRightPad,
+            ),
+            child: Center(child: seg.child),
+          ),
+        ],
+      ),
+    );
+  }
 
   /// 紧凑模式：把标题封到预览图内底部，作为半透明渐变条。
   Widget _buildCompactTitle(double c) => Positioned(
