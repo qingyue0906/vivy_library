@@ -2722,6 +2722,13 @@ class Strings {
       AppLocale.en: 'Snapshot (read-only)',
       AppLocale.ja: 'スナップショット（読み取り専用）',
     },
+    // 来源管理页左栏标题行（与附件栏的 srcAttachmentsTitle 对应）
+    'srcEntriesTitle': {
+      AppLocale.zhHans: '来源',
+      AppLocale.zhHant: '來源',
+      AppLocale.en: 'Sources',
+      AppLocale.ja: 'ソース',
+    },
     'srcAdd': {
       AppLocale.zhHans: '添加来源',
       AppLocale.zhHant: '新增來源',

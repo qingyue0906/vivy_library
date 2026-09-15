@@ -248,56 +248,112 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   Widget build(BuildContext context) {
     final c = CompactLevel.of(context);
     final cs = Theme.of(context).colorScheme;
-    return Scaffold(
-      backgroundColor: cs.surface,
-      body: Column(
-        children: [
-          _buildToolbar(context, c, cs),
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : LayoutBuilder(
-                    builder: (context, constraints) {
-                      final wide = constraints.maxWidth >= 900;
-                      if (wide) {
-                        return Row(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            SizedBox(
-                              width: 420,
-                              child: _buildEntriesPane(c, cs),
+    // Focus 包在 Scaffold 外层（与 settings_page / 各阅读器一致）：
+    // 本页没有输入框，autofocus 拿到的焦点不会被抢走，Esc 随时可用。
+    return Focus(
+      autofocus: true,
+      onKeyEvent: _onKeyEvent,
+      child: Scaffold(
+        backgroundColor: cs.surface,
+        body: Column(
+          children: [
+            _buildToolbar(context, c, cs),
+            Expanded(
+              // 内容区空白处右键 = 快捷退出（见 [_exitOnBlankRightClick]）。
+              // 只包内容区、不包标题栏：标题栏右侧是窗口按钮，
+              // 在那里右键退出会让人误以为点错了按钮。
+              child: _exitOnBlankRightClick(
+                _loading
+                    ? const Center(child: CircularProgressIndicator())
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 900;
+                          if (wide) {
+                            return Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                SizedBox(
+                                  width: 420,
+                                  child: _buildEntriesPane(c, cs),
+                                ),
+                                VerticalDivider(
+                                    width: 1, color: cs.outlineVariant),
+                                Expanded(child: _buildAttachmentsPane(c, cs)),
+                              ],
+                            );
+                          }
+                          return SmoothScroll(
+                            builder: (context, controller, physics) =>
+                                ListView(
+                              controller: controller,
+                              physics: physics,
+                              children: [
+                                // 窄屏没有独立左栏，标题行直接排在条目列表上方
+                                // （外层 ListView 无内边距，这里补上与下方附件段
+                                //  一致的 12，宽度上与附件区对齐）。
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                      12, 12, 12, 0),
+                                  child: _buildEntriesHeader(c, cs),
+                                ),
+                                _buildEntriesList(c, cs, shrink: true),
+                                Divider(color: cs.outlineVariant),
+                                // 窄屏：附件区只是长列表里的一段，
+                                // 因此投放区只包这一段（宽屏那条路径包整个右栏）。
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: _attachmentDropZone(
+                                    cs,
+                                    _buildAttachmentsList(c, cs),
+                                  ),
+                                ),
+                              ],
                             ),
-                            VerticalDivider(
-                                width: 1, color: cs.outlineVariant),
-                            Expanded(child: _buildAttachmentsPane(c, cs)),
-                          ],
-                        );
-                      }
-                      return SmoothScroll(
-                        builder: (context, controller, physics) =>
-                            ListView(
-                          controller: controller,
-                          physics: physics,
-                          children: [
-                            _buildEntriesList(c, cs, shrink: true),
-                            Divider(color: cs.outlineVariant),
-                            // 窄屏：附件区只是长列表里的一段，
-                            // 因此投放区只包这一段（宽屏那条路径包整个右栏）。
-                            Padding(
-                              padding: const EdgeInsets.all(12),
-                              child: _attachmentDropZone(
-                                cs,
-                                _buildAttachmentsList(c, cs),
-                              ),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                  ),
-          ),
-        ],
+                          );
+                        },
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  /// Esc 快捷退出本页。
+  ///
+  /// 对话框（条目编辑）开着时不处理：那个路由有自己的 FocusScope，正常情况下
+  /// 焦点不在本页；这里的判断只是兜底，避免焦点意外回落时把整页也一起关掉。
+  KeyEventResult _onKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (_dialogOpen) return KeyEventResult.ignored;
+    _exit();
+    return KeyEventResult.handled;
+  }
+
+  void _exit() {
+    final navigator = Navigator.of(context);
+    if (navigator.canPop()) navigator.pop();
+  }
+
+  /// 内容区空白处的右键 = 快捷退出（与阅读器「右键退出」的约定一致）。
+  ///
+  /// 刻意用 `onSecondaryTapUp` 而非 `onSecondaryTapDown`：单击手势的
+  /// `onTapDown` 在手势竞技场分出胜负**之前**就会触发（输了才补一个
+  /// `onTapCancel`），用它做退出会导致右键点附件磁贴时「磁贴右键菜单」和
+  /// 「退出本页」同时发生。Up 只在真正赢下竞技场后才回调，于是内层的
+  /// 磁贴菜单、链接文字选中区都保持优先，未被子级消费的空白处才落到这里。
+  ///
+  /// `translucent` 是必须的：列表/滚动区的空白处不会有任何子级命中测试，
+  /// 默认的 `deferToChild` 会让右键点列表空白处完全落空。
+  Widget _exitOnBlankRightClick(Widget child) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onSecondaryTapUp: (_) => _exit(),
+      child: child,
     );
   }
 
@@ -362,18 +418,8 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                       ),
                     ),
                   ),
-                if (!_readOnly)
-                  Padding(
-                    padding: EdgeInsets.only(right: 8 * c),
-                    child: OutlinedButton.icon(
-                      onPressed: _addEntry,
-                      icon: Icon(Icons.add, size: 14 * c),
-                      label: Text(
-                        Strings.t('srcAdd'),
-                        style: TextStyle(fontSize: 11 * c),
-                      ),
-                    ),
-                  ),
+                // 「添加来源」按钮不再放在标题栏：它属于左栏的条目列表，
+                // 已移到左栏标题行的右上方（见 [_buildEntriesHeader]）。
                 _toolbarIconButton(
                   c: c,
                   cs: cs,
@@ -451,8 +497,48 @@ class _SourceManagerPageState extends State<SourceManagerPage>
         physics: physics,
         padding: const EdgeInsets.all(12),
         children: [
+          _buildEntriesHeader(c, cs),
           _buildFilterBanner(c, cs),
           _buildEntriesList(c, cs, shrink: false),
+        ],
+      ),
+    );
+  }
+
+  /// 左栏标题行：图标 + 「来源 (n)」+ 右上角的「添加来源」按钮。
+  ///
+  /// 视觉结构与附件栏的 header 对齐（图标 13 / 标题 12 + w500 / 按钮 11）。
+  /// 快照只读模式下不给按钮（与附件栏一致）。
+  Widget _buildEntriesHeader(double c, ColorScheme cs) {
+    return Padding(
+      padding: EdgeInsets.only(bottom: 8 * c),
+      child: Row(
+        children: [
+          Icon(Icons.source_outlined,
+              size: 13 * c, color: cs.onSurfaceVariant),
+          SizedBox(width: 6 * c),
+          // 用 Expanded 而不是 Text + Spacer：栏宽被拖窄时标题可省略号收缩，
+          // 不会把右侧按钮挤到溢出。
+          Expanded(
+            child: Text(
+              '${Strings.t('srcEntriesTitle')} (${_filteredEntries.length})',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                  fontSize: 12 * c,
+                  fontWeight: FontWeight.w500,
+                  color: cs.onSurface),
+            ),
+          ),
+          if (!_readOnly)
+            OutlinedButton.icon(
+              onPressed: _addEntry,
+              icon: Icon(Icons.add, size: 14 * c),
+              label: Text(
+                Strings.t('srcAdd'),
+                style: TextStyle(fontSize: 11 * c),
+              ),
+            ),
         ],
       ),
     );

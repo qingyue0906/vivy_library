@@ -495,7 +495,7 @@ void main() {
     await pumpManager(tester);
 
     // 从管理页真的把「添加来源」对话框点出来。
-    // 「添加来源」在标题栏和条目空态里各有一个（都调 _addEntry），取第一个即可。
+    // 「添加来源」在左栏标题行和条目空态里各有一个（都调 _addEntry），取第一个即可。
     await tester.tap(find.text('添加来源').first);
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
