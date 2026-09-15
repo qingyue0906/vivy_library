@@ -87,7 +87,8 @@ void main() {
         reason: '附件为空时管理页布局抛异常（$size）：$err');
     expect(find.byType(CircularProgressIndicator), findsNothing,
         reason: '页面仍停在加载态，说明 _reload() 未完成');
-    expect(find.text('暂无附件'), findsWidgets,
+    // 用 textContaining：空态文案里还带了"可拖入文件"的提示，措辞可能再调。
+    expect(find.textContaining('暂无附件'), findsWidgets,
         reason: '空附件提示未渲染 —— 说明该分支没有正常完成布局');
   }
 

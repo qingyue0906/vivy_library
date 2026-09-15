@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -60,26 +61,44 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   String? _selectedAttachment;
   DateTime? _lastTileTapTime;
 
+  /// 是否有文件正被拖到附件区上方（用于高亮）。
+  bool _attachDragOver = false;
+
+  /// 是否有本页弹出的对话框（条目编辑）正开着。
+  ///
+  /// 开着时必须让本页的投放区退场：`desktop_drop` 把拖拽事件广播给**所有**
+  /// 已注册的 DropTarget，对话框和它背后的附件区会**同时**收到同一次 drop，
+  /// 于是一批文件被导入两遍。详见 `_attachmentDropZone`。
+  bool _dialogOpen = false;
+
+  /// 当前的过滤集合（可被标题栏的"清除过滤"就地重置）。
+  ///
+  /// 刻意不做成 `pushReplacement` 重建本页：那会让页面销毁重建，
+  /// 而本页在 `initState`/`dispose` 里要维护全局的 [LibraryState.modalDropActive]
+  /// 标志，重入时新旧页面的 init/dispose 顺序不受保证，标志会被错误地清掉。
+  late Set<String> _filterPaths;
+
   bool get _readOnly => widget.state?.isSnapshotMode ?? false;
 
-  bool get _hasFilter => widget.filterPaths.isNotEmpty;
+  bool get _hasFilter => _filterPaths.isNotEmpty;
 
   /// 过滤后的条目（快照下同样生效）。
   ///
   /// 命中规则与 [SourceService.entryCovers] 一致：条目可能绑定的是父文件夹，
-  /// 而 [filterPaths] 传入的是具体文件，此时同样应显示出来。
+  /// 而 [_filterPaths] 传入的是具体文件，此时同样应显示出来。
   List<SourceEntry> get _filteredEntries {
     if (!_hasFilter) return _bundle.entries;
     return _bundle.entries
-        .where((e) =>
-            widget.filterPaths.any((f) => SourceService.entryCovers(e, f)))
+        .where((e) => _filterPaths.any((f) => SourceService.entryCovers(e, f)))
         .toList();
   }
 
   @override
   void initState() {
     super.initState();
+    _filterPaths = Set.of(widget.filterPaths);
     windowManager.addListener(this);
+    _setModalDropActive(true);
     windowManager.isMaximized().then((v) {
       if (mounted) setState(() => _isMaximized = v);
     });
@@ -88,8 +107,38 @@ class _SourceManagerPageState extends State<SourceManagerPage>
 
   @override
   void dispose() {
+    _setModalDropActive(false);
     windowManager.removeListener(this);
     super.dispose();
+  }
+
+  /// 置位/复位 [LibraryState.modalDropActive]。
+  ///
+  /// 本页是盖在网格上的整屏路由，但它一开，下层的投放区仍然会收到拖拽事件
+  /// （desktop_drop 的已知行为）。置位这个标志让网格/文件面板的投放区提前
+  /// 返回，否则在来源页里拖入附件会连带弹出「创建项目」对话框。
+  ///
+  /// **必须推迟到本帧结束后再通知**，因为两个调用点都处在框架不允许
+  /// markNeedsBuild 的阶段：
+  /// - `initState` 仍在 **build 阶段** → "setState() or markNeedsBuild()
+  ///   called during build"
+  /// - `dispose` 在 `BuildOwner.finalizeTree` 的 **lockState 内部** →
+  ///   "setState() or markNeedsBuild() called when widget tree was locked"
+  ///
+  /// 两者的后果一样：框架**拒绝这个标记**，重建不会发生，于是 `grid_area`
+  /// 通过 `modalDropActive: state.modalDropActive`（widget 属性）拿到的还是
+  /// 旧值 —— 抑制形同虚设，而且只有一条（被允许的）异常，很容易被忽略。
+  ///
+  /// 用 `addPostFrameCallback` 而不是 `Future.microtask`：post-frame 回调由
+  /// `handleDrawFrame` 在 `drawFrame`（含 finalizeTree）之后统一触发，
+  /// 此时树已经解锁；而且同一帧内 dispose 期间注册的回调仍会被本帧收集到，
+  /// 不会拖到下一帧。
+  void _setModalDropActive(bool value) {
+    final state = widget.state;
+    if (state == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      state.setModalDropActive(value);
+    });
   }
 
   @override
@@ -232,7 +281,15 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                           children: [
                             _buildEntriesList(c, cs, shrink: true),
                             Divider(color: cs.outlineVariant),
-                            _buildAttachmentsList(c, cs),
+                            // 窄屏：附件区只是长列表里的一段，
+                            // 因此投放区只包这一段（宽屏那条路径包整个右栏）。
+                            Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: _attachmentDropZone(
+                                cs,
+                                _buildAttachmentsList(c, cs),
+                              ),
+                            ),
                           ],
                         ),
                       );
@@ -434,26 +491,18 @@ class _SourceManagerPageState extends State<SourceManagerPage>
           SizedBox(width: 6 * c),
           Expanded(
             child: Text(
-              Strings.tn('srcFilterOn',
-                  {'n': '${widget.filterPaths.length}'}),
+              Strings.tn('srcFilterOn', {'n': '${_filterPaths.length}'}),
               style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
             ),
           ),
           InkWell(
-            onTap: () {
-              // 清除过滤：弹回本页的"无过滤"版本（重建路由参数）。
-              Navigator.of(context).pushReplacement(
-                MaterialPageRoute(
-                  fullscreenDialog: true,
-                  builder: (_) => SourceManagerPage(
-                    item: widget.item,
-                    state: widget.state,
-                  ),
-                ),
-              );
-            },
+            // 清除过滤：就地重设过滤集合。
+            // 不用 pushReplacement 重建本页 —— 那会让页面销毁重建，而本页
+            // 在 init/dispose 里维护着全局的 modalDropActive 标志，
+            // 新旧页面的 init/dispose 顺序不受保证，标志会被错误清掉。
+            onTap: () => setState(() => _filterPaths = {}),
             borderRadius: BorderRadius.circular(4 * c),
             child: Padding(
               padding: EdgeInsets.all(2 * c),
@@ -741,13 +790,55 @@ class _SourceManagerPageState extends State<SourceManagerPage>
 
   // ====================== 附件栏 ======================
 
+  /// 附件面板（宽屏右栏）。
+  ///
+  /// 整个面板都是投放区 —— 面板通常占满右栏，若只把高亮框限制在网格
+  /// 内容的高度上，附件很少时"拖到面板空白处"会没反应，体验不一致。
   Widget _buildAttachmentsPane(double c, ColorScheme cs) {
-    return SmoothScroll(
-      builder: (context, controller, physics) => ListView(
-        controller: controller,
-        physics: physics,
-        padding: const EdgeInsets.all(12),
-        children: [_buildAttachmentsList(c, cs)],
+    return _attachmentDropZone(
+      cs,
+      SmoothScroll(
+        builder: (context, controller, physics) => ListView(
+          controller: controller,
+          physics: physics,
+          padding: const EdgeInsets.all(12),
+          children: [_buildAttachmentsList(c, cs)],
+        ),
+      ),
+    );
+  }
+
+  /// 给附件区套上拖入支持：拖入时 primary 描边 + 8% 淡底高亮，
+  /// 样式与 `create_item_dialog.dart` 的「导入文件」区一致。
+  ///
+  /// 快照模式下不装（只读，附件来自快照记录、没有真实文件可写）。
+  /// 宽屏与窄屏两条路径各自只包一层，**不要嵌套** —— 嵌套时
+  /// `desktop_drop` 的两个 DropTarget 会同时收到 `onDragDone`，
+  /// 同一批文件会被导入两次。
+  ///
+  /// [_dialogOpen] 时用 `enable: false` **摘掉监听**：本页弹出的条目编辑
+  /// 对话框自带投放区，而 `desktop_drop` 会把同一次 drop 广播给两者，
+  /// 不摘掉就会"对话框里还没点保存，文件已经被背后这层复制了一遍"。
+  /// 这里用 `enable` 而不是替换 child —— 换 child 会让附件区子树重挂载。
+  Widget _attachmentDropZone(ColorScheme cs, Widget child) {
+    if (_readOnly) return child;
+    return DropTarget(
+      enable: !_dialogOpen,
+      onDragEntered: (_) => setState(() => _attachDragOver = true),
+      onDragExited: (_) => setState(() => _attachDragOver = false),
+      onDragDone: (detail) {
+        setState(() => _attachDragOver = false);
+        _importPaths(detail.files.map((f) => f.path).toList());
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: _attachDragOver ? cs.primary.withValues(alpha: 0.08) : null,
+          border: _attachDragOver
+              ? Border.all(color: cs.primary, width: 2)
+              : null,
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: child,
       ),
     );
   }
@@ -792,12 +883,19 @@ class _SourceManagerPageState extends State<SourceManagerPage>
             // ListView 要求每个子项有确定高度 —— 一旦用 double.infinity，
             // 父级 RenderSliverList 就无法给子项定尺寸，布局期直接抛
             // "RenderBox was not laid out"，进而污染 MouseTracker 使鼠标失效。
-            height: 60 * c,
+            //
+            // 高度取 96 而非更小：空态同时也是最主要的投放区域，太扁了
+            // 不容易瞄准；文案里也提示了可以拖入。
+            height: 96 * c,
             child: Center(
-              child: Text(
-                Strings.t('srcNoAttachments'),
-                style: TextStyle(
-                    fontSize: 12 * c, color: cs.onSurfaceVariant),
+              child: Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12 * c),
+                child: Text(
+                  Strings.t('srcNoAttachments'),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                      fontSize: 12 * c, color: cs.onSurfaceVariant),
+                ),
               ),
             ),
           ),
@@ -984,14 +1082,33 @@ class _SourceManagerPageState extends State<SourceManagerPage>
 
   // ====================== 条目操作 ======================
 
+  /// 弹出条目编辑对话框，并在其存续期间摘掉本页附件区的投放监听。
+  ///
+  /// 对话框自带投放区（拖入文件到附件），而 `desktop_drop` 会把同一次 drop
+  /// 广播给**所有**已注册的 DropTarget —— 不摘掉的话，往对话框里拖文件会
+  /// 同时被背后这层接管，表现为"还没点保存，文件已经进了 files/"，保存时
+  /// 再导入一遍就多出一个 ` (1)` 副本。
+  Future<SourceEntry?> _showEditDialog(SourceEntry entry,
+      {required bool isNew}) async {
+    setState(() => _dialogOpen = true);
+    try {
+      return await showDialog<SourceEntry>(
+        context: context,
+        builder: (_) => SourceEditDialog(
+          itemPath: widget.item.path,
+          entry: entry,
+          isNew: isNew,
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _dialogOpen = false);
+    }
+  }
+
   Future<void> _addEntry() async {
-    final edited = await showDialog<SourceEntry>(
-      context: context,
-      builder: (_) => SourceEditDialog(
-        itemPath: widget.item.path,
-        entry: SourceEntry.create(files: widget.filterPaths.toList()),
-        isNew: true,
-      ),
+    final edited = await _showEditDialog(
+      SourceEntry.create(files: _filterPaths.toList()),
+      isNew: true,
     );
     if (edited == null || !mounted) return;
     if (edited.files.isEmpty && edited.attachments.isEmpty && edited.isEmpty) {
@@ -1004,14 +1121,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   }
 
   Future<void> _editEntry(SourceEntry entry) async {
-    final edited = await showDialog<SourceEntry>(
-      context: context,
-      builder: (_) => SourceEditDialog(
-        itemPath: widget.item.path,
-        entry: entry,
-        isNew: false,
-      ),
-    );
+    final edited = await _showEditDialog(entry, isNew: false);
     if (edited == null || !mounted) return;
     final index = _bundle.entries.indexWhere((e) => e.id == entry.id);
     if (index == -1) return;
@@ -1055,9 +1165,20 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   Future<void> _importAttachments() async {
     final result = await FilePicker.platform.pickFiles(allowMultiple: true);
     if (result == null) return;
-    final paths = result.paths.whereType<String>().toList();
-    if (paths.isEmpty) return;
-    await SourceService.importAttachments(widget.item.path, paths);
+    await _importPaths(result.paths.whereType<String>().toList());
+  }
+
+  /// 把一批外部路径导入为附件。
+  ///
+  /// 「点击按钮选择」与「拖入文件」共用这一条路径。目录会在
+  /// [SourceService.filterImportableFiles] 里被过滤掉（附件以单文件为
+  /// 语义，不做目录展开）。列表刷新走 [_reload]，与手动点"添加附件"
+  /// 完全一致 —— 附件区是按磁盘扫描的，孤儿附件同样可见。
+  Future<void> _importPaths(List<String> paths) async {
+    final files = SourceService.filterImportableFiles(paths);
+    if (files.isEmpty) return;
+    await SourceService.importAttachments(widget.item.path, files);
+    if (!mounted) return;
     await _reload();
   }
 

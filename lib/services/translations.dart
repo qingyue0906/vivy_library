@@ -2747,10 +2747,10 @@ class Strings {
       AppLocale.ja: '添付ファイル',
     },
     'srcNoAttachments': {
-      AppLocale.zhHans: '暂无附件',
-      AppLocale.zhHant: '暫無附件',
-      AppLocale.en: 'No attachments',
-      AppLocale.ja: '添付ファイルはありません',
+      AppLocale.zhHans: '暂无附件，可拖入文件或点击上方按钮添加',
+      AppLocale.zhHant: '暫無附件，可拖入檔案或點擊上方按鈕新增',
+      AppLocale.en: 'No attachments — drop files here or use the button above',
+      AppLocale.ja: '添付ファイルはありません。ここにドロップするか上のボタンから追加',
     },
     'srcPlatform': {
       AppLocale.zhHans: '平台',
@@ -2968,6 +2968,19 @@ class Strings {
       AppLocale.zhHant: '新增附件',
       AppLocale.en: 'Add Attachment',
       AppLocale.ja: '添付ファイルを追加',
+    },
+    'srcDropAttachHint': {
+      AppLocale.zhHans: '也可拖入文件；新增的附件在保存时才会复制进来',
+      AppLocale.zhHant: '也可拖入檔案；新增的附件在儲存時才會複製進來',
+      AppLocale.en:
+          'Or drag files here — new attachments are copied in when you save',
+      AppLocale.ja: 'ファイルをここにドロップ（追加分は保存時に取り込みます）',
+    },
+    'srcImportFailed': {
+      AppLocale.zhHans: '部分附件导入失败，请重试',
+      AppLocale.zhHant: '部分附件匯入失敗，請重試',
+      AppLocale.en: 'Some attachments failed to import — please retry',
+      AppLocale.ja: '一部の添付ファイルを取り込めませんでした。再試行してください',
     },
   };
 }

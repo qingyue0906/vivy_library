@@ -94,6 +94,30 @@ class SourceService {
     }
   }
 
+  /// 从"选择/拖入得到的一批路径"里挑出可直接导入为附件的文件。
+  ///
+  /// 附件只收**文件**：拖入文件夹时操作系统的拖拽事件同样会给出目录路径，
+  /// 而 [importAttachments] 内部用的是 `File(...)`，目录会被静默跳过
+  /// （`File.exists()` 对目录返回 false），用户看到的就是"拖了没反应"。
+  /// 因此这里先按类型过滤一遍，让"拖入目录"与"拖入 0 个文件"这两种情况
+  /// 都能被调用方明确识别，而不是静默失败。
+  ///
+  /// 用 `typeSync` 而非 `await type(...)`：与项目里其它一次性目录操作
+  /// （`FileBrowserPanel._getRawList`、来源选择器 `_scan`）保持一致，
+  /// 避免在 widget 测试的假时钟环境里 Future 永不推进。
+  static List<String> filterImportableFiles(Iterable<String> paths) {
+    final out = <String>[];
+    for (final src in paths) {
+      if (src.isEmpty) continue;
+      try {
+        if (FileSystemEntity.typeSync(src) == FileSystemEntityType.file) {
+          out.add(src);
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
   /// 把外部文件复制进 `.source/files/`，返回新增的 `.source/` 相对路径列表
   /// （形如 `files/页面.mhtml`）。目标已存在同名文件时自动追加 ` (n)` 序号。
   static Future<List<String>> importAttachments(
