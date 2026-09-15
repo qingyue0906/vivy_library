@@ -2881,6 +2881,50 @@ class Strings {
       AppLocale.en: 'No linked files',
       AppLocale.ja: '関連ファイルなし',
     },
+    'srcAddBinding': {
+      AppLocale.zhHans: '添加关联',
+      AppLocale.zhHant: '新增關聯',
+      AppLocale.en: 'Add Link',
+      AppLocale.ja: '関連を追加',
+    },
+    'srcPickBindingTitle': {
+      AppLocale.zhHans: '选择关联的文件或文件夹',
+      AppLocale.zhHant: '選擇關聯的檔案或資料夾',
+      AppLocale.en: 'Select files or folders to link',
+      AppLocale.ja: '関連付けるファイル/フォルダを選択',
+    },
+    'srcPickBindingHint': {
+      AppLocale.zhHans: '勾选项目内的文件或文件夹。选中文件夹即代表包含其全部子文件。',
+      AppLocale.zhHant: '勾選專案內的檔案或資料夾。選中資料夾即代表包含其全部子檔案。',
+      AppLocale.en:
+          'Check files or folders in this item. Selecting a folder covers all files inside it.',
+      AppLocale.ja:
+          '項目内のファイル/フォルダにチェック。フォルダを選ぶと配下の全ファイルを含みます。',
+    },
+    'srcPickBindingEmpty': {
+      AppLocale.zhHans: '项目内没有可选的文件',
+      AppLocale.zhHant: '專案內沒有可選的檔案',
+      AppLocale.en: 'No selectable files in this item',
+      AppLocale.ja: '選択できるファイルがありません',
+    },
+    'srcPicked': {
+      AppLocale.zhHans: '已选',
+      AppLocale.zhHant: '已選',
+      AppLocale.en: 'Selected',
+      AppLocale.ja: '選択済み',
+    },
+    'srcEmptyFolder': {
+      AppLocale.zhHans: '（空文件夹）',
+      AppLocale.zhHant: '（空資料夾）',
+      AppLocale.en: '(empty folder)',
+      AppLocale.ja: '（空のフォルダ）',
+    },
+    'srcIncludedByParent': {
+      AppLocale.zhHans: '已被上级包含',
+      AppLocale.zhHant: '已被上級包含',
+      AppLocale.en: 'included above',
+      AppLocale.ja: '上位に含まれる',
+    },
     'srcPlatformUrl': {
       AppLocale.zhHans: '平台网址',
       AppLocale.zhHant: '平台網址',

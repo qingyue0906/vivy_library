@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
@@ -64,10 +65,14 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   bool get _hasFilter => widget.filterPaths.isNotEmpty;
 
   /// 过滤后的条目（快照下同样生效）。
+  ///
+  /// 命中规则与 [SourceService.entryCovers] 一致：条目可能绑定的是父文件夹，
+  /// 而 [filterPaths] 传入的是具体文件，此时同样应显示出来。
   List<SourceEntry> get _filteredEntries {
     if (!_hasFilter) return _bundle.entries;
     return _bundle.entries
-        .where((e) => e.files.any(widget.filterPaths.contains))
+        .where((e) =>
+            widget.filterPaths.any((f) => SourceService.entryCovers(e, f)))
         .toList();
   }
 
@@ -617,16 +622,44 @@ class _SourceManagerPageState extends State<SourceManagerPage>
               color: cs.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(4 * c),
             ),
-            child: Text(
-              f,
-              style: TextStyle(
-                  fontSize: 10 * c, color: cs.onSurfaceVariant),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // 关联项可能是文件夹（代表包含其全部子文件），加图标区分。
+                if (_bindingIsDir(f)) ...[
+                  Icon(Icons.folder,
+                      size: 10 * c,
+                      color: cs.primary.withValues(alpha: 0.8)),
+                  SizedBox(width: 3 * c),
+                ],
+                // Wrap 的 chips 宽度无界，Text 不能直接 Flexible
+                // （Row 里 Flexible 会去索取无界宽度）。用 ConstrainedBox 限宽。
+                ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: 220 * c),
+                  child: Text(
+                    f,
+                    style: TextStyle(
+                        fontSize: 10 * c, color: cs.onSurfaceVariant),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
             ),
           ),
       ],
     );
+  }
+
+  /// 关联项是否指向目录（用文件系统实际判断；路径已失效时按"无扩展名"推断）。
+  bool _bindingIsDir(String rel) {
+    try {
+      final abs = SourceService.resolveAbs(widget.item.path, rel);
+      final type = FileSystemEntity.typeSync(abs);
+      if (type == FileSystemEntityType.directory) return true;
+      if (type == FileSystemEntityType.file) return false;
+    } catch (_) {}
+    return !rel.split('/').last.contains('.');
   }
 
   Widget _buildUrlRow({
@@ -658,10 +691,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                       fontSize: 9 * c, color: cs.onSurfaceVariant),
                 ),
                 SelectionArea(
-                  child: Text(
-                    value,
-                    style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
-                  ),
+                  child: _buildUrlText(c, cs, value),
                 ),
               ],
             ),
@@ -1264,6 +1294,44 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   }
 
   // ====================== 小工具 ======================
+
+  /// 把文本中出现的 URL 渲染成蓝色下划线并可点击打开（对齐项目描述样式）。
+  ///
+  /// 自由格式的下载链接说明里可能混着提取码、中文备注等，因此按
+  /// `https?://` 逐段切分，只给真正的 URL 挂手势。
+  Widget _buildUrlText(double c, ColorScheme cs, String text) {
+    final urlRegex = RegExp(r'https?://[^\s]+');
+    final spans = <InlineSpan>[];
+    int lastEnd = 0;
+
+    for (final match in urlRegex.allMatches(text)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
+      }
+      final url = match.group(0)!;
+      spans.add(TextSpan(
+        text: url,
+        style: TextStyle(
+          color: cs.primary,
+          decoration: TextDecoration.underline,
+          decorationColor: cs.primary.withValues(alpha: 0.5),
+        ),
+        recognizer: TapGestureRecognizer()..onTap = () => _openUrl(url),
+      ));
+      lastEnd = match.end;
+    }
+
+    if (lastEnd < text.length) {
+      spans.add(TextSpan(text: text.substring(lastEnd)));
+    }
+
+    return Text.rich(
+      TextSpan(
+        style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+        children: spans,
+      ),
+    );
+  }
 
   void _copyText(String text) {
     Clipboard.setData(ClipboardData(text: text));

@@ -226,7 +226,12 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             sizeInBytes: e.sizeInBytes,
             modifiedTime: e.modifiedTime,
           ),
-      ];
+      ]
+        // 与正常模式保持一致的排序：文件夹优先，各组内按名称升序。
+        ..sort((a, b) {
+          if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+          return a.name.compareTo(b.name);
+        });
     }
     if (path == _rawListPath && _rawListCache != null) return _rawListCache!;
     final dir = Directory(path);
@@ -254,7 +259,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           modifiedTime: modified,
         );
       }).toList()
-        ..sort((a, b) => a.name.compareTo(b.name));
+        // 文件夹优先（对齐 Windows 资源管理器），各组内按名称升序。
+        ..sort((a, b) {
+          if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+          return a.name.compareTo(b.name);
+        });
     }
     _rawListPath = path;
     return _rawListCache!;

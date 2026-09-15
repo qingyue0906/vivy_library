@@ -1,9 +1,12 @@
+import 'dart:io';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../services/source_service.dart';
 import '../services/translations.dart';
 import 'smooth_scroll.dart';
+import 'source_binding_picker_dialog.dart';
 
 /// 来源条目编辑对话框：编辑 [entry] 的副本，确认后以 Navigator.pop 返回
 /// 新的 [SourceEntry]（由调用方负责持久化）。
@@ -76,12 +79,7 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildField(Strings.t('srcFiles'), null, readOnlyList: true),
-                _buildChipList(
-                  values: _files,
-                  emptyText: Strings.t('srcNoFileChip'),
-                  onRemoved: (v) => setState(() => _files.remove(v)),
-                ),
+                _buildBindingSection(),
                 const SizedBox(height: 8),
                 _buildField(Strings.t('srcPlatformUrl'), _platformCtrl),
                 const SizedBox(height: 8),
@@ -147,6 +145,65 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
     );
   }
 
+  /// 「关联文件」区块：可增删。关联项既可以是文件也可以是文件夹
+  /// （文件夹代表"包含它的全部子文件"），因此文案与图标都按"路径"处理。
+  Widget _buildBindingSection() {
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Text(
+              Strings.t('srcFiles'),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: _pickBindings,
+              icon: const Icon(Icons.add, size: 13),
+              label: Text(
+                Strings.t('srcAddBinding'),
+                style: const TextStyle(fontSize: 11),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                minimumSize: const Size(0, 26),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 4),
+        _buildChipList(
+          values: _files,
+          emptyText: Strings.t('srcNoFileChip'),
+          onRemoved: (v) => setState(() => _files.remove(v)),
+          dirAware: true,
+        ),
+      ],
+    );
+  }
+
+  /// 打开项目文件树勾选对话框。确认后把结果整体替换（对话框已预勾选
+  /// 现有项，用户增删后返回的就是最终集合）。
+  Future<void> _pickBindings() async {
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => SourceBindingPickerDialog(
+        itemPath: widget.itemPath,
+        selected: _files,
+      ),
+    );
+    if (!mounted || result == null) return;
+    setState(() {
+      _files
+        ..clear()
+        ..addAll(result);
+    });
+  }
+
   Widget _buildField(
     String label,
     TextEditingController? ctrl, {
@@ -193,10 +250,14 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
   }
 
   /// chips 列表（关联文件 / 附件共用）：chip 右侧小 × 移除。
+  ///
+  /// [dirAware] 为 true 时（关联文件用），对**看起来像目录**的路径加文件夹
+  /// 图标 —— 关联项可能是文件夹，用户需要一眼区分。
   Widget _buildChipList({
     required List<String> values,
     required String emptyText,
     required ValueChanged<String> onRemoved,
+    bool dirAware = false,
   }) {
     final cs = Theme.of(context).colorScheme;
     if (values.isEmpty) {
@@ -211,6 +272,10 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
       children: [
         for (final v in values)
           InputChip(
+            avatar: dirAware && _looksLikeDir(v)
+                ? Icon(Icons.folder,
+                    size: 13, color: cs.primary.withValues(alpha: 0.8))
+                : null,
             label: Text(
               v,
               style: const TextStyle(fontSize: 11),
@@ -224,6 +289,22 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
           ),
       ],
     );
+  }
+
+  /// 推断项目内相对路径是否指向目录。
+  ///
+  /// 关联项本身只是字符串，没有 isDir 标记，因此用文件系统实际判断；
+  /// 目录已不存在时退化为"没有扩展名即认为是目录"，保证 chip 上的图标
+  /// 在源文件被移动后仍然合理。
+  bool _looksLikeDir(String rel) {
+    try {
+      final abs = SourceService.resolveAbs(widget.itemPath, rel);
+      final type = FileSystemEntity.typeSync(abs);
+      if (type == FileSystemEntityType.directory) return true;
+      if (type == FileSystemEntityType.file) return false;
+    } catch (_) {}
+    final name = rel.split('/').last;
+    return !name.contains('.');
   }
 
   Future<void> _addAttachments() async {

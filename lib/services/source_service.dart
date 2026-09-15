@@ -160,6 +160,29 @@ class SourceService {
       malloc.free(native);
     }
   }
+
+  // ====================== 关联路径匹配（文件 / 文件夹通用） ======================
+
+  /// 关联项 [binding] 是否覆盖项目内路径 [relPath]。
+  ///
+  /// [SourceEntry.files] 里既可以放文件（`a.mp4`）也可以放文件夹（`sub`），
+  /// 二者共用同一条规则：
+  /// - 完全相等 → 命中（文件对文件、文件夹对文件夹本身）；
+  /// - [relPath] 位于 [binding] 目录之下（`binding/…`）→ 命中，
+  ///   即"绑定文件夹 = 包含它的全部子文件"。
+  ///
+  /// 两侧都按 `/` 分隔传入（见 [toRelPath]），大小写不敏感（Windows 语义）。
+  static bool bindingCovers(String binding, String relPath) {
+    final b = binding.replaceAll('\\', '/').toLowerCase();
+    final r = relPath.replaceAll('\\', '/').toLowerCase();
+    if (b.isEmpty || r.isEmpty) return false;
+    if (b == r) return true;
+    return r.startsWith('$b/');
+  }
+
+  /// 条目 [entry] 是否覆盖项目内路径 [relPath]。
+  static bool entryCovers(SourceEntry entry, String relPath) =>
+      entry.files.any((b) => bindingCovers(b, relPath));
 }
 
 /// 一个项目的全部来源数据（对应 source.json 根对象）。
@@ -194,9 +217,11 @@ class SourceBundle {
   SourceBundle copyWith({List<SourceEntry>? entries}) =>
       SourceBundle(version: version, entries: entries ?? this.entries);
 
-  /// 反查：引用了项目内相对路径 [relPath] 的全部条目（多对多的一侧）。
+  /// 反查：覆盖了项目内相对路径 [relPath] 的全部条目（多对多的一侧）。
+  ///
+  /// 用 [entryCovers] 而非精确相等 —— 绑定文件夹的条目同样算覆盖其子文件。
   List<SourceEntry> entriesForFile(String relPath) =>
-      entries.where((e) => e.files.contains(relPath)).toList();
+      entries.where((e) => SourceService.entryCovers(e, relPath)).toList();
 }
 
 /// 单条来源记录：平台网址、直接下载链接、处理说明、备注与外挂附件，
