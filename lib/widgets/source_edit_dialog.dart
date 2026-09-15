@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import '../services/source_service.dart';
 import '../services/translations.dart';
 import 'smooth_scroll.dart';
+import 'source_attachment_picker_dialog.dart';
 import 'source_binding_picker_dialog.dart';
 
 /// 来源条目编辑对话框：编辑 [entry] 的副本，确认后以 Navigator.pop 返回
@@ -21,6 +22,10 @@ import 'source_binding_picker_dialog.dart';
 ///
 /// 待导入项以绝对路径存在 [_pendingPaths] 里，chip 上用 `Icons.upload_file`
 /// 区分于已导入项。
+///
+/// 附件有两种加进来的方式：「添加附件」从磁盘选/拖入（延迟落盘，见上），
+/// 「已有附件」则从 `.source/files/` 里**已经存在**的附件中挑 —— 后者只挂
+/// 引用、不复制任何文件，用于多个条目共用同一份附件。
 class SourceEditDialog extends StatefulWidget {
   final String itemPath;
   final SourceEntry entry;
@@ -252,20 +257,17 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                 ),
                 const Spacer(),
-                OutlinedButton.icon(
+                _compactOutlinedButton(
                   onPressed: _isSaving ? null : _pickAttachments,
-                  icon: const Icon(Icons.attach_file, size: 14),
-                  label: Text(
-                    Strings.t('srcAddAttachment'),
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                    minimumSize: const Size(0, 26),
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    visualDensity: VisualDensity.compact,
-                  ),
+                  icon: Icons.attach_file,
+                  label: Strings.t('srcAddAttachment'),
+                ),
+                const SizedBox(width: 6),
+                // 挑仓库里已有的附件：只挂引用，不复制文件。
+                _compactOutlinedButton(
+                  onPressed: _isSaving ? null : _pickExistingAttachments,
+                  icon: Icons.inventory_2_outlined,
+                  label: Strings.t('srcAddExistingAttachment'),
                 ),
               ],
             ),
@@ -281,6 +283,25 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// 附件区标题行上并排的两个小按钮（尺寸与关联文件区的按钮对齐）。
+  Widget _compactOutlinedButton({
+    required VoidCallback? onPressed,
+    required IconData icon,
+    required String label,
+  }) {
+    return OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: Icon(icon, size: 14),
+      label: Text(label, style: const TextStyle(fontSize: 12)),
+      style: OutlinedButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        minimumSize: const Size(0, 26),
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        visualDensity: VisualDensity.compact,
       ),
     );
   }
@@ -451,6 +472,28 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
     final result = await FilePicker.platform.pickFiles(allowMultiple: true);
     if (result == null) return;
     _stagePaths(result.paths.whereType<String>().toList());
+  }
+
+  /// 「已有附件」按钮：从 `.source/files/` 里已有的附件中挑（**引用**，不复制）。
+  ///
+  /// 与 [_pickAttachments] 的区别：那个把外部文件复制进来（且要等保存才落盘），
+  /// 这个只是把仓库里已存在的相对路径挂到本条目上，不产生任何新文件，
+  /// 因此也**不需要**经过 [_pendingPaths]。
+  Future<void> _pickExistingAttachments() async {
+    final result = await showDialog<List<String>>(
+      context: context,
+      builder: (_) => SourceAttachmentPickerDialog(
+        itemPath: widget.itemPath,
+        exclude: _attachments,
+      ),
+    );
+    if (!mounted || result == null || result.isEmpty) return;
+    setState(() {
+      for (final rel in result) {
+        // 理论上 picker 已排除，这里再挡一次，避免 chip 重复
+        if (!_attachments.contains(rel)) _attachments.add(rel);
+      }
+    });
   }
 
   /// 把一批外部路径记为"待导入"。

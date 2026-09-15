@@ -2976,6 +2976,35 @@ class Strings {
       AppLocale.en: 'Add Attachment',
       AppLocale.ja: '添付ファイルを追加',
     },
+    // 编辑来源里的「已有附件」：引用 .source/files/ 里已存在的附件（不复制）
+    'srcAddExistingAttachment': {
+      AppLocale.zhHans: '已有附件',
+      AppLocale.zhHant: '已有附件',
+      AppLocale.en: 'Existing',
+      AppLocale.ja: '既存',
+    },
+    'srcPickAttachmentTitle': {
+      AppLocale.zhHans: '选择已有附件',
+      AppLocale.zhHant: '選擇已有附件',
+      AppLocale.en: 'Pick Existing Attachments',
+      AppLocale.ja: '既存の添付を選択',
+    },
+    'srcPickAttachmentHint': {
+      AppLocale.zhHans:
+          '勾选已存放在 .source/files/ 中的附件；引用已有附件不会再复制一份。',
+      AppLocale.zhHant:
+          '勾選已存放在 .source/files/ 中的附件；引用已有附件不會再複製一份。',
+      AppLocale.en: 'Check attachments already stored in .source/files/. '
+          'Picking an existing one does not copy it again.',
+      AppLocale.ja: 'すでに .source/files/ にある添付を選択します。'
+          '既存を選んでも再コピーされません。',
+    },
+    'srcPickAttachmentEmpty': {
+      AppLocale.zhHans: '没有其他可用附件',
+      AppLocale.zhHant: '沒有其他可用附件',
+      AppLocale.en: 'No other attachments available',
+      AppLocale.ja: '他に選べる添付はありません',
+    },
     'srcDropAttachHint': {
       AppLocale.zhHans: '也可拖入文件；新增的附件在保存时才会复制进来',
       AppLocale.zhHant: '也可拖入檔案；新增的附件在儲存時才會複製進來',

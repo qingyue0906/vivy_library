@@ -154,6 +154,33 @@ class SourceService {
     return imported;
   }
 
+  /// 列出 `.source/files/` 下**已有**附件的相对路径（形如 `files/页面.mhtml`），
+  /// 按路径升序。目录不存在时返回空列表。
+  ///
+  /// 用途：编辑来源时可以直接引用仓库里已存在的附件，而不是再从磁盘复制一份
+  /// （同一份说明/截图被多个条目共用时，避免出现 ` (1)` 这样的重复副本）。
+  ///
+  /// **同步实现**（`existsSync` / `listSync`），与项目里其它一次性目录操作
+  /// （`FileBrowserPanel._getRawList`、`SourceBindingPickerDialog._scan`）一致：
+  /// 异步版 `await for (dir.list())` 依赖真实事件循环，在 widget 测试的假时钟
+  /// 环境下 Future 永不推进，会把"点开对话框"变成"永远转圈"。
+  static List<String> listAttachmentRels(String itemPath) {
+    final dir = Directory(filesDirOf(itemPath));
+    if (!dir.existsSync()) return const [];
+    final out = <String>[];
+    try {
+      for (final e in dir.listSync(recursive: true, followLinks: false)) {
+        if (e is! File) continue;
+        final sub = p.relative(e.path, from: dir.path).replaceAll('\\', '/');
+        out.add('$filesDirName/$sub');
+      }
+    } catch (e) {
+      debugPrint('SourceService.listAttachmentRels: 扫描失败 $itemPath: $e');
+    }
+    out.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+    return out;
+  }
+
   /// 附件文件是否可删除成功（用于编辑前的最终落盘，删除逻辑见 UI 层）。
   static Future<bool> deleteAttachment(String itemPath, String rel) async {
     try {

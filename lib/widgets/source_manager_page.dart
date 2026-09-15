@@ -61,6 +61,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   String? _selectedAttachment;
   DateTime? _lastTileTapTime;
 
+  /// 上一次单击的附件（手判双击用，必须与本次同一磁贴才算双击）。
+  String? _lastTileTapRel;
+
   /// 是否有文件正被拖到附件区上方（用于高亮）。
   bool _attachDragOver = false;
 
@@ -300,13 +303,16 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                                 Divider(color: cs.outlineVariant),
                                 // 窄屏：附件区只是长列表里的一段，
                                 // 因此投放区只包这一段（宽屏那条路径包整个右栏）。
-                                Padding(
-                                  padding: const EdgeInsets.all(12),
-                                  child: _attachmentDropZone(
-                                    cs,
-                                    _buildAttachmentsList(c, cs),
-                                  ),
-                                ),
+                                 Padding(
+                                   padding: const EdgeInsets.all(12),
+                                   child: _attachmentDropZone(
+                                     cs,
+                                     // 与宽屏一致：点附件区空白取消选中。
+                                     _clearSelectionOnBlankTap(
+                                       _buildAttachmentsList(c, cs),
+                                     ),
+                                   ),
+                                 ),
                               ],
                             ),
                           );
@@ -883,14 +889,36 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   Widget _buildAttachmentsPane(double c, ColorScheme cs) {
     return _attachmentDropZone(
       cs,
-      SmoothScroll(
-        builder: (context, controller, physics) => ListView(
-          controller: controller,
-          physics: physics,
-          padding: const EdgeInsets.all(12),
-          children: [_buildAttachmentsList(c, cs)],
+      // 空白处单击取消附件选中（与文件面板一致）。
+      _clearSelectionOnBlankTap(
+        SmoothScroll(
+          builder: (context, controller, physics) => ListView(
+            controller: controller,
+            physics: physics,
+            padding: const EdgeInsets.all(12),
+            children: [_buildAttachmentsList(c, cs)],
+          ),
         ),
       ),
+    );
+  }
+
+  /// 单击空白处取消附件选中，对齐文件面板的行为
+  /// （`file_browser_panel` 也是在外面包一层 opaque 的 GestureDetector）。
+  ///
+  /// 用 `opaque` 而不是 `translucent`：这里要的就是"点到了没被子级消费的区域"，
+  /// 磁贴自己的 `onTap` 是内层、在手势竞技场里天然优先，这一层抢不走它。
+  ///
+  /// 无论当前有没有选中都保持这层壳存在（内部再判断）—— 按选中状态增删
+  /// widget 会改变树的层级，附件区/滚动位置可能被重挂载。
+  Widget _clearSelectionOnBlankTap(Widget child) {
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () {
+        if (_selectedAttachment == null) return;
+        setState(() => _selectedAttachment = null);
+      },
+      child: child,
     );
   }
 
@@ -1016,9 +1044,12 @@ class _SourceManagerPageState extends State<SourceManagerPage>
             .any((ext) => name.toLowerCase().endsWith(ext));
     return MouseRegion(
       cursor: SystemMouseCursors.click,
+      // 单击与双击都只挂 onTap：一旦注册了 onDoubleTap，Flutter 为区分
+      // 单击/双击会把单击回调压后到双击判定超时（300ms）之后，表现为
+      // "点了图标要等一下才有反应"。改由 _handleTileTap 手判双击，
+      // 与 item_card / file_card / folder_card 同一套做法。
       child: GestureDetector(
         onTap: () => _handleTileTap(a),
-        onDoubleTap: () => _openAttachment(a),
         onSecondaryTapUp: (details) =>
             _showAttachmentMenu(a, details.globalPosition),
         child: Tooltip(
@@ -1088,15 +1119,24 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     );
   }
 
+  /// 单击选中、双击打开（300ms 内二次点击同一磁贴）。
+  ///
+  /// 双击由这里手判，而不是给 GestureDetector 挂 `onDoubleTap`：注册之后
+  /// Flutter 必须先把单击压后到双击判定超时才敢回调 `onTap`，单击会有
+  /// 约 300ms 的延迟（item_card / file_card / folder_card 都是为此才手判的）。
+  /// 这里额外记住上一次点击的磁贴，避免点完 A 再迅速点 B 被误判成
+  /// "双击 B"而直接打开。
   void _handleTileTap(_Attachment a) {
     final now = DateTime.now();
-    if (_lastTileTapTime != null &&
-        now.difference(_lastTileTapTime!).inMilliseconds < 300) {
-      _lastTileTapTime = null;
+    final isDouble = _lastTileTapRel == a.rel &&
+        _lastTileTapTime != null &&
+        now.difference(_lastTileTapTime!).inMilliseconds < 300;
+    _lastTileTapTime = isDouble ? null : now;
+    _lastTileTapRel = isDouble ? null : a.rel;
+    if (isDouble) {
       _openAttachment(a);
       return;
     }
-    _lastTileTapTime = now;
     setState(() => _selectedAttachment = a.rel);
   }
 
