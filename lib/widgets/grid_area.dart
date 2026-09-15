@@ -1062,6 +1062,9 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
         displayHeight: imgHeight,
         displayMode: mode,
         badges: badges,
+        // 来源徽章：关掉开关时短路，连 existsSync 都不做
+        hasSource: badges.isEnabled(GridBadge.source) &&
+            state.itemHasSource(item),
         isSelected: state.isItemSelected(item.path),
         onTap: () => state.setSelectedItem(item),
         onCtrlTap: () => state.toggleItemSelection(item),

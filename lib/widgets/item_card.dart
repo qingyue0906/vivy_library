@@ -22,6 +22,11 @@ class ItemCard extends StatefulWidget {
   final GridDisplayMode displayMode;
   final GridBadgeFlags badges;
 
+  /// 项目是否有来源（`.source/` 存在），由调用方从 LibraryState 取。
+  /// 仅在 [GridBadge.source] 开启时用于左下角的来源徽章；默认 false，
+  /// 因此其它调用点不受影响。
+  final bool hasSource;
+
   const ItemCard({
     super.key,
     required this.item,
@@ -37,6 +42,7 @@ class ItemCard extends StatefulWidget {
     this.gifMode = GifDisplayMode.hover,
     this.displayMode = GridDisplayMode.loose,
     this.badges = const GridBadgeFlags(),
+    this.hasSource = false,
   });
 
   @override
@@ -274,6 +280,9 @@ class _ItemCardState extends State<ItemCard> {
     if (rating.isNotEmpty && widget.badges.isEnabled(GridBadge.rating)) {
       list.add(_buildRatingBadge(c, rating));
     }
+    if (widget.hasSource && widget.badges.isEnabled(GridBadge.source)) {
+      list.add(_buildSourceBadge(c));
+    }
     if (widget.displayMode == GridDisplayMode.compact) {
       list.add(_buildCompactTitle(c));
     }
@@ -290,6 +299,27 @@ class _ItemCardState extends State<ItemCard> {
             borderRadius: BorderRadius.circular(10 * c),
           ),
           child: Icon(Icons.star, size: 14 * c, color: Colors.amber),
+        ),
+      );
+
+  /// 来源徽章（项目有 `.source/`）。
+  ///
+  /// 位置取**左下角**：左上=类型、右上=标星、右下=分级，只剩这个角空着。
+  /// 紧凑模式把标题压在图内底部，因此和分级徽章一样上移 20 避开标题。
+  Widget _buildSourceBadge(double c) => Positioned(
+        bottom: widget.displayMode == GridDisplayMode.compact ? 20 * c : 2 * c,
+        left: 2 * c,
+        child: Container(
+          padding: EdgeInsets.all(2 * c),
+          decoration: BoxDecoration(
+            color: Colors.black.withValues(alpha: 0.5),
+            borderRadius: BorderRadius.circular(10 * c),
+          ),
+          child: Icon(
+            Icons.source_outlined,
+            size: 14 * c,
+            color: Theme.of(context).colorScheme.primary,
+          ),
         ),
       );
 
@@ -428,6 +458,15 @@ class _ItemCardState extends State<ItemCard> {
           Icon(_typeIcon(type), size: 14 * c, color: _typeColor(type)),
         );
       }
+    }
+    if (widget.hasSource && widget.badges.isEnabled(GridBadge.source)) {
+      children.add(
+        Icon(
+          Icons.source_outlined,
+          size: 14 * c,
+          color: Theme.of(context).colorScheme.primary,
+        ),
+      );
     }
     if (widget.item.info.star && widget.badges.isEnabled(GridBadge.star)) {
       children.add(Icon(Icons.star, size: 14 * c, color: Colors.amber));

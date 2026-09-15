@@ -36,6 +36,7 @@ class _GridDisplaySettingsPanelState extends State<GridDisplaySettingsPanel> {
     GridBadge.star: 'badgeStar',
     GridBadge.type: 'badgeType',
     GridBadge.rating: 'badgeRating',
+    GridBadge.source: 'badgeSource',
   };
 
   @override

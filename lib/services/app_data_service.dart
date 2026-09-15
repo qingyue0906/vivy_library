@@ -96,6 +96,18 @@ class AppDataService {
     await saveSettings(data);
   }
 
+  /// 一次读改写写入多个键。
+  ///
+  /// [setString] 是「读整个 settings.json → 改一个键 → 整文件重写」，
+  /// 同一次操作要写多个键时逐键调用会重复读写整文件（例如内容筛选的四个
+  /// 维度，每次点 chip 会变成 4 次整文件重写）。
+  static Future<void> setStrings(Map<String, String> values) async {
+    if (values.isEmpty) return;
+    final data = await loadSettings();
+    data.addAll(values);
+    await saveSettings(data);
+  }
+
   static Future<double?> getDouble(String key) async {
     final data = await loadSettings();
     final v = data[key];

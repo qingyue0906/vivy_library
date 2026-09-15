@@ -598,6 +598,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     // 管理页里可能首次创建了 .source/（或删除了条目），返回后刷新磁贴。
     if (!mounted) return;
     _invalidateRawCache();
+    // 同时丢弃「有来源项目」内存缓存：刚创建的 .source/ 不必等下一次整库
+    // 重扫就能参与内容筛选、source: 搜索与卡片来源徽章。
+    widget.state.invalidateSourceCache();
     setState(() {});
   }
 

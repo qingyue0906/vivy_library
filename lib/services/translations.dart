@@ -544,6 +544,13 @@ class Strings {
       AppLocale.en: 'Content Rating',
       AppLocale.ja: 'レーティング',
     },
+    // 卡片来源徽章（项目下有 .source/）
+    'badgeSource': {
+      AppLocale.zhHans: '来源',
+      AppLocale.zhHant: '來源',
+      AppLocale.en: 'Source',
+      AppLocale.ja: 'ソース',
+    },
     'minCardWidth': {
       AppLocale.zhHans: '卡片最小宽度',
       AppLocale.zhHant: '卡片最小寬度',
@@ -1552,6 +1559,31 @@ class Strings {
       AppLocale.zhHant: '類型',
       AppLocale.en: 'Type',
       AppLocale.ja: 'タイプ',
+    },
+    // 内容筛选：来源维度 + 标星维度的「未标星」（「标星」复用已有的 star 键）
+    'sourceSection': {
+      AppLocale.zhHans: '来源',
+      AppLocale.zhHant: '來源',
+      AppLocale.en: 'Source',
+      AppLocale.ja: 'ソース',
+    },
+    'filterHasSource': {
+      AppLocale.zhHans: '有来源',
+      AppLocale.zhHant: '有來源',
+      AppLocale.en: 'Has Source',
+      AppLocale.ja: 'ソースあり',
+    },
+    'filterNoSource': {
+      AppLocale.zhHans: '无来源',
+      AppLocale.zhHant: '無來源',
+      AppLocale.en: 'No Source',
+      AppLocale.ja: 'ソースなし',
+    },
+    'filterUnstarred': {
+      AppLocale.zhHans: '未标星',
+      AppLocale.zhHant: '未標星',
+      AppLocale.en: 'Not Starred',
+      AppLocale.ja: 'スターなし',
     },
     'otherOption': {
       AppLocale.zhHans: '其他',

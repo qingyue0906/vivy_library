@@ -13,6 +13,7 @@ import '../models/snapshot_meta.dart';
 import '../services/library_scanner.dart';
 import '../services/settings_service.dart';
 import '../services/snapshot_service.dart';
+import '../services/source_service.dart';
 import '../services/translations.dart';
 
 class GroupedEntries<T> {
@@ -128,6 +129,7 @@ class LibraryState extends ChangeNotifier {
         '${_searchQuery}|'
         '${identityHashCode(_searchScope)}|'
         '${_filter.types.hashCode}|${_filter.ratings.hashCode}|'
+        '${_filter.sources.hashCode}|${_filter.stars.hashCode}|'
         '${_sortField}|${_sortOrder}|'
         '${_groupingEnabled}';
   }
@@ -144,6 +146,13 @@ class LibraryState extends ChangeNotifier {
   String? _cachedGroupedItemsKey;
   List<GroupedEntries<DirectFile>>? _cachedGroupedFiles;
   String? _cachedGroupedFilesKey;
+
+  /// 「有来源项目」集合（纯内存缓存，**不落盘**）。
+  ///
+  /// 键只看数据版本 + 项目列表，见 [_sourcePaths]：绝不能挂到
+  /// [_dataFingerprint] 上（那个含搜索词，敲一个字符就会让缓存失效重扫）。
+  Set<String>? _sourcePathsCache;
+  String? _sourcePathsCacheKey;
 
   bool get isLoading => _isLoading;
   String? get error => _error;
@@ -291,7 +300,7 @@ class LibraryState extends ChangeNotifier {
     if (_searchQuery.isNotEmpty) {
       final parsed = SearchQuery.parse(
         _searchQuery,
-        knownFields: SearchScope.allFields,
+        knownFields: SearchScope.qualifiedFields,
       );
       if (!parsed.isEmpty) {
         result = result
@@ -579,16 +588,22 @@ class LibraryState extends ChangeNotifier {
     if (_searchQuery.isNotEmpty) {
       final parsed = SearchQuery.parse(
         _searchQuery,
-        knownFields: SearchScope.allFields,
+        knownFields: SearchScope.qualifiedFields,
       );
       if (!parsed.isEmpty) {
         result = result.where((item) => _matchesSearch(item, parsed)).toList();
       }
     }
-    // 2.5 内容筛选（分级 + 类型白名单）
+    // 2.5 内容筛选（分级 / 类型 / 来源 / 标星 四个白名单维度）
+    // 来源维度处于「全选」时短路，避免为一次筛选去扫整个库的 .source/
+    //（itemHasSource 首次调用会构建内存集合，见 [_sourcePaths]）。
+    final sourceAll = _filter.sources.containsAll(ItemFilter.presetSources);
     result = result.where((e) {
       final info = effectiveInfo(e);
-      return _filter.matches(info.type, info.contentRating);
+      return _filter.matchesType(info.type) &&
+          _filter.matchesRating(info.contentRating) &&
+          (sourceAll || _filter.matchesSource(itemHasSource(e))) &&
+          _filter.matchesStar(info.star);
     }).toList();
     result.sort((a, b) {
       int cmp;
@@ -663,11 +678,54 @@ class LibraryState extends ChangeNotifier {
     return key == _selectedClass;
   }
 
-  bool _matchesSearch(LibraryItem item, SearchQuery parsed) {
-    return _matchesSearchForInfo(effectiveInfo(item), parsed);
+  /// 项目是否有来源：磁盘上存在 `.source/` 目录。
+  ///
+  /// 判定口径与文件面板里的「来源信息」磁贴（`FileBrowserPanel._showSourceTile`）
+  /// 完全一致；快照模式则看快照是否内联了该项目的来源数据。
+  /// 供内容筛选、`source:` 搜索与网格的来源徽章共用。
+  bool itemHasSource(LibraryItem item) {
+    if (_snapshotMode) return _snapshotSourceData.containsKey(item.path);
+    return _sourcePaths().contains(item.path);
   }
 
-  bool _matchesSearchForInfo(ItemInfo? info, SearchQuery parsed) {
+  /// 惰性构建「有来源项目」路径集合，按数据版本缓存（内存，不落盘）。
+  ///
+  /// 代价是每条项目一次 `existsSync`；只在真的用到（筛选维度被收窄、
+  /// 查询里出现 `source:`、来源徽章开启）时才会构建，之后按版本命中缓存。
+  Set<String> _sourcePaths() {
+    final key = '$_dataVersion|${identityHashCode(_allItems)}';
+    final cached = _sourcePathsCache;
+    if (cached != null && key == _sourcePathsCacheKey) return cached;
+    final out = <String>{};
+    for (final it in _allItems) {
+      if (SourceService.hasSourceDir(it.path)) out.add(it.path);
+    }
+    _sourcePathsCache = out;
+    _sourcePathsCacheKey = key;
+    return out;
+  }
+
+  /// 丢弃「有来源项目」缓存。来源管理页返回后由 UI 调用 —— 刚创建的
+  /// `.source/` 不必等下一次整库重扫就能参与筛选与徽章显示。
+  void invalidateSourceCache() {
+    _sourcePathsCache = null;
+    _sourcePathsCacheKey = null;
+  }
+
+  bool _matchesSearch(LibraryItem item, SearchQuery parsed) {
+    // hasSource 依赖项目路径（ItemInfo 里没有），只能在这一层算；
+    // 只有查询里真的出现 source: 时才去碰缓存。
+    final hasSource = parsed.qualified.containsKey('source')
+        ? itemHasSource(item)
+        : false;
+    return _matchesSearchForInfo(effectiveInfo(item), parsed,
+        hasSource: hasSource);
+  }
+
+  /// [hasSource] 只在查询含 `source:` 时有意义；子目录（文件夹）恒为 false
+  /// —— 文件夹不是项目，没有"自己的来源"。
+  bool _matchesSearchForInfo(ItemInfo? info, SearchQuery parsed,
+      {bool hasSource = false}) {
     if (info == null)
       return parsed.freeTokens.isEmpty && parsed.qualified.isEmpty;
     final i = info;
@@ -705,6 +763,11 @@ class LibraryState extends ChangeNotifier {
           {
             final b = _parseBool(value);
             if (b == null || i.star != b) return false;
+          }
+        case 'source':
+          {
+            final b = _parseBool(value);
+            if (b == null || hasSource != b) return false;
           }
       }
     }

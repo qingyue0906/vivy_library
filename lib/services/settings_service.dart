@@ -9,6 +9,13 @@ class SearchScope {
   static const defaultFields = {'title', 'description', 'creator', 'class', 'tags'};
   static const allFields = {'uuid', 'define', 'title', 'description', 'creator', 'type', 'contentrating', 'rating', 'class', 'tags', 'star'};
 
+  /// 可用于 `field:值` 语法的字段（比自由词范围多一个 `source`）。
+  ///
+  /// `source:true/false/1/0/yes/no` 用来筛「有没有来源」。它**刻意不放进**
+  /// [allFields]（自由词范围）：自由词只能靠 true/false 这类布尔词命中，
+  /// 而 `star` 同样吃布尔词，两者会互相串味（搜 true 把两类项目都捞出来）。
+  static const qualifiedFields = {...allFields, 'source'};
+
   final Set<String> enabled;
 
   const SearchScope({required this.enabled});
@@ -54,15 +61,36 @@ class ItemFilter {
   /// 常用分级选项。
   static const presetRatings = {'G', 'PG-13', 'R-18'};
 
+  /// 「来源」维度的两个取值：项目里有没有 `.source/` 目录。
+  static const srcHas = 'has';
+  static const srcNone = 'none';
+  static const presetSources = {srcHas, srcNone};
+
+  /// 「标星」维度的两个取值（ItemInfo.star）。
+  static const starOn = 'starred';
+  static const starOff = 'unstarred';
+  static const presetStars = {starOn, starOff};
+
   /// 「其他」哨兵值。
   static const otherSentinel = 'other';
 
   final Set<String> types; // 类型白名单，可为空（空 = 类型维度全部隐藏）
   final Set<String> ratings; // 分级白名单，可为空（空 = 分级维度全部隐藏）
+  final Set<String> sources; // 来源白名单（has/none），空 = 该维度全部隐藏
+  final Set<String> stars; // 标星白名单（starred/unstarred），空 = 全部隐藏
 
-  const ItemFilter({required this.types, required this.ratings});
+  /// [sources]/[stars] 给了默认值（=全选）是为了让老的构造点（如
+  /// `test/filter_test.dart`）不改也能编译。**注意**：新建 ItemFilter 时若只
+  /// 传 types/ratings，会把另外两维悄悄重置成全选 —— 面板里改单维必须用
+  /// [copyWith]，不要用构造器。
+  const ItemFilter({
+    required this.types,
+    required this.ratings,
+    this.sources = presetSources,
+    this.stars = presetStars,
+  });
 
-  /// 默认全选：所有预设类型 + 「其他」、所有预设分级 + 「其他」。
+  /// 默认全选：四个维度全部勾选（首次启动即显示全部内容）。
   factory ItemFilter.all() => const ItemFilter(
         types: {
           ...presetTypes, otherSentinel,
@@ -70,19 +98,30 @@ class ItemFilter {
         ratings: {
           ...presetRatings, otherSentinel,
         },
+        sources: presetSources,
+        stars: presetStars,
       );
 
-  ItemFilter copyWith({Set<String>? types, Set<String>? ratings}) {
+  ItemFilter copyWith({
+    Set<String>? types,
+    Set<String>? ratings,
+    Set<String>? sources,
+    Set<String>? stars,
+  }) {
     return ItemFilter(
       types: types ?? this.types,
       ratings: ratings ?? this.ratings,
+      sources: sources ?? this.sources,
+      stars: stars ?? this.stars,
     );
   }
 
   /// 是否为「默认全选」状态（用于标题栏按钮高亮判断）。
   bool get isAll {
     return types.containsAll({...presetTypes, otherSentinel}) &&
-        ratings.containsAll({...presetRatings, otherSentinel});
+        ratings.containsAll({...presetRatings, otherSentinel}) &&
+        sources.containsAll(presetSources) &&
+        stars.containsAll(presetStars);
   }
 
   /// 类型维度匹配：预设类型精确命中；非预设值（含 `default` 等）归「其他」。
@@ -105,7 +144,21 @@ class ItemFilter {
         : ratings.contains(otherSentinel);
   }
 
-  /// 两个维度取交集：都命中才显示。
+  /// 来源维度匹配：项目有没有 `.source/` 目录（判定口径与文件面板里
+  /// 那个「来源信息」磁贴完全一致）。空白名单时该维度什么都不显示。
+  bool matchesSource(bool hasSource) {
+    if (sources.isEmpty) return false;
+    return sources.contains(hasSource ? srcHas : srcNone);
+  }
+
+  /// 标星维度匹配（[ItemInfo.star]）。空白名单时该维度什么都不显示。
+  bool matchesStar(bool star) {
+    if (stars.isEmpty) return false;
+    return stars.contains(star ? starOn : starOff);
+  }
+
+  /// 类型 + 分级两个维度的交集（保留原签名，供既有测试/调用点使用）。
+  /// 完整筛选请配合 [matchesSource] / [matchesStar]。
   bool matches(String type, String rating) =>
       matchesType(type) && matchesRating(rating);
 
@@ -200,15 +253,22 @@ enum GridDisplayMode { loose, compact, list, cover, adaptive }
 
 /// 可切换显示的小图标徽章。新增徽章只需在此枚举加项，并在 [GridBadgeFlags]
 /// 与设置面板中补充映射即可扩展（如后续加文件数量/浏览次数）。
-enum GridBadge { star, type, rating }
+/// - [source]：项目有 `.source/`（来源信息），见 LibraryState.itemHasSource。
+enum GridBadge { star, type, rating, source }
 
 /// 控制各徽章是否显示的开关集合（默认全开）。
 class GridBadgeFlags {
   final Set<GridBadge> enabled;
 
-  const GridBadgeFlags({
-    this.enabled = const {GridBadge.star, GridBadge.type, GridBadge.rating},
-  });
+  /// 各徽章的默认开关状态（全开）。
+  static const defaults = {
+    GridBadge.star,
+    GridBadge.type,
+    GridBadge.rating,
+    GridBadge.source,
+  };
+
+  const GridBadgeFlags({this.enabled = defaults});
 
   bool isEnabled(GridBadge b) => enabled.contains(b);
 
@@ -229,14 +289,18 @@ class GridBadgeFlags {
         for (final b in GridBadge.values) b.name: enabled.contains(b),
       };
 
-  /// [map] 为 null 表示从未保存过徽章配置，回退默认全开；
-  /// 非空（即便所有徽章都为 false，即用户明确全关）则如实返回，
-  /// 避免"关闭全部徽章"的状态被回退成默认全开而丢失持久化。
+  /// [map] 为 null 表示从未保存过徽章配置，回退默认全开。
+  ///
+  /// 老配置里**缺少某个徽章的键**时按「默认开」处理，这样新增徽章不必迁移
+  /// 旧配置就能生效；取到显式 `false` 则尊重用户的选择（曾把徽章全部关掉的
+  /// 用户会在新徽章出现后看到它一次，再关一次即可，属刻意取舍）。
   factory GridBadgeFlags.fromMap(Map<String, dynamic>? map) {
     if (map == null) return const GridBadgeFlags();
     final enabled = <GridBadge>{};
     for (final b in GridBadge.values) {
-      if (map[b.name] == true) enabled.add(b);
+      final v = map[b.name];
+      if (v == false) continue;
+      if (v == true || defaults.contains(b)) enabled.add(b);
     }
     return GridBadgeFlags(enabled: enabled);
   }
@@ -618,6 +682,8 @@ class SettingsService {
 
   static const _filterTypesKey = 'filter_types';
   static const _filterRatingsKey = 'filter_ratings';
+  static const _filterSourcesKey = 'filter_sources';
+  static const _filterStarsKey = 'filter_stars';
   static ItemFilter _cachedFilter = ItemFilter.all();
 
   static ItemFilter loadItemFilterSync() => _cachedFilter;
@@ -625,21 +691,38 @@ class SettingsService {
   /// 加载持久化的筛选。从未保存过时返回默认全选（显示全部内容）。
   /// 两个 key 分别解析为类型/分级白名单（逗号分隔，可为空 = 该维度全隐藏）。
   static Future<ItemFilter> loadItemFilter() async {
-    final typesRaw = await AppDataService.getString(_filterTypesKey);
-    final ratingsRaw = await AppDataService.getString(_filterRatingsKey);
-    final types = typesRaw == null ? ItemFilter.all().types : ItemFilter.decode(typesRaw);
-    final ratings = ratingsRaw == null
-        ? ItemFilter.all().ratings
-        : ItemFilter.decode(ratingsRaw);
-    _cachedFilter = ItemFilter(types: types, ratings: ratings);
+    // 一次读取拿全部键：getString 每次都会把 settings.json 读一遍。
+    final data = await AppDataService.loadSettings();
+    final all = ItemFilter.all();
+    String? raw(String key) => data[key] as String?;
+    _cachedFilter = ItemFilter(
+      types: raw(_filterTypesKey) == null
+          ? all.types
+          : ItemFilter.decode(raw(_filterTypesKey)),
+      ratings: raw(_filterRatingsKey) == null
+          ? all.ratings
+          : ItemFilter.decode(raw(_filterRatingsKey)),
+      // 旧配置没有这两个键 → 视为全选（与新增维度默认全选一致）
+      sources: raw(_filterSourcesKey) == null
+          ? all.sources
+          : ItemFilter.decode(raw(_filterSourcesKey)),
+      stars: raw(_filterStarsKey) == null
+          ? all.stars
+          : ItemFilter.decode(raw(_filterStarsKey)),
+    );
     return _cachedFilter;
   }
 
   static Future<void> saveItemFilter(ItemFilter filter) async {
     _cachedFilter = filter;
-    await AppDataService.setString(_filterTypesKey, filter.encode(filter.types));
-    await AppDataService.setString(
-        _filterRatingsKey, filter.encode(filter.ratings));
+    // 一次读改写把四个维度一起落盘：setString 是「读整个 settings.json →
+    // 整文件重写」，逐维度调用会让每点一次筛选 chip 触发 4 次整文件重写。
+    await AppDataService.setStrings({
+      _filterTypesKey: filter.encode(filter.types),
+      _filterRatingsKey: filter.encode(filter.ratings),
+      _filterSourcesKey: filter.encode(filter.sources),
+      _filterStarsKey: filter.encode(filter.stars),
+    });
   }
 
   // --- Playlist single-file folder collapse (单文件文件夹折叠) ---
