@@ -9,7 +9,6 @@
 .buildlog/
 .history
 .svn/
-.swiftpm/
 migrate_working_dir/
 
 # IntelliJ related
@@ -25,7 +24,6 @@ migrate_working_dir/
 
 # Flutter/Dart/Pub related
 **/doc/api/
-**/ios/Flutter/.last_build_id
 .dart_tool/
 .flutter-plugins-dependencies
 .pub-cache/
@@ -36,18 +34,12 @@ migrate_working_dir/
 # Flutter 生成的插件注册文件（由 pub get / 构建自动再生成）
 **/generated_plugin_registrant.*
 **/generated_plugins.cmake
-**/GeneratedPluginRegistrant.swift
 
 # Symbolication related
 app.*.symbols
 
 # Obfuscation related
 app.*.map.json
-
-# Android Studio will place build artifacts here
-/android/app/debug
-/android/app/profile
-/android/app/release
 
 # vivy_library_release
 /vivy_library_release/
