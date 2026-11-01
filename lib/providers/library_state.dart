@@ -1660,6 +1660,7 @@ class LibraryState extends ChangeNotifier {
     String? creator,
     String? type,
     String? contentRating,
+    int? rating,
     List<String>? tags,
     List<String>? classes,
     List<GotoEntry>? goto,
@@ -1676,20 +1677,24 @@ class LibraryState extends ChangeNotifier {
     for (final path in itemPaths) {
       final index = _allItems.indexWhere((e) => e.path == path);
       if (index == -1) continue;
-      final old = _allItems[index].info;
+      final oldItem = _allItems[index];
+      // 与单编辑一致：先取当前有效 info（父级继承 + 硬编码保底）作为底稿，
+      // 再应用批量修改，避免把未勾选的继承值改回默认哨兵值。
+      final base = effectiveInfo(oldItem);
 
-      if (old.define != (define ?? old.define)) {
+      if (base.define != (define ?? base.define)) {
         anyDefineChanged = true;
       }
 
-      ItemInfo newInfo = old.copyWith(
+      ItemInfo newInfo = base.copyWith(
         description: description,
         creator: creator,
         type: type,
         contentRating: contentRating,
-        tags: _mergeList(old.tags, tags, tagsMode),
-        classes: _mergeList(old.classes, classes, classMode),
-        goto: _mergeGoto(old.goto, goto, gotoMode),
+        rating: rating,
+        tags: _mergeList(base.tags, tags, tagsMode),
+        classes: _mergeList(base.classes, classes, classMode),
+        goto: _mergeGoto(base.goto, goto, gotoMode),
         define: define,
         preview: preview,
         star: star,
@@ -1705,7 +1710,6 @@ class LibraryState extends ChangeNotifier {
         const JsonEncoder.withIndent('  ').convert(newInfo.toJson()),
       );
 
-      final oldItem = _allItems[index];
       _allItems[index] = LibraryItem(
         category: oldItem.category,
         categoryPath: oldItem.categoryPath,
@@ -1734,6 +1738,7 @@ class LibraryState extends ChangeNotifier {
     String? creator,
     String? type,
     String? contentRating,
+    int? rating,
     List<String>? tags,
     List<String>? classes,
     List<GotoEntry>? goto,
@@ -1749,20 +1754,21 @@ class LibraryState extends ChangeNotifier {
 
     for (final path in folderPaths) {
       final node = _categoryRoot.findByPath(path);
-      final old = node?.info ?? ItemInfo.defaults(_baseName(path));
+      final base = node?.info ?? ItemInfo.defaults(_baseName(path));
 
-      if (old.define != (define ?? old.define)) {
+      if (base.define != (define ?? base.define)) {
         anyDefineChanged = true;
       }
 
-      ItemInfo newInfo = old.copyWith(
+      ItemInfo newInfo = base.copyWith(
         description: description,
         creator: creator,
         type: type,
         contentRating: contentRating,
-        tags: _mergeList(old.tags, tags, tagsMode),
-        classes: _mergeList(old.classes, classes, classMode),
-        goto: _mergeGoto(old.goto, goto, gotoMode),
+        rating: rating,
+        tags: _mergeList(base.tags, tags, tagsMode),
+        classes: _mergeList(base.classes, classes, classMode),
+        goto: _mergeGoto(base.goto, goto, gotoMode),
         define: define,
         preview: preview,
         star: star,
@@ -1794,14 +1800,16 @@ class LibraryState extends ChangeNotifier {
     List<String>? newList,
     String mode,
   ) {
-    if (newList == null || newList.isEmpty) return oldList;
+    if (newList == null) return oldList;
     switch (mode) {
       case 'overwrite':
         return newList;
       case 'append':
-        return {...oldList, ...newList}.toList();
+        return newList.isEmpty ? oldList : {...oldList, ...newList}.toList();
       case 'remove':
-        return oldList.where((e) => !newList.contains(e)).toList();
+        return newList.isEmpty
+            ? oldList
+            : oldList.where((e) => !newList.contains(e)).toList();
       default:
         return oldList;
     }
@@ -1812,11 +1820,12 @@ class LibraryState extends ChangeNotifier {
     List<GotoEntry>? newList,
     String mode,
   ) {
-    if (newList == null || newList.isEmpty) return oldList;
+    if (newList == null) return oldList;
     switch (mode) {
       case 'overwrite':
         return newList;
       case 'append':
+        if (newList.isEmpty) return oldList;
         final seen = <String>{};
         final result = <GotoEntry>[];
         for (final e in oldList.followedBy(newList)) {
@@ -1827,6 +1836,7 @@ class LibraryState extends ChangeNotifier {
         }
         return result;
       case 'remove':
+        if (newList.isEmpty) return oldList;
         final removeKeys = newList.map((e) => e.dedupKey).toSet();
         return oldList.where((e) => !removeKeys.contains(e.dedupKey)).toList();
       default:

@@ -116,9 +116,9 @@ class _EditDialogState extends State<EditDialog> {
       _classes = List.of(info.classes);
       _tags = List.of(info.tags);
     } else {
-      // 批量编辑：默认值使用第一个目标的父文件夹 info
-      final firstParentInfo = widget.state.parentInfoOf(widget.targets.first.categoryPath);
-      final defaults = firstParentInfo ?? ItemInfo.hardcodedDefaults;
+      // 批量编辑：默认值使用第一个目标的当前有效 info（含父文件夹继承），
+      // 与单编辑保持一致；未勾选的字段不会被写入。
+      final defaults = widget.state.effectiveInfo(widget.targets.first);
       _titleCtrl = TextEditingController();
       _descCtrl = TextEditingController();
       _creatorCtrl = TextEditingController();
@@ -846,13 +846,19 @@ class _EditDialogState extends State<EditDialog> {
     try {
       bool needRescan = false;
       if (widget.isBatch) {
+        // 与单编辑一致：类型/分级留空表示不修改，而不是写入空字符串。
+        final typeText = _typeCtrl.text.trim();
+        final contentRatingText = _contentRatingCtrl.text.trim();
         if (widget.folderTargets.isNotEmpty) {
           needRescan = await widget.state.batchEditFolders(
             folderPaths: widget.folderTargets.map((e) => e.path).toList(),
             description: _cbDesc ? _descCtrl.text.trim() : null,
             creator: _cbCreator ? _creatorCtrl.text.trim() : null,
-            type: _cbType ? _typeCtrl.text.trim() : null,
-            contentRating: _cbContentRating ? _contentRatingCtrl.text.trim() : null,
+            type: _cbType && typeText.isNotEmpty ? typeText : null,
+            contentRating: _cbContentRating && contentRatingText.isNotEmpty
+                ? contentRatingText
+                : null,
+            rating: _cbRating ? _rating : null,
             tags: _cbTags ? _tags : null,
             classes: _cbClass ? _classes : null,
             classMode: _classMode,
@@ -868,8 +874,11 @@ class _EditDialogState extends State<EditDialog> {
             itemPaths: widget.targets.map((e) => e.path).toList(),
             description: _cbDesc ? _descCtrl.text.trim() : null,
             creator: _cbCreator ? _creatorCtrl.text.trim() : null,
-            type: _cbType ? _typeCtrl.text.trim() : null,
-            contentRating: _cbContentRating ? _contentRatingCtrl.text.trim() : null,
+            type: _cbType && typeText.isNotEmpty ? typeText : null,
+            contentRating: _cbContentRating && contentRatingText.isNotEmpty
+                ? contentRatingText
+                : null,
+            rating: _cbRating ? _rating : null,
             tags: _cbTags ? _tags : null,
             classes: _cbClass ? _classes : null,
             classMode: _classMode,
