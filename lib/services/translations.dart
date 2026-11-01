@@ -1229,11 +1229,11 @@ class Strings {
       AppLocale.en: 'Star',
       AppLocale.ja: 'スター',
     },
-    'gotoSection': {
-      AppLocale.zhHans: '关联项目 (goto)',
-      AppLocale.zhHant: '關聯項目 (goto)',
-      AppLocale.en: 'Related Items (goto)',
-      AppLocale.ja: '関連項目 (goto)',
+    'referenceSection': {
+      AppLocale.zhHans: '引用项目',
+      AppLocale.zhHant: '引用項目',
+      AppLocale.en: 'References',
+      AppLocale.ja: '参照項目',
     },
     'overwrite': {
       AppLocale.zhHans: '覆盖',
@@ -1575,12 +1575,6 @@ class Strings {
       AppLocale.en: 'Modified',
       AppLocale.ja: '更新日時',
     },
-    'relatedItems': {
-      AppLocale.zhHans: '关联项目',
-      AppLocale.zhHant: '關聯項目',
-      AppLocale.en: 'Related Items',
-      AppLocale.ja: '関連項目',
-    },
     // ======== detail_panel 标签页 ========
     'tabOverview': {
       AppLocale.zhHans: '概览',
@@ -1601,22 +1595,52 @@ class Strings {
       AppLocale.ja: 'ファイル',
     },
     'tabRelated': {
-      AppLocale.zhHans: '关联',
-      AppLocale.zhHant: '關聯',
-      AppLocale.en: 'Related',
-      AppLocale.ja: '関連',
+      AppLocale.zhHans: '引用',
+      AppLocale.zhHant: '引用',
+      AppLocale.en: 'References',
+      AppLocale.ja: '参照',
     },
     'noRelated': {
-      AppLocale.zhHans: '暂无关联项目',
-      AppLocale.zhHant: '暫無關聯項目',
-      AppLocale.en: 'No related items',
-      AppLocale.ja: '関連項目はありません',
+      AppLocale.zhHans: '暂无引用或子项目',
+      AppLocale.zhHant: '暫無引用或子專案',
+      AppLocale.en: 'No references or subprojects',
+      AppLocale.ja: '参照もサブプロジェクトもありません',
+    },
+    'noReferencesOrSubprojects': {
+      AppLocale.zhHans: '暂无引用或子项目',
+      AppLocale.zhHant: '暫無引用或子專案',
+      AppLocale.en: 'No references or subprojects',
+      AppLocale.ja: '参照もサブプロジェクトもありません',
     },
     'referencedBy': {
-      AppLocale.zhHans: '被关联项目',
-      AppLocale.zhHant: '被關聯項目',
+      AppLocale.zhHans: '被引用项目',
+      AppLocale.zhHant: '被引用項目',
       AppLocale.en: 'Referenced By',
-      AppLocale.ja: '参照元',
+      AppLocale.ja: '被参照項目',
+    },
+    'subprojects': {
+      AppLocale.zhHans: '子项目',
+      AppLocale.zhHant: '子專案',
+      AppLocale.en: 'Subprojects',
+      AppLocale.ja: 'サブプロジェクト',
+    },
+    'subprojectsTruncated': {
+      AppLocale.zhHans: '仅显示前 {n} 个子项目，更多内容未显示',
+      AppLocale.zhHant: '僅顯示前 {n} 個子專案，更多內容未顯示',
+      AppLocale.en: 'Showing only the first {n} subprojects',
+      AppLocale.ja: '最初の {n} 件のサブプロジェクトのみ表示しています',
+    },
+    'subprojectsLoading': {
+      AppLocale.zhHans: '正在加载子项目...',
+      AppLocale.zhHant: '正在載入子專案...',
+      AppLocale.en: 'Loading subprojects...',
+      AppLocale.ja: 'サブプロジェクトを読み込み中...',
+    },
+    'subprojectsLoadFailed': {
+      AppLocale.zhHans: '子项目加载失败: {error}',
+      AppLocale.zhHant: '子專案載入失敗: {error}',
+      AppLocale.en: 'Failed to load subprojects: {error}',
+      AppLocale.ja: 'サブプロジェクトの読み込みに失敗しました: {error}',
     },
     'copied': {
       AppLocale.zhHans: '已复制',
@@ -1844,32 +1868,61 @@ class Strings {
       AppLocale.ja: 'ライブラリのルートディレクトリを選択',
     },
 
-    // ======== goto_editor ========
-    'gotoName': {
-      AppLocale.zhHans: '名称',
-      AppLocale.zhHant: '名稱',
-      AppLocale.en: 'Name',
-      AppLocale.ja: '名前',
+    // ======== reference_editor ========
+    'addReference': {
+      AppLocale.zhHans: '添加引用',
+      AppLocale.zhHant: '新增引用',
+      AppLocale.en: 'Add Reference',
+      AppLocale.ja: '参照を追加',
     },
-    'gotoPath': {
-      AppLocale.zhHans: '相对路径（可空）',
-      AppLocale.zhHant: '相對路徑（可空）',
-      AppLocale.en: 'Relative path (optional)',
-      AppLocale.ja: '相対パス（省略可）',
+    'manualUuidHint': {
+      AppLocale.zhHans: '手动输入 UUID',
+      AppLocale.zhHant: '手動輸入 UUID',
+      AppLocale.en: 'Enter UUID manually',
+      AppLocale.ja: 'UUID を手動入力',
     },
-    'gotoUuid': {
-      AppLocale.zhHans: 'uuid（可空）',
-      AppLocale.zhHant: 'uuid（可空）',
-      AppLocale.en: 'UUID (optional)',
-      AppLocale.ja: 'UUID（省略可）',
+    'referenceUuidInvalid': {
+      AppLocale.zhHans: 'UUID 格式不正确',
+      AppLocale.zhHant: 'UUID 格式不正確',
+      AppLocale.en: 'Invalid UUID',
+      AppLocale.ja: 'UUID の形式が正しくありません',
     },
-    'addRelation': {
-      AppLocale.zhHans: '添加关联',
-      AppLocale.zhHant: '新增關聯',
-      AppLocale.en: 'Add Relation',
-      AppLocale.ja: '関連を追加',
+    'referenceBroken': {
+      AppLocale.zhHans: '引用目标不存在',
+      AppLocale.zhHant: '引用目標不存在',
+      AppLocale.en: 'Missing reference target',
+      AppLocale.ja: '参照先が存在しません',
     },
-
+    'referencePickerTitle': {
+      AppLocale.zhHans: '选择引用项目',
+      AppLocale.zhHant: '選擇引用項目',
+      AppLocale.en: 'Select References',
+      AppLocale.ja: '参照項目を選択',
+    },
+    'referenceSearchHint': {
+      AppLocale.zhHans: '搜索标题、路径、类型、标签...',
+      AppLocale.zhHant: '搜尋標題、路徑、類型、標籤...',
+      AppLocale.en: 'Search title, path, type, tags...',
+      AppLocale.ja: 'タイトル、パス、種類、タグを検索...',
+    },
+    'referenceNoCandidates': {
+      AppLocale.zhHans: '没有可引用的项目',
+      AppLocale.zhHant: '沒有可引用的項目',
+      AppLocale.en: 'No projects available',
+      AppLocale.ja: '参照できる項目がありません',
+    },
+    'referenceWillGenUuid': {
+      AppLocale.zhHans: '选择后将自动生成 UUID',
+      AppLocale.zhHant: '選擇後將自動產生 UUID',
+      AppLocale.en: 'A UUID will be generated on selection',
+      AppLocale.ja: '選択時に UUID を自動生成します',
+    },
+    'referenceAddCount': {
+      AppLocale.zhHans: '添加 ({n})',
+      AppLocale.zhHant: '新增 ({n})',
+      AppLocale.en: 'Add ({n})',
+      AppLocale.ja: '追加 ({n})',
+    },
     // ======== category_panel ========
     'allItems': {
       AppLocale.zhHans: '全部项目',

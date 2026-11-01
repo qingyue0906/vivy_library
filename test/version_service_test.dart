@@ -53,6 +53,11 @@ void main() {
       await File(p.join(itemPath, 'video.mp4')).writeAsString('video');
       await File(p.join(itemPath, 'sub', 'a.txt')).writeAsString('a');
       await File(p.join(itemPath, 'sub', 'deep', 'b.txt')).writeAsString('bb');
+      final subprojDir = Directory(p.join(itemPath, 'SubProj'));
+      await subprojDir.create(recursive: true);
+      await File(p.join(subprojDir.path, 'info.json')).writeAsString(
+        '{"define":"item","title":"SubProj","type":"picture"}',
+      );
 
       final src = File(p.join(root.path, 'attach.txt'));
       await src.writeAsString('attachment');
@@ -102,6 +107,8 @@ void main() {
       expect(File(p.join(versionDir.path, 'version.json')).existsSync(), isTrue);
       expect(File(p.join(versionDir.path, 'info.json')).existsSync(), isTrue);
       expect(File(p.join(versionDir.path, 'files.json')).existsSync(), isTrue);
+      expect(File(p.join(versionDir.path, 'subprojects.json')).existsSync(),
+          isTrue);
       expect(File(p.join(versionDir.path, 'source.json')).existsSync(), isTrue);
       expect(File(p.join(versionDir.path, 'source_files', 'attach.txt'))
           .existsSync(), isTrue);
@@ -148,6 +155,7 @@ void main() {
       expect(data.source?.entries, hasLength(1));
       expect(data.sourceFiles, hasLength(1));
       expect(data.sourceFiles.first.path, 'source_files/attach.txt');
+      expect(data.subprojects.map((e) => e.title), contains('SubProj'));
     });
 
     test('无来源时不会创建 source.json / source_files', () async {

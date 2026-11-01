@@ -6,7 +6,6 @@ import 'package:fvp/fvp.dart' as fvp;
 import 'package:fvp/mdk.dart' as mdk;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:window_manager/window_manager.dart';
-import 'services/app_data_service.dart';
 import 'services/fvp_player.dart';
 import 'services/script_service.dart';
 import 'services/settings_service.dart';
@@ -68,8 +67,6 @@ void main() async {
   fvp.registerWith(options: {
     'video.decoders': FvpPlayer.defaultHardwareDecoders,
   });
-
-  await AppDataService.migrateIfNeeded();
 
   final savedTheme = await SettingsService.loadThemeMode();
   final savedAccent = await SettingsService.loadAccentColor();

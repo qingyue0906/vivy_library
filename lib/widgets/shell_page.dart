@@ -721,12 +721,19 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                 onOpenEbookReader: _openEbookReader,
                 onOpenEdgeHtml: _openEdgeHtml,
                 onOpenMarkdown: _openMarkdown,
-                onGotoTap: (entry) async {
-                  // 快照模式下原路径不可用：path 型 goto 直接拦截提示，
-                  // uuid 型保留（快照内只读导航）
-                  if (_state.isSnapshotMode &&
-                      entry.path != null &&
-                      entry.path!.isNotEmpty) {
+                onReferenceTap: (uuid) {
+                  final ok = _state.selectByUuid(uuid);
+                  if (!ok && context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Text(Strings.t('targetNotFound')),
+                        duration: const Duration(seconds: 2),
+                      ),
+                    );
+                  }
+                },
+                onSubprojectTap: (entry) async {
+                  if (_state.isSnapshotMode) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(
                         content: Text(Strings.t('snapshotNotSupported')),
@@ -735,14 +742,7 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                     );
                     return;
                   }
-                  bool ok;
-                  if (entry.path != null && entry.path!.isNotEmpty) {
-                    if (_state.selectedItem == null) return;
-                    ok = await _state.selectByGotoPath(
-                        _state.selectedItem!.path, entry.path!);
-                  } else {
-                    ok = _state.selectByUuid(entry.uuid);
-                  }
+                  final ok = await _state.selectSubproject(entry);
                   if (!ok && context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
                       SnackBar(

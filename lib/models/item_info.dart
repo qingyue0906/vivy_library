@@ -1,4 +1,3 @@
-import 'goto_entry.dart';
 import '../services/translations.dart';
 
 /// 对应每个项目文件夹里 info.json 的内容。
@@ -15,7 +14,7 @@ class ItemInfo {
   final List<String> tags;
   final List<String> classes; // 对应 Python 里的 "class" 字段,这里改名避开关键字
   final String? preview; // 自定义预览图相对路径，null 则自动选择
-  final List<GotoEntry> goto; // 关联项目链接列表
+  final List<String> references; // 引用项目 uuid 列表
   final bool star; // 是否标星，卡片右上角显示星星
 
   const ItemInfo({
@@ -30,7 +29,7 @@ class ItemInfo {
     required this.tags,
     required this.classes,
     this.preview,
-    this.goto = const [],
+    this.references = const [],
     this.star = false,
   });
 
@@ -53,7 +52,7 @@ class ItemInfo {
       tags: const [],
       classes: const [],
       preview: null,
-      goto: const [],
+      references: const [],
       star: false,
     );
   }
@@ -71,7 +70,7 @@ class ItemInfo {
     uuid: null,
     define: 'item',
     preview: null,
-    goto: [],
+    references: [],
     star: false,
   );
 
@@ -91,14 +90,6 @@ class ItemInfo {
   /// defaults 用于在某个字段缺失时提供兜底值,
   /// 对应 Python 里先建默认字典再 update 的逻辑。
   factory ItemInfo.fromJson(Map<String, dynamic> json, ItemInfo defaults) {
-    final gotoRaw = json['goto'];
-    List<GotoEntry> gotoList = const [];
-    if (gotoRaw is List) {
-      gotoList = gotoRaw
-          .whereType<Map>()
-          .map((e) => GotoEntry.fromJson(e.cast<String, dynamic>()))
-          .toList();
-    }
     return ItemInfo(
       uuid: json['uuid'] as String? ?? defaults.uuid,
       define: json['define'] as String? ?? defaults.define,
@@ -111,9 +102,29 @@ class ItemInfo {
       tags: _parseStringList(json['tags']) ?? defaults.tags,
       classes: _parseStringList(json['class']) ?? defaults.classes,
       preview: json['preview'] as String? ?? defaults.preview,
-      goto: gotoList,
+      references: _parseReferences(json),
       star: json['star'] as bool? ?? defaults.star,
     );
+  }
+
+  /// 读取 UUID 引用列表。旧 goto 不再兼容。
+  static List<String> _parseReferences(Map<String, dynamic> json) {
+    final rawRefs = json['references'];
+    if (rawRefs is List) {
+      return _dedupUuids(rawRefs.whereType<String>());
+    }
+    return const [];
+  }
+
+  static List<String> _dedupUuids(Iterable<String> values) {
+    final result = <String>[];
+    final seen = <String>{};
+    for (final raw in values) {
+      final value = raw.trim();
+      if (value.isEmpty || !seen.add(value)) continue;
+      result.add(value);
+    }
+    return result;
   }
 
   /// 把 dynamic 类型的 JSON 列表安全转换成 List<String>。
@@ -138,7 +149,7 @@ class ItemInfo {
       'class': classes,
       'tags': tags,
       'preview': preview,
-      'goto': goto.map((e) => e.toJson()).toList(),
+      'references': references,
       'star': star,
     };
   }
@@ -157,7 +168,7 @@ class ItemInfo {
     List<String>? tags,
     List<String>? classes,
     String? preview,
-    List<GotoEntry>? goto,
+    List<String>? references,
     bool? star,
   }) {
     return ItemInfo(
@@ -172,7 +183,7 @@ class ItemInfo {
       tags: tags ?? this.tags,
       classes: classes ?? this.classes,
       preview: preview ?? this.preview,
-      goto: goto ?? this.goto,
+      references: references ?? this.references,
       star: star ?? this.star,
     );
   }

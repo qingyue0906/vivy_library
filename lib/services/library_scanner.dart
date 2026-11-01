@@ -340,7 +340,7 @@ class LibraryScanner {
   }
 
   /// 处理单个项目文件夹,读取 info.json、定位预览图、统计大小和修改时间。
-  /// 公开方法，供 goto path 即时扫描嵌套 item 使用。
+  /// 公开方法，供点击子项目时即时扫描嵌套 item 使用。
   Future<LibraryItem> buildSingleItem({
     required String category,
     required String categoryPath,

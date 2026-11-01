@@ -1,4 +1,5 @@
 import 'item_info.dart';
+import 'subproject_entry.dart';
 import '../services/source_service.dart';
 
 /// 单个项目版本的元数据（对应版本目录里的 version.json）。
@@ -107,6 +108,10 @@ class ItemVersionData {
   /// 版本归档的 `.source/files` 附件（source_files/ 下的文件）。
   final List<VersionFileEntry> sourceFiles;
 
+  /// 保存版本时记录的子项目（懒扫描后写入 version 目录）。
+  final List<SubprojectEntry> subprojects;
+  final bool subprojectsTruncated;
+
   const ItemVersionData({
     required this.meta,
     this.info,
@@ -114,5 +119,7 @@ class ItemVersionData {
     this.source,
     this.files = const [],
     this.sourceFiles = const [],
+    this.subprojects = const [],
+    this.subprojectsTruncated = false,
   });
 }

@@ -1,4 +1,5 @@
 import 'item_info.dart';
+import 'subproject_entry.dart';
 
 /// 对应 Python 里 items_data 列表中的每一条记录:
 /// 一个项目文件夹的全部信息,包括它所在的分类、路径、info.json 内容、
@@ -12,6 +13,8 @@ class LibraryItem {
   final String? previewPath; // 预览图完整路径,可能没有图所以是 String?
   final int sizeInBytes; // 文件夹总大小
   final DateTime modifiedTime; // 最近修改时间(排除 info.json 和预览图后的业务文件时间)
+  final List<SubprojectEntry> subprojects; // 懒加载/快照中的子项目
+  final bool subprojectsTruncated; // 是否因上限未显示全部子项目
 
   const LibraryItem({
     required this.category,
@@ -22,5 +25,7 @@ class LibraryItem {
     this.previewPath,
     required this.sizeInBytes,
     required this.modifiedTime,
+    this.subprojects = const [],
+    this.subprojectsTruncated = false,
   });
 }

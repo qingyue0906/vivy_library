@@ -9,6 +9,7 @@ import '../models/item_version.dart';
 import '../models/library_item.dart';
 import '../services/settings_service.dart';
 import '../services/source_service.dart';
+import '../services/subproject_service.dart';
 import '../services/translations.dart';
 import '../services/version_service.dart';
 import 'compact_level.dart';
@@ -645,6 +646,45 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                     ),
                 ],
               ),
+            ],
+            if (data.subprojects.isNotEmpty) ...[
+              SizedBox(height: 10 * c),
+              Text(
+                Strings.t('subprojects'),
+                style: TextStyle(
+                    fontSize: 11 * c, color: cs.onSurfaceVariant),
+              ),
+              SizedBox(height: 4 * c),
+              Wrap(
+                spacing: 4 * c,
+                runSpacing: 4 * c,
+                children: [
+                  for (final sub in data.subprojects)
+                    Container(
+                      padding: EdgeInsets.symmetric(
+                          horizontal: 6 * c, vertical: 2 * c),
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(4 * c),
+                      ),
+                      child: Text(
+                        sub.title,
+                        style: TextStyle(
+                            fontSize: 10 * c, color: cs.onSurface),
+                      ),
+                    ),
+                ],
+              ),
+              if (data.subprojectsTruncated) ...[
+                SizedBox(height: 3 * c),
+                Text(
+                  Strings.tn('subprojectsTruncated', {
+                    'n': '${SubprojectService.defaultLimit}',
+                  }),
+                  style: TextStyle(
+                      fontSize: 10 * c, color: cs.onSurfaceVariant),
+                ),
+              ],
             ],
           ] else
             Text(

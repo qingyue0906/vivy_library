@@ -6,12 +6,13 @@ import 'package:uuid/uuid.dart';
 import '../models/category_node.dart';
 import '../models/library_item.dart';
 import '../models/item_info.dart';
-import '../models/goto_entry.dart';
 import '../models/direct_file.dart';
+import '../models/subproject_entry.dart';
 import '../models/search_query.dart';
 import '../models/snapshot_meta.dart';
 import '../services/library_scanner.dart';
 import '../services/settings_service.dart';
+import '../services/subproject_service.dart';
 import '../services/snapshot_service.dart';
 import '../services/source_service.dart';
 import '../services/translations.dart';
@@ -20,6 +21,23 @@ class GroupedEntries<T> {
   final String groupLabel;
   final List<T> entries;
   const GroupedEntries(this.groupLabel, this.entries);
+}
+
+/// 子项目懒加载状态（按项目路径缓存）。
+class SubprojectLoadState {
+  final bool loading;
+  final bool loaded;
+  final List<SubprojectEntry> entries;
+  final bool truncated;
+  final String? error;
+
+  const SubprojectLoadState({
+    this.loading = false,
+    this.loaded = false,
+    this.entries = const [],
+    this.truncated = false,
+    this.error,
+  });
 }
 
 enum SortField { name, size, date }
@@ -32,7 +50,8 @@ class LibraryState extends ChangeNotifier {
   CategoryNode _categoryRoot = CategoryNode(path: '', name: '');
   List<LibraryItem> _allItems = [];
   Map<String, LibraryItem> _itemByUuid = {};
-  // 反向关联索引：被引用目标的 uuid -> 引用它的项目列表（出链 goto 反查）。
+  final Map<String, SubprojectLoadState> _subprojectCache = {};
+  // 反向引用索引：被引用目标的 uuid -> 引用它的项目列表（references 反查）。
   Map<String, List<LibraryItem>> _referrersByUuid = {};
   bool _isLoading = true;
   String? _error;
@@ -1249,7 +1268,7 @@ class LibraryState extends ChangeNotifier {
     showCopyComplete('Copy complete');
   }
 
-  /// 閫氳繃 uuid 閫変腑椤圭洰锛坓oto 鐐瑰嚮锛夈€傛壘涓嶅埌杩斿洖 false锛岃皟鐢ㄦ柟鎻愮ず銆?
+  /// 通过 uuid 选中引用目标。找不到返回 false，调用方提示。
   bool selectByUuid(String uuid) {
     final item = _itemByUuid[uuid];
     if (item == null) return false;
@@ -1257,35 +1276,106 @@ class LibraryState extends ChangeNotifier {
     return true;
   }
 
-  /// 閫氳繃 uuid 鏌ユ壘椤圭洰锛坓oto name 涓虹┖鏃舵樉绀烘爣棰樼敤锛夈€?
+  /// 通过 uuid 查找主库项目。
   LibraryItem? itemByUuid(String uuid) => _itemByUuid[uuid];
 
-  /// 反向关联：返回所有 info.goto 中 uuid 型条目指向 [uuid] 的项目
-  /// （即"谁关联了 uuid 对应的项目"）。uuid 为空或无人引用返回空列表。
+  /// 主库全部项目（引用选择器使用）。
+  List<LibraryItem> get allItems => List.unmodifiable(_allItems);
+
+  /// 反向引用：返回所有 info.references 指向 [uuid] 的项目。
   List<LibraryItem> itemsReferencing(String uuid) {
     if (uuid.isEmpty) return const [];
     return _referrersByUuid[uuid] ?? const [];
   }
 
-  /// 閫氳繃鐩稿璺緞閫変腑宓屽 item锛坓oto 鐐瑰嚮 path 鍨嬶級銆?
-  /// [currentItemPath] 鏄綋鍓嶉€変腑椤圭洰鐨勭粷瀵硅矾寰勶紝[relativePath] 鏄浉瀵瑰畠鐨勮矾寰勩€?
-  /// 鍗虫椂鎵弿鏋勫缓涓存椂 LibraryItem 鏄剧ず銆傛壘涓嶅埌杩斿洖 false銆?
-  Future<bool> selectByGotoPath(
-    String currentItemPath,
-    String relativePath,
-  ) async {
-    // 快照模式下原路径不可用，path 型 goto 一律失败
+  /// 确保项目有 uuid；引用选择器选中无 uuid 的项目时按需生成。
+  Future<String?> ensureItemUuid(String itemPath) async {
+    final index = _allItems.indexWhere((e) => e.path == itemPath);
+    if (index == -1) return null;
+    final oldItem = _allItems[index];
+    final existing = oldItem.info.uuid;
+    if (existing != null && existing.isNotEmpty) return existing;
+
+    final uuid = const Uuid().v4();
+    final newInfo = oldItem.info.copyWith(uuid: uuid);
+    try {
+      final jsonFile = File('$itemPath${Platform.pathSeparator}info.json');
+      await jsonFile.writeAsString(
+        const JsonEncoder.withIndent('  ').convert(newInfo.toJson()),
+        encoding: utf8,
+      );
+    } catch (_) {
+      return null;
+    }
+
+    _allItems[index] = LibraryItem(
+      category: oldItem.category,
+      categoryPath: oldItem.categoryPath,
+      folderName: oldItem.folderName,
+      path: oldItem.path,
+      info: newInfo,
+      previewPath: oldItem.previewPath,
+      sizeInBytes: oldItem.sizeInBytes,
+      modifiedTime: oldItem.modifiedTime,
+      subprojects: oldItem.subprojects,
+      subprojectsTruncated: oldItem.subprojectsTruncated,
+    );
+    if (_selectedItem?.path == itemPath) {
+      _selectedItem = _allItems[index];
+    }
+    _rebuildUuidIndex();
+    _bumpDataVersion();
+    notifyListeners();
+    return uuid;
+  }
+
+  /// 已缓存的子项目加载状态；null 表示还没加载。
+  SubprojectLoadState? subprojectsOf(String itemPath) =>
+      _subprojectCache[itemPath];
+
+  /// 懒加载指定项目的子项目。只会在打开“引用”标签页等需要的时机调用。
+  Future<void> ensureSubprojects(String itemPath) async {
+    if (_snapshotMode) return;
+    final cached = _subprojectCache[itemPath];
+    if (cached != null && (cached.loading || cached.loaded)) return;
+
+    _subprojectCache[itemPath] = const SubprojectLoadState(loading: true);
+    notifyListeners();
+
+    try {
+      final result = await SubprojectService.scan(itemPath);
+      _subprojectCache[itemPath] = SubprojectLoadState(
+        loaded: true,
+        entries: result.entries,
+        truncated: result.truncated,
+      );
+    } catch (e) {
+      _subprojectCache[itemPath] = SubprojectLoadState(
+        loaded: true,
+        error: e.toString(),
+      );
+    }
+    notifyListeners();
+  }
+
+  /// 清空子项目懒加载缓存（重新扫描、文件变化后调用）。
+  void invalidateSubprojects() {
+    if (_subprojectCache.isEmpty) return;
+    _subprojectCache.clear();
+    notifyListeners();
+  }
+
+  /// 打开子项目：即时构建临时 LibraryItem 并选中。
+  Future<bool> selectSubproject(SubprojectEntry entry) async {
     if (_snapshotMode) return false;
-    final sep = Platform.pathSeparator;
-    final target = '$currentItemPath$sep$relativePath';
-    final dir = Directory(target);
+    final dir = Directory(entry.path);
     if (!await dir.exists()) return false;
     try {
       final item = await LibraryScanner().buildSingleItem(
-        category: _baseName(currentItemPath),
-        categoryPath: currentItemPath,
-        folderName: _baseName(target),
-        itemPath: target,
+        category: _baseName(entry.parentPath),
+        categoryPath: entry.parentPath,
+        folderName: _baseName(entry.path),
+        itemPath: entry.path,
       );
       setSelectedItem(item);
       return true;
@@ -1391,6 +1481,8 @@ class LibraryState extends ChangeNotifier {
       previewPath: oldItem.previewPath,
       sizeInBytes: oldItem.sizeInBytes,
       modifiedTime: oldItem.modifiedTime,
+      subprojects: oldItem.subprojects,
+      subprojectsTruncated: oldItem.subprojectsTruncated,
     );
     _rebuildUuidIndex();
     _bumpDataVersion();
@@ -1652,7 +1744,7 @@ class LibraryState extends ChangeNotifier {
   }
 
   /// 鎵归噺缂栬緫:瀵规墍鏈夐€変腑椤瑰簲鐢ㄥ悓涓€鎵瑰瓧娈靛彉鏇淬€?
-  /// 鍒楄〃瀛楁锛坱ags/classes/goto锛夋敮鎸?overwrite/append/remove 妯″紡銆?
+  /// 列表字段（tags/classes/references）支持 overwrite/append/remove 模式。
   /// 杩斿洖鏄惁鏈?define 鍙樺寲锛堥渶瑕侀噸鎵級銆?
   Future<bool> batchEditItems({
     required List<String> itemPaths,
@@ -1663,13 +1755,13 @@ class LibraryState extends ChangeNotifier {
     int? rating,
     List<String>? tags,
     List<String>? classes,
-    List<GotoEntry>? goto,
+    List<String>? references,
     String? define,
     String? preview,
     bool? star,
     String classMode = 'overwrite',
     String tagsMode = 'overwrite',
-    String gotoMode = 'overwrite',
+    String referenceMode = 'overwrite',
   }) async {
     if (!canEdit) return false;
     bool anyDefineChanged = false;
@@ -1694,7 +1786,7 @@ class LibraryState extends ChangeNotifier {
         rating: rating,
         tags: _mergeList(base.tags, tags, tagsMode),
         classes: _mergeList(base.classes, classes, classMode),
-        goto: _mergeGoto(base.goto, goto, gotoMode),
+        references: _mergeReferences(base.references, references, referenceMode),
         define: define,
         preview: preview,
         star: star,
@@ -1719,6 +1811,8 @@ class LibraryState extends ChangeNotifier {
         previewPath: oldItem.previewPath,
         sizeInBytes: oldItem.sizeInBytes,
         modifiedTime: oldItem.modifiedTime,
+        subprojects: oldItem.subprojects,
+        subprojectsTruncated: oldItem.subprojectsTruncated,
       );
 
       if (_selectedItem?.path == path) {
@@ -1741,13 +1835,13 @@ class LibraryState extends ChangeNotifier {
     int? rating,
     List<String>? tags,
     List<String>? classes,
-    List<GotoEntry>? goto,
+    List<String>? references,
     String? define,
     String? preview,
     bool? star,
     String classMode = 'overwrite',
     String tagsMode = 'overwrite',
-    String gotoMode = 'overwrite',
+    String referenceMode = 'overwrite',
   }) async {
     if (!canEdit) return false;
     bool anyDefineChanged = false;
@@ -1768,7 +1862,7 @@ class LibraryState extends ChangeNotifier {
         rating: rating,
         tags: _mergeList(base.tags, tags, tagsMode),
         classes: _mergeList(base.classes, classes, classMode),
-        goto: _mergeGoto(base.goto, goto, gotoMode),
+        references: _mergeReferences(base.references, references, referenceMode),
         define: define,
         preview: preview,
         star: star,
@@ -1815,30 +1909,32 @@ class LibraryState extends ChangeNotifier {
     }
   }
 
-  List<GotoEntry> _mergeGoto(
-    List<GotoEntry> oldList,
-    List<GotoEntry>? newList,
+  List<String> _mergeReferences(
+    List<String> oldList,
+    List<String>? newList,
     String mode,
   ) {
     if (newList == null) return oldList;
+
+    List<String> normalized(Iterable<String> values) {
+      final result = <String>[];
+      final seen = <String>{};
+      for (final raw in values) {
+        final value = raw.trim();
+        if (value.isEmpty || !seen.add(value)) continue;
+        result.add(value);
+      }
+      return result;
+    }
+
     switch (mode) {
       case 'overwrite':
-        return newList;
+        return normalized(newList);
       case 'append':
-        if (newList.isEmpty) return oldList;
-        final seen = <String>{};
-        final result = <GotoEntry>[];
-        for (final e in oldList.followedBy(newList)) {
-          if (!seen.contains(e.dedupKey)) {
-            seen.add(e.dedupKey);
-            result.add(e);
-          }
-        }
-        return result;
+        return normalized([...oldList, ...newList]);
       case 'remove':
-        if (newList.isEmpty) return oldList;
-        final removeKeys = newList.map((e) => e.dedupKey).toSet();
-        return oldList.where((e) => !removeKeys.contains(e.dedupKey)).toList();
+        final removeKeys = newList.map((e) => e.trim()).toSet();
+        return oldList.where((e) => !removeKeys.contains(e)).toList();
       default:
         return oldList;
     }
@@ -1850,15 +1946,14 @@ class LibraryState extends ChangeNotifier {
         if (item.info.uuid != null && item.info.uuid!.isNotEmpty)
           item.info.uuid!: item,
     };
-    // 同步构建反向关联索引：遍历每个项目的 goto 出链，凡 uuid 型条目
-    // 指向某目标 uuid，就把该项目登记为目标的"引用者"。
-    // 只统计 uuid 型条目；path 型指向项目内隐藏子文件夹，不在主列表，不参与。
+    // 同步构建反向引用索引：遍历每个项目的 references，把该项目登记为
+    // 目标 uuid 的“引用者”。子项目不参与主库反向索引。
     final referrers = <String, List<LibraryItem>>{};
     for (final item in _allItems) {
       final seen = <String>{};
-      for (final entry in item.info.goto) {
-        if (entry.uuid.isEmpty || !seen.add(entry.uuid)) continue;
-        referrers.putIfAbsent(entry.uuid, () => []).add(item);
+      for (final uuid in item.info.references) {
+        if (uuid.isEmpty || !seen.add(uuid)) continue;
+        referrers.putIfAbsent(uuid, () => []).add(item);
       }
     }
     _referrersByUuid = referrers;
@@ -1962,6 +2057,7 @@ class LibraryState extends ChangeNotifier {
     final tree = await SnapshotService.load(meta);
     if (tree == null) return false;
     clearR18Reveals();
+    _subprojectCache.clear();
     _snapshotMode = true;
     _activeSnapshot = meta;
     _snapshotItemFiles = tree.itemFiles;
@@ -2013,6 +2109,7 @@ class LibraryState extends ChangeNotifier {
 
   Future<void> scan(String rootDir) async {
     clearR18Reveals();
+    _subprojectCache.clear();
     _currentRootPath = rootDir;
     // 切库/重扫天然退出快照模式
     _snapshotMode = false;
@@ -2052,6 +2149,7 @@ class LibraryState extends ChangeNotifier {
   Future<void> rescan() async {
     if (_currentRootPath.isEmpty) return;
     clearR18Reveals();
+    _subprojectCache.clear();
     final keepCategoryPath = _selectedCategoryPath;
     final keepSearch = _searchQuery;
     _isLoading = true;

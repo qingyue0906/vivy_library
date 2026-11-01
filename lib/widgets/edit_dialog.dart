@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import '../models/item_info.dart';
-import '../models/goto_entry.dart';
 import '../models/library_item.dart';
 import '../models/category_node.dart';
 import '../providers/library_state.dart';
 import '../services/translations.dart';
-import 'goto_editor.dart';
+import 'reference_editor.dart';
 import 'smooth_scroll.dart';
 
 const _kDesc = 'kDesc';
@@ -47,7 +46,7 @@ class _EditDialogState extends State<EditDialog> {
   int _rating = 5;
   String _define = 'item';
   bool _star = false;
-  List<GotoEntry> _goto = [];
+  List<String> _references = [];
 
   bool _showClassInput = false;
   bool _showTagInput = false;
@@ -66,11 +65,11 @@ class _EditDialogState extends State<EditDialog> {
   bool _cbDefine = false;
   bool _cbPreview = false;
   bool _cbStar = false;
-  bool _cbGoto = false;
+  bool _cbReferences = false;
 
   String _classMode = 'overwrite';
   String _tagsMode = 'append';
-  String _gotoMode = 'overwrite';
+  String _referenceMode = 'overwrite';
 
   bool _showAdvanced = false;
 
@@ -91,7 +90,7 @@ class _EditDialogState extends State<EditDialog> {
       _define = info.define;
       _previewCtrl = TextEditingController(text: info.preview ?? '');
       _star = info.star;
-      _goto = List.of(info.goto);
+      _references = List.of(info.references);
       _classes = List.of(info.classes);
       _tags = List.of(info.tags);
     } else if (widget.folderTargets.isNotEmpty && widget.isBatch) {
@@ -112,7 +111,7 @@ class _EditDialogState extends State<EditDialog> {
       _define = info.define;
       _previewCtrl = TextEditingController(text: info.preview ?? '');
       _star = info.star;
-      _goto = List.of(info.goto);
+      _references = List.of(info.references);
       _classes = List.of(info.classes);
       _tags = List.of(info.tags);
     } else {
@@ -232,7 +231,7 @@ class _EditDialogState extends State<EditDialog> {
                 const SizedBox(height: 8),
                 _buildPreviewField(widget.isBatch),
                 const SizedBox(height: 8),
-                _buildGotoSection(),
+                _buildReferenceSection(),
               ],
             ],
           ),
@@ -734,7 +733,9 @@ class _EditDialogState extends State<EditDialog> {
     );
   }
 
-  Widget _buildGotoSection() {
+  Widget _buildReferenceSection() {
+    // 引用只用于项目；文件夹的 references 不在详情面板展示。
+    if (widget.folderTargets.isNotEmpty) return const SizedBox.shrink();
     final cs = Theme.of(context).colorScheme;
     if (!widget.isBatch) {
       return Column(
@@ -742,12 +743,15 @@ class _EditDialogState extends State<EditDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(Strings.t('gotoSection'),
+            child: Text(Strings.t('referenceSection'),
                 style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
           ),
-          GotoEditor(
-            entries: _goto,
-            onChanged: (list) => _goto = list,
+          ReferenceEditor(
+            state: widget.state,
+            references: _references,
+            currentItemPath:
+                widget.folderTargets.isEmpty ? widget.targets.first.path : null,
+            onChanged: (list) => setState(() => _references = list),
           ),
         ],
       );
@@ -762,29 +766,32 @@ class _EditDialogState extends State<EditDialog> {
               width: 24,
               height: 32,
               child: Checkbox(
-                value: _cbGoto,
-                onChanged: (v) => setState(() => _cbGoto = v ?? false),
+                value: _cbReferences,
+                onChanged: (v) => setState(() => _cbReferences = v ?? false),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
             ),
             Expanded(
-              child: Text(Strings.t('gotoSection'),
+              child: Text(Strings.t('referenceSection'),
                   style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
             ),
           ],
         ),
-        if (_cbGoto) ...[
+        if (_cbReferences) ...[
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 24),
-            child: _buildModeRadios(_gotoMode, (v) =>
-                setState(() => _gotoMode = v)),
+            child: _buildModeRadios(_referenceMode, (v) =>
+                setState(() => _referenceMode = v)),
           ),
           const SizedBox(height: 4),
-          GotoEditor(
-            entries: _goto,
-            onChanged: (list) => _goto = list,
+          ReferenceEditor(
+            state: widget.state,
+            references: _references,
+            currentItemPath:
+                widget.folderTargets.isEmpty ? widget.targets.first.path : null,
+            onChanged: (list) => setState(() => _references = list),
           ),
         ],
       ],
@@ -866,8 +873,8 @@ class _EditDialogState extends State<EditDialog> {
             define: _cbDefine ? _define : null,
             preview: _cbPreview ? _previewCtrl.text.trim() : null,
             star: _cbStar ? _star : null,
-            goto: _cbGoto ? _goto : null,
-            gotoMode: _gotoMode,
+            references: _cbReferences ? _references : null,
+            referenceMode: _referenceMode,
           );
         } else {
           needRescan = await widget.state.batchEditItems(
@@ -886,8 +893,8 @@ class _EditDialogState extends State<EditDialog> {
             define: _cbDefine ? _define : null,
             preview: _cbPreview ? _previewCtrl.text.trim() : null,
             star: _cbStar ? _star : null,
-            goto: _cbGoto ? _goto : null,
-            gotoMode: _gotoMode,
+            references: _cbReferences ? _references : null,
+            referenceMode: _referenceMode,
           );
         }
       } else {
@@ -915,7 +922,7 @@ class _EditDialogState extends State<EditDialog> {
           preview: _previewCtrl.text.trim().isEmpty
               ? null
               : _previewCtrl.text.trim(),
-          goto: _goto,
+          references: _references,
           star: _star,
         );
         if (isFolder) {

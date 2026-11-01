@@ -11,15 +11,6 @@ class AppDataService {
 
   static String get baseDir => '$_appDataDir/vivy_library';
 
-  /// 旧版 Windows SharedPreferences 数据文件位置。
-  ///
-  /// 只按普通文件读取，不再调用 SharedPreferences API：其底层
-  /// path_provider 会主动创建 %APPDATA%/com.example/vivy_library 目录。
-  static String get _legacyPrefsPath =>
-      '$_appDataDir/com.example/vivy_library/shared_preferences.json';
-
-  static const String _legacyPrefsKeyPrefix = 'flutter.';
-
   static String get settingsPath => '$baseDir/settings.json';
   static String get scriptsMetaPath => '$baseDir/scripts.json';
 
@@ -171,43 +162,5 @@ class AppDataService {
 
   static Future<void> writeScriptsMeta(String content) async {
     await _atomicWrite(scriptsMetaPath, content);
-  }
-
-  // ======== 首次迁移 ========
-
-  static bool _migrated = false;
-
-  static Future<void> migrateIfNeeded() async {
-    if (_migrated) return;
-    _migrated = true;
-
-    if (await File(settingsPath).exists()) return;
-
-    final legacy = File(_legacyPrefsPath);
-    if (!await legacy.exists()) return;
-
-    try {
-      final raw = jsonDecode(await legacy.readAsString(encoding: utf8));
-      if (raw is! Map) return;
-
-      final data = <String, dynamic>{};
-      for (final entry in raw.entries) {
-        final key = '${entry.key}';
-        final normalized = key.startsWith(_legacyPrefsKeyPrefix)
-            ? key.substring(_legacyPrefsKeyPrefix.length)
-            : key;
-        if (entry.value != null) data[normalized] = entry.value;
-      }
-      if (data.isEmpty) return;
-
-      await saveSettings(data);
-
-      final scriptsRaw = data['scripts'];
-      if (scriptsRaw is String) {
-        await writeText(scriptsMetaPath, scriptsRaw);
-      }
-    } catch (_) {
-      // 旧数据损坏时不应阻止应用启动。
-    }
   }
 }

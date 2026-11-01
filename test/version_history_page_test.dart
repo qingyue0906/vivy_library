@@ -88,7 +88,7 @@ void main() {
         home: VersionHistoryPage(item: item),
       ),
     );
-    for (var i = 0; i < 40; i++) {
+    for (var i = 0; i < 200; i++) {
       await tester.runAsync(() async {
         await Future<void>.delayed(const Duration(milliseconds: 50));
       });

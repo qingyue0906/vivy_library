@@ -14,6 +14,8 @@
 > **功能并不完善。** 本项目仍在快速迭代，许多功能存在粗糙、不完善或表现异常之处，README 中的功能列表描述的是目标能力，实际体验可能存在差距。请先自行试用评估后再决定是否使用。
 >
 > **建议自行编译。** 发布的 Release 往往严重落后于源码，可能缺少最新的修复与功能。如需最新版本，请使用仓库根目录的 `build.bat` 在 Windows 上自行编译（详见"构建"章节）。
+>
+> **⚠️ 破坏性变更:** 在正式版 1.0.0 之前，每次更新版本号都会有破坏性变更。可见 [`docs/breaking-changes/`](docs/breaking-changes/) 下的说明。
 
 ## 截图
 
@@ -49,8 +51,10 @@
 
 ### 元数据与三级继承
 
-- 编辑标题、描述、创作者、类型、分级、评分、分类、标签、goto 链接
+- 编辑标题、描述、创作者、类型、分级、评分、分类、标签、引用项目
 - **三级继承链**：项目自身 → 父文件夹 → 硬编码保底默认值，无 `info.json` 的子项目自动继承父类型（徽章与双击打开行为随之生效）
+- **引用项目**：按 UUID 关联主库中的一个或多个项目，支持项目选择器和手动输入 UUID
+- **子项目**：懒扫描项目内部最近的后代项目（带 `info.json` 且 `define` 为 `item`/缺省），在引用面板单独展示，最多显示 16 个
 - 批量编辑：多选项目/文件夹批量操作
 - 右侧面板分类/标签可点击直接搜索；编辑支持逗号分隔批量添加标签
 
@@ -147,7 +151,7 @@
 
 ### 构建
 
-- `build.bat`（仓库根目录，Windows）一键构建 release：自动取当天日期注入 `APP_VERSION`（如 `Build260804`），设置页显示"版本 1.0.0 Build260804"
+- `build.bat`（仓库根目录，Windows）一键构建 release：自动取当天日期注入 `APP_VERSION`（如 `Build260804`），设置页显示"版本 0.1.3 Build260804"
 - 版本号运行时从 exe 元数据读取（`package_info_plus`），与 `pubspec.yaml` 自动保持一致；未注入日期时仅显示版本号
 - 支持透传额外参数（如 `build.bat --debug`）
 
@@ -172,9 +176,9 @@
     "rating": 5,
     "class": ["Collection", "Favorites"],
     "tags": ["tag1", "tag2"],
-    "goto": [
-        { "uuid": "xxx-xxx-xxx" },
-        { "path": "/full/path/to/related/folder" }
+    "references": [
+        "目标项目-uuid-1",
+        "目标项目-uuid-2"
     ]
 }
 ```
@@ -186,9 +190,19 @@
 | `type` | 项目类型：`video`/`anime`/`voice`/`music`/`comic`/`picture`/`novel`/`book`/`application`/`zip`/`edgehtml`/`markdown` |
 | `define` | 文件夹角色：`dir`（分类文件夹）/`item`（项目）/`hide`（隐藏）；缺省为 `item` |
 | `preview` | 预览图相对路径，优先于自动查找（自动查找优先 `preview*` 命名，其次任意图片） |
-| `goto` | 关联跳转链接，可在详情面板点击跳转到其他项目 |
+| `references` | 引用项目 UUID 列表，可在详情面板点击跳转到其他项目 |
 
 元数据按 **自身 → 父文件夹 → 硬编码默认** 三级继承，未设置字段自动向上继承。
+
+应用不再兼容旧版 `goto` 字段，只读取 `references`。如果还有库使用旧格式，可以运行仓库内的 Python 脚本：
+
+```powershell
+python docs/breaking-changes/migrate_goto_to_references.py "D:\MyLibrary" --backup
+# 处理历史快照：
+python docs/breaking-changes/migrate_goto_to_references.py "$env:APPDATA\vivy_library\snapshot" --backup
+```
+
+脚本会保留 UUID 条目、丢弃 name-only 条目，并报告旧相对路径条目。需要顺带把旧相对路径目标标记为子项目时，加 `--path-mode create-info`。`--backup` 会在修改前写入 `<文件名>.goto-bak`。历史快照没有 `subprojects` 数据时，子项目区显示为空。
 
 ## 构建
 
@@ -213,7 +227,7 @@ lib/
 
 ## 数据存储
 
-用户数据位于 `%APPDATA%/vivy_library/`（首次启动自动从旧版 `%APPDATA%/com.example/vivy_library/shared_preferences.json` 迁移，迁移逻辑不会再创建旧目录）：
+用户数据位于 `%APPDATA%/vivy_library/`：
 
 ```
 %APPDATA%/vivy_library/

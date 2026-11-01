@@ -4,13 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import '../models/item_info.dart';
-import '../models/goto_entry.dart';
 import '../providers/library_state.dart';
 import '../services/translations.dart';
 import 'image_cropper.dart';
 import 'compact_level.dart';
 import 'folder_tree_picker.dart';
-import 'goto_editor.dart';
+import 'reference_editor.dart';
 import 'smooth_scroll.dart';
 
 class CreateItemDialog extends StatefulWidget {
@@ -45,7 +44,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
   String _define = 'item';
   String? _previewImagePath;
   Uint8List? _croppedImageBytes;
-  List<GotoEntry> _goto = [];
+  List<String> _references = [];
   bool _isSaving = false;
   bool _showAdvanced = false;
   bool _showClassInput = false;
@@ -161,7 +160,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
         tags: _tags,
         classes: _classes,
         star: _star,
-        goto: _goto,
+        references: _references,
       );
 
       final result = await widget.state.createItem(
@@ -254,7 +253,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   const SizedBox(height: 8),
                   _buildDefineField(context, cs),
                   const SizedBox(height: 8),
-                  _buildGotoSection(context, c, cs),
+                  _buildReferenceSection(context, c, cs),
                 ],
               ],
             ),
@@ -866,17 +865,18 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     );
   }
 
-  Widget _buildGotoSection(BuildContext context, double c, ColorScheme cs) {
+  Widget _buildReferenceSection(BuildContext context, double c, ColorScheme cs) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(Strings.t('gotoSection'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(Strings.t('referenceSection'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
         ),
-        GotoEditor(
-          entries: _goto,
-          onChanged: (list) => setState(() => _goto = list),
+        ReferenceEditor(
+          state: widget.state,
+          references: _references,
+          onChanged: (list) => setState(() => _references = list),
         ),
       ],
     );

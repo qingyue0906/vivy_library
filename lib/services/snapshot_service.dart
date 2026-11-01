@@ -9,9 +9,11 @@ import '../models/direct_file.dart';
 import '../models/item_info.dart';
 import '../models/library_item.dart';
 import '../models/snapshot_meta.dart';
+import '../models/subproject_entry.dart';
 import 'app_data_service.dart';
 import 'snapshot_preview.dart';
 import 'source_service.dart';
+import 'subproject_service.dart';
 
 /// 快照中记录的项目顶层文件条目（只有名称/大小/时间/是否目录，
 /// 不存文件内容；用于快照模式下底部文件面板的只读展示）。
@@ -253,6 +255,10 @@ class SnapshotService {
       //     files/ 附件清单；不复制附件本体，控制快照体积）。
       final itemSource = await _collectSourceData(items);
 
+      // 1.6 子项目是懒加载数据；创建快照时需要显式访问并序列化，
+      //     否则快照里无法显示子项目。每个项目最多记录 16 个。
+      final itemSubprojects = await _collectSubprojects(items);
+
       // 2. 处理预览图：源预览图自上次处理后未变（size+mtime 指纹一致）
       //    的项目直接复制上次快照里的现成产物，不再解码重编码；
       //    否则短边360 JPEG q80，失败复制原图。
@@ -329,7 +335,13 @@ class SnapshotService {
       }
 
       // 3. 序列化树（版本号 = 2 表示带子目录清单，1 表示仅顶层）
-      final treeJson = _treeToJson(root, previewRefs, itemFiles, itemSource);
+      final treeJson = _treeToJson(
+        root,
+        previewRefs,
+        itemFiles,
+        itemSource,
+        itemSubprojects,
+      );
       await AppDataService.writeText(
         _treePath(sourcePath, id),
         const JsonEncoder.withIndent('  ').convert({
@@ -486,6 +498,31 @@ class SnapshotService {
         result[item.path] = _ItemFileListing(top: top, subDirs: subDirs);
       }
     }
+    final count = items.isEmpty ? 0 : 16.clamp(1, items.length);
+    await Future.wait(List.generate(count, (_) => worker()));
+    return result;
+  }
+
+  /// 收集每个项目的子项目元数据（有界并发，键为 item.path）。
+  /// 子项目本身是懒加载数据，快照创建时需要显式扫描并写入 tree.json。
+  static Future<Map<String, SubprojectScanResult>> _collectSubprojects(
+    List<LibraryItem> items,
+  ) async {
+    final result = <String, SubprojectScanResult>{};
+    var next = 0;
+    Future<void> worker() async {
+      while (true) {
+        final i = next++;
+        if (i >= items.length) return;
+        final item = items[i];
+        try {
+          result[item.path] = await SubprojectService.scan(item.path);
+        } catch (_) {
+          result[item.path] = SubprojectScanResult.empty;
+        }
+      }
+    }
+
     final count = items.isEmpty ? 0 : 16.clamp(1, items.length);
     await Future.wait(List.generate(count, (_) => worker()));
     return result;
@@ -700,8 +737,15 @@ class SnapshotService {
     Map<String, String> previewRefs,
     Map<String, _ItemFileListing> itemFiles,
     Map<String, Map<String, dynamic>> itemSource,
+    Map<String, SubprojectScanResult> itemSubprojects,
   ) {
-    return _nodeToJson(root, previewRefs, itemFiles, itemSource);
+    return _nodeToJson(
+      root,
+      previewRefs,
+      itemFiles,
+      itemSource,
+      itemSubprojects,
+    );
   }
 
   static Map<String, dynamic> _nodeToJson(
@@ -709,6 +753,7 @@ class SnapshotService {
     Map<String, String> previewRefs,
     Map<String, _ItemFileListing> itemFiles,
     Map<String, Map<String, dynamic>> itemSource,
+    Map<String, SubprojectScanResult> itemSubprojects,
   ) {
     return {
       'path': node.path,
@@ -716,7 +761,13 @@ class SnapshotService {
       'info': node.info?.toJson(),
       'subDirs': [
         for (final s in node.subDirs)
-          _nodeToJson(s, previewRefs, itemFiles, itemSource),
+          _nodeToJson(
+            s,
+            previewRefs,
+            itemFiles,
+            itemSource,
+            itemSubprojects,
+          ),
       ],
       'items': [
         for (final i in node.items)
@@ -746,6 +797,13 @@ class SnapshotService {
             // 同为只做加法的可选字段：旧版本 App 忽略，新版本 App 读
             // 旧快照时无此字段 → 来源入口不显示。
             if (itemSource.containsKey(i.path)) 'source': itemSource[i.path],
+            // 子项目懒加载结果：快照创建时显式扫描并序列化。
+            if ((itemSubprojects[i.path]?.entries.isNotEmpty) ?? false)
+              'subprojects': [
+                for (final s in itemSubprojects[i.path]!.entries) s.toJson(),
+              ],
+            if (itemSubprojects[i.path]?.truncated ?? false)
+              'subprojectsTruncated': true,
           },
       ],
       'files': [
@@ -785,11 +843,12 @@ class SnapshotService {
     final items = <LibraryItem>[];
     for (final i in (json['items'] as List<dynamic>? ?? [])) {
       final m = i as Map<String, dynamic>;
+      final itemPath = m['path'] as String;
       final item = LibraryItem(
         category: m['category'] as String,
         categoryPath: m['categoryPath'] as String,
         folderName: m['folderName'] as String,
-        path: m['path'] as String,
+        path: itemPath,
         info: ItemInfo.fromJson(m['info'] as Map<String, dynamic>, ItemInfo.hardcodedDefaults),
         previewPath: m['previewRef'] == null
             ? null
@@ -797,6 +856,12 @@ class SnapshotService {
         sizeInBytes: m['sizeInBytes'] as int? ?? 0,
         modifiedTime: DateTime.tryParse(m['modifiedTime'] as String? ?? '') ??
             DateTime.fromMillisecondsSinceEpoch(0),
+        subprojects: [
+          for (final raw in (m['subprojects'] as List<dynamic>? ?? const []))
+            if (raw is Map<String, dynamic>)
+              SubprojectEntry.fromJson(raw, parentPath: itemPath),
+        ],
+        subprojectsTruncated: m['subprojectsTruncated'] == true,
       );
       items.add(item);
       final files = <SnapshotFileEntry>[];

@@ -7,8 +7,10 @@ import 'package:path/path.dart' as p;
 import '../models/item_info.dart';
 import '../models/item_version.dart';
 import '../models/library_item.dart';
+import '../models/subproject_entry.dart';
 import '../utils/win_hidden.dart';
 import 'source_service.dart';
+import 'subproject_service.dart';
 
 /// 项目过往版本服务。
 ///
@@ -31,6 +33,7 @@ class VersionService {
   static const String sourceFileName = 'source.json';
   static const String sourceFilesDirName = 'source_files';
   static const String filesFileName = 'files.json';
+  static const String subprojectsFileName = 'subprojects.json';
   static const String previewBaseName = 'preview';
   static const int maxNestedDepth = 8;
 
@@ -157,6 +160,24 @@ class VersionService {
       }
     } catch (_) {}
 
+    final subprojects = <SubprojectEntry>[];
+    var subprojectsTruncated = false;
+    try {
+      final subFile = File(p.join(dir.path, subprojectsFileName));
+      if (await subFile.exists()) {
+        final decoded =
+            jsonDecode(await subFile.readAsString(encoding: utf8));
+        if (decoded is Map<String, dynamic>) {
+          for (final raw in (decoded['subprojects'] as List<dynamic>? ?? const [])) {
+            if (raw is Map<String, dynamic>) {
+              subprojects.add(SubprojectEntry.fromJson(raw));
+            }
+          }
+          subprojectsTruncated = decoded['truncated'] == true;
+        }
+      }
+    } catch (_) {}
+
     final sourceFiles = <VersionFileEntry>[];
     final sourceFilesDir = Directory(p.join(dir.path, sourceFilesDirName));
     if (await sourceFilesDir.exists()) {
@@ -182,6 +203,8 @@ class VersionService {
       source: source,
       files: files,
       sourceFiles: sourceFiles,
+      subprojects: subprojects,
+      subprojectsTruncated: subprojectsTruncated,
     );
   }
 
@@ -220,6 +243,20 @@ class VersionService {
       final infoJson = effectiveInfo.toJson();
       infoJson['preview'] = previewFile;
       await _writeJson(File(p.join(tempDir.path, infoFileName)), infoJson);
+
+      // 子项目是懒加载数据；保存版本时显式扫描并记录当时的结果。
+      // 扫描失败不应阻止版本创建，记录空列表即可。
+      SubprojectScanResult subprojects = SubprojectScanResult.empty;
+      try {
+        subprojects = await SubprojectService.scan(item.path);
+      } catch (_) {}
+      await _writeJson(
+        File(p.join(tempDir.path, subprojectsFileName)),
+        {
+          'subprojects': [for (final s in subprojects.entries) s.toJson()],
+          'truncated': subprojects.truncated,
+        },
+      );
 
       // 来源信息 + 附件本体。
       final hasSource =

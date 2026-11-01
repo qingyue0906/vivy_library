@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -8,10 +7,11 @@ import '../models/item_info.dart';
 import '../models/library_item.dart';
 import '../models/category_node.dart';
 import '../models/direct_file.dart';
-import '../models/goto_entry.dart';
+import '../models/subproject_entry.dart';
 import '../providers/library_state.dart';
 import '../services/library_scanner.dart' show previewExtensions;
 import '../services/script_service.dart';
+import '../services/subproject_service.dart';
 import '../services/settings_service.dart';
 import '../services/translations.dart';
 import 'compact_level.dart';
@@ -28,7 +28,8 @@ class DetailPanel extends StatefulWidget {
   final CategoryNode? folder;
   final DirectFile? file;
   final double backgroundOpacity;
-  final void Function(GotoEntry entry)? onGotoTap;
+  final void Function(String uuid)? onReferenceTap;
+  final void Function(SubprojectEntry entry)? onSubprojectTap;
   final void Function(String query)? onSearchByQuery;
   final bool showBottomFilePanel; // 关闭时文件浏览区嵌入"文件"标签页底部
   final bool keepDetailTabOnSelection; // 切换选中时保持当前标签页
@@ -50,7 +51,8 @@ class DetailPanel extends StatefulWidget {
     this.folder,
     this.file,
     this.backgroundOpacity = 1.0,
-    this.onGotoTap,
+    this.onReferenceTap,
+    this.onSubprojectTap,
     this.onSearchByQuery,
     this.showBottomFilePanel = true,
     this.keepDetailTabOnSelection = false,
@@ -95,7 +97,8 @@ class _DetailPanelState extends State<DetailPanel> {
         effectiveInfo: widget.effectiveInfo,
         folder: widget.folder,
         file: widget.file,
-        onGotoTap: widget.onGotoTap,
+        onReferenceTap: widget.onReferenceTap,
+        onSubprojectTap: widget.onSubprojectTap,
         onSearchByQuery: widget.onSearchByQuery,
         keepDetailTab: widget.keepDetailTabOnSelection,
         lastTab: _lastTab,
@@ -122,7 +125,8 @@ class _DetailPanelBody extends StatefulWidget {
   final ItemInfo? effectiveInfo;
   final CategoryNode? folder;
   final DirectFile? file;
-  final void Function(GotoEntry entry)? onGotoTap;
+  final void Function(String uuid)? onReferenceTap;
+  final void Function(SubprojectEntry entry)? onSubprojectTap;
   final void Function(String query)? onSearchByQuery;
   final bool keepDetailTab;
   final _DetailTab? lastTab;
@@ -146,7 +150,8 @@ class _DetailPanelBody extends StatefulWidget {
     this.effectiveInfo,
     this.folder,
     this.file,
-    this.onGotoTap,
+    this.onReferenceTap,
+    this.onSubprojectTap,
     this.onSearchByQuery,
     this.keepDetailTab = false,
     this.lastTab,
@@ -278,10 +283,33 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
       vsync: this,
       animationDuration: const Duration(milliseconds: 180),
     )..addListener(_onTabChanged);
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadSubprojects());
+  }
+
+  @override
+  void didUpdateWidget(covariant _DetailPanelBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.item?.path != widget.item?.path) {
+      WidgetsBinding.instance
+          .addPostFrameCallback((_) => _maybeLoadSubprojects());
+    }
   }
 
   void _onTabChanged() {
     if (mounted) setState(() {});
+    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadSubprojects());
+  }
+
+  /// 只在“引用”标签页真正可见时懒加载子项目。
+  void _maybeLoadSubprojects() {
+    if (!mounted) return;
+    final st = widget.state;
+    final it = widget.item;
+    if (st == null || it == null || st.isSnapshotMode) return;
+    final specs = _tabSpecs();
+    if (specs.isEmpty || _tabController.index >= specs.length) return;
+    if (specs[_tabController.index].key != _DetailTab.related) return;
+    st.ensureSubprojects(it.path);
   }
 
   @override
@@ -831,18 +859,67 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
 
   Widget _relatedContent(BuildContext context, double c, ColorScheme cs) {
     final sections = <Widget>[];
+    var subprojectsLoading = false;
+    var subprojectsKnown = false;
     if (_isItem) {
-      final info = widget.effectiveInfo ?? widget.item!.info;
-      // 出链：本项目 info.goto 指向的其他项目/隐藏子文件夹
-      if (info.goto.isNotEmpty) {
-        sections.add(_buildGotoSection(context, c, cs, info.goto));
+      final item = widget.item!;
+      final info = widget.effectiveInfo ?? item.info;
+      // 出链：本项目 references 指向的其他项目。
+      if (info.references.isNotEmpty) {
+        sections.add(_buildReferencesSection(context, c, cs, info.references));
       }
-      // 入链：反向关联——库内哪些项目的 goto 指向本项目（不含自身）
+      // 入链：库内哪些项目的 references 指向本项目（不含自身）。
       final referrers = _referrersOfSelected();
       if (referrers.isNotEmpty) {
         if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
         sections.add(_buildReferrersSection(context, c, cs, referrers));
       }
+
+      final st = widget.state;
+      if (st != null && st.isSnapshotMode) {
+        subprojectsKnown = true;
+        if (item.subprojects.isNotEmpty) {
+          if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
+          sections.add(_buildSubprojectsSection(
+            context,
+            c,
+            cs,
+            item.subprojects,
+            item.subprojectsTruncated,
+          ));
+        }
+      } else if (st == null) {
+        subprojectsKnown = true;
+      } else {
+        final load = st.subprojectsOf(item.path);
+        if (load == null || (load.loading && !load.loaded)) {
+          subprojectsLoading = true;
+        } else {
+          subprojectsKnown = true;
+          if (load.error != null) {
+            if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
+            sections.add(_hintCard(context, c, cs,
+                Strings.tn('subprojectsLoadFailed', {'error': load.error!})));
+          } else if (load.entries.isNotEmpty) {
+            if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
+            sections.add(_buildSubprojectsSection(
+              context,
+              c,
+              cs,
+              load.entries,
+              load.truncated,
+            ));
+          }
+        }
+      }
+    }
+
+    if (subprojectsLoading) {
+      if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
+      sections.add(_buildSubprojectsLoading(c, cs));
+    }
+    if (sections.isEmpty && subprojectsKnown) {
+      return _hintCard(context, c, cs, Strings.t('noReferencesOrSubprojects'));
     }
     if (sections.isEmpty) {
       return _hintCard(context, c, cs, Strings.t('noRelated'));
@@ -909,7 +986,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
                   size: 12 * c, color: color),
               backgroundColor: color.withValues(alpha: 0.16),
               labelStyle: TextStyle(fontSize: 11 * c, color: color),
-              // 引用者理论上编辑过 info（uuid 已生成）才可能写出 goto；
+              // 引用者理论上编辑过 info（uuid 已生成）才可能写出 references；
               // 无 uuid 的极端情况禁用点击，避免跳转无目标。
               onPressed: (refUuid == null || refUuid.isEmpty)
                   ? null
@@ -1061,74 +1138,125 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
   }
 
-  Widget _buildGotoSection(BuildContext context, double c, ColorScheme cs,
-      List<GotoEntry> goto) {
+  Widget _buildReferencesSection(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    List<String> references,
+  ) {
+    final st = widget.state;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: EdgeInsets.only(bottom: 6 * c),
-          child: Text(
-            Strings.t('relatedItems'),
-            style: TextStyle(
-              fontSize: 11 * c,
-              fontWeight: FontWeight.w600,
-              color: cs.onSurfaceVariant,
-            ),
-          ),
-        ),
+        _sectionTitle(context, c, cs, Strings.t('referenceSection')),
         Wrap(
           spacing: 6 * c,
           runSpacing: 4 * c,
-          children: goto.map((entry) {
-            final label = _gotoLabel(entry);
-            final color = _chipColor(label);
-            return ActionChip(
+          children: references.map((uuid) {
+            final item = st?.itemByUuid(uuid);
+            final broken = item == null;
+            final eff = item == null ? null : st?.effectiveInfo(item);
+            final shortUuid =
+                uuid.length > 8 ? uuid.substring(0, 8) : uuid;
+            final label = broken
+                ? '${Strings.t('referenceBroken')} ($shortUuid)'
+                : (eff?.title.trim().isNotEmpty == true
+                    ? eff!.title.trim()
+                    : item.folderName);
+            final type = broken ? '' : (eff?.type ?? '');
+            final color = broken
+                ? cs.error
+                : (type.isNotEmpty ? _typeColor(type) : _chipColor(label));
+            final chip = ActionChip(
               label: Text(label, style: TextStyle(fontSize: 11 * c)),
-              avatar: Icon(Icons.link, size: 12 * c, color: color),
+              avatar: Icon(
+                broken
+                    ? Icons.link_off
+                    : (type.isNotEmpty ? _typeIcon(type) : Icons.link),
+                size: 12 * c,
+                color: color,
+              ),
               backgroundColor: color.withValues(alpha: 0.16),
               labelStyle: TextStyle(fontSize: 11 * c, color: color),
-              onPressed: () => widget.onGotoTap?.call(entry),
+              tooltip: broken ? uuid : null,
+              onPressed: broken ? null : () => widget.onReferenceTap?.call(uuid),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.symmetric(horizontal: 4 * c),
             );
+            return chip;
           }).toList(),
         ),
       ],
     );
   }
 
-  /// 关联条目的展示名：name 非空直接用；
-  /// name 为空时回退目标标题——uuid 型查库内项目 title，
-  /// path 型读目标目录 info.json 的 title（读不到回退子文件夹名）。
-  String _gotoLabel(GotoEntry entry) {
-    if (entry.name.isNotEmpty) return entry.name;
-    if (entry.uuid.isNotEmpty) {
-      final item = widget.state?.itemByUuid(entry.uuid);
-      if (item != null) {
-        final title = widget.state!.effectiveInfo(item).title.trim();
-        if (title.isNotEmpty) return title;
-      }
-      return '';
-    }
-    final relative = entry.path;
-    if (relative != null && relative.isNotEmpty && _isItem) {
-      final sep = Platform.pathSeparator;
-      final targetDir = '${widget.item!.path}$sep$relative';
-      try {
-        final infoFile = File('$targetDir$sep${'info.json'}');
-        if (infoFile.existsSync()) {
-          final raw = jsonDecode(infoFile.readAsStringSync());
-          if (raw is Map && raw['title'] is String) {
-            final title = (raw['title'] as String).trim();
-            if (title.isNotEmpty) return title;
-          }
-        }
-      } catch (_) {}
-      final parts = relative.replaceAll('\\', '/').split('/');
-      if (parts.isNotEmpty && parts.last.isNotEmpty) return parts.last;
-    }
-    return '';
+  Widget _buildSubprojectsSection(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    List<SubprojectEntry> entries,
+    bool truncated,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _sectionTitle(context, c, cs, Strings.t('subprojects')),
+        Wrap(
+          spacing: 6 * c,
+          runSpacing: 4 * c,
+          children: entries.map((entry) {
+            final type = entry.type.trim();
+            final color =
+                type.isNotEmpty ? _typeColor(type) : _chipColor(entry.title);
+            return ActionChip(
+              label: Text(entry.title, style: TextStyle(fontSize: 11 * c)),
+              avatar: Icon(
+                type.isNotEmpty ? _typeIcon(type) : Icons.folder_open,
+                size: 12 * c,
+                color: color,
+              ),
+              backgroundColor: color.withValues(alpha: 0.16),
+              labelStyle: TextStyle(fontSize: 11 * c, color: color),
+              tooltip: entry.relativePath,
+              onPressed: widget.onSubprojectTap == null
+                  ? null
+                  : () => widget.onSubprojectTap!(entry),
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.symmetric(horizontal: 4 * c),
+            );
+          }).toList(),
+        ),
+        if (truncated) ...[
+          SizedBox(height: 4 * c),
+          Text(
+            Strings.tn('subprojectsTruncated', {
+              'n': '${SubprojectService.defaultLimit}',
+            }),
+            style: TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _buildSubprojectsLoading(double c, ColorScheme cs) {
+    return Row(
+      children: [
+        SizedBox(
+          width: 12 * c,
+          height: 12 * c,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.5,
+            color: cs.onSurfaceVariant,
+          ),
+        ),
+        SizedBox(width: 6 * c),
+        Text(
+          Strings.t('subprojectsLoading'),
+          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+        ),
+      ],
+    );
   }
 
   Widget _buildEmpty(BuildContext context, double c) {
