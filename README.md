@@ -213,7 +213,7 @@ lib/
 
 ## 数据存储
 
-用户数据位于 `%APPDATA%/vivy_library/`（首次启动自动从 `shared_preferences` 迁移）：
+用户数据位于 `%APPDATA%/vivy_library/`（首次启动自动从旧版 `%APPDATA%/com.example/vivy_library/shared_preferences.json` 迁移，迁移逻辑不会再创建旧目录）：
 
 ```
 %APPDATA%/vivy_library/
