@@ -34,6 +34,9 @@ class ItemInfo {
     this.star = false,
   });
 
+  /// 是否为 R-18 分级（忽略大小写与首尾空格）。
+  bool get isR18 => contentRating.trim().toUpperCase() == 'R-18';
+
   /// 默认值,对应 Python 里 scan_all_items 里那个写死的 info_data 初始字典。
   /// 可继承字段（type/contentRating/rating/classes/tags）改为空哨兵值，
   /// 实际使用时通过 [inheritedFrom] 三链回退。

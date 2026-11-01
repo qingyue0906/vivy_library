@@ -1,6 +1,10 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' as ui;
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
 import '../services/settings_service.dart';
 
 class GifImage extends StatefulWidget {
@@ -8,6 +12,13 @@ class GifImage extends StatefulWidget {
   final GifDisplayMode gifMode;
   final int? cacheWidth;
   final BoxFit fit;
+  final FilterQuality filterQuality;
+  final bool gaplessPlayback;
+
+  /// 外部已知鼠标位于本控件上时，hover 模式可直接播放，避免锁定切换后
+  /// 等待 MouseTracker 重新派发 enter。
+  final bool forceHover;
+
   final WidgetBuilder? errorBuilder;
 
   const GifImage({
@@ -16,6 +27,9 @@ class GifImage extends StatefulWidget {
     required this.gifMode,
     this.cacheWidth,
     this.fit = BoxFit.cover,
+    this.filterQuality = FilterQuality.medium,
+    this.gaplessPlayback = false,
+    this.forceHover = false,
     this.errorBuilder,
   });
 
@@ -107,11 +121,11 @@ class _GifImageState extends State<GifImage> {
     final canAnimate = _onstage; // 不在可视区域内一律冻结动图
 
     if (widget.gifMode == GifDisplayMode.unlimited) {
-      return canAnimate ? _buildAnimatedImage() : _buildFrozenImage();
+      return canAnimate ? _buildAnimatedImage() : _buildStaticImage();
     }
 
     if (widget.gifMode == GifDisplayMode.static) {
-      return _buildFrozenImage();
+      return _buildStaticImage();
     }
 
     // hover mode
@@ -125,9 +139,21 @@ class _GifImageState extends State<GifImage> {
       onExit: (_) {
         if (mounted) setState(() => _isHovering = false);
       },
-      child: (_isHovering && canAnimate)
+      child: ((_isHovering || widget.forceHover) && canAnimate)
           ? _buildAnimatedImage()
-          : _buildFrozenImage(),
+          : _buildStaticImage(),
+    );
+  }
+
+  /// 锁定状态：只解码并渲染第一帧，动图不会继续播放。
+  Widget _buildStaticImage() {
+    return Image(
+      image: _FirstFrameFileImage(widget.file, targetWidth: widget.cacheWidth),
+      fit: widget.fit,
+      filterQuality: widget.filterQuality,
+      gaplessPlayback: widget.gaplessPlayback,
+      errorBuilder: (_, _, _) =>
+          widget.errorBuilder?.call(context) ?? const SizedBox.shrink(),
     );
   }
 
@@ -137,27 +163,107 @@ class _GifImageState extends State<GifImage> {
       widget.file,
       cacheWidth: widget.cacheWidth,
       fit: widget.fit,
-      errorBuilder: (_, __, ___) =>
+      filterQuality: widget.filterQuality,
+      gaplessPlayback: widget.gaplessPlayback,
+      errorBuilder: (_, _, _) =>
           widget.errorBuilder?.call(context) ?? const SizedBox.shrink(),
     );
   }
 
-  /// 用 TickerMode(enabled: false) 冻结动图在首帧。
-  ///
-  /// 这是纯渲染层开关：Flutter 动图的逐帧推进依赖底层 Ticker，
-  /// TickerMode 关闭后子树所有 Ticker 暂停，动图停在首帧。
-  /// 零文件 I/O、零解码、零内存开销，对所有格式（gif/webp/后缀不符动图）
-  /// 统一生效。静态图本就无动画，TickerMode 无影响，正常渲染。
-  Widget _buildFrozenImage() {
-    return TickerMode(
-      enabled: false,
-      child: Image.file(
-        widget.file,
-        cacheWidth: widget.cacheWidth,
-        fit: widget.fit,
-        errorBuilder: (_, __, ___) =>
-            widget.errorBuilder?.call(context) ?? const SizedBox.shrink(),
-      ),
+}
+
+/// 只读取图片第一帧的 [ImageProvider]。
+///
+/// Flutter 的 [TickerMode] 只能暂停 Ticker，无法暂停动图的帧调度；静态展示
+/// 或锁定 R-18 预览时必须绕开 MultiFrameImageStreamCompleter 才能真正保持静态。
+@immutable
+class _FirstFrameFileImage extends ImageProvider<_FirstFrameFileImage> {
+  final File file;
+  final int? targetWidth;
+
+  const _FirstFrameFileImage(this.file, {this.targetWidth});
+
+  @override
+  Future<_FirstFrameFileImage> obtainKey(ImageConfiguration configuration) {
+    return SynchronousFuture<_FirstFrameFileImage>(this);
+  }
+
+  @override
+  ImageStreamCompleter loadImage(
+      _FirstFrameFileImage key, ImageDecoderCallback decode) {
+    return OneFrameImageStreamCompleter(
+      _loadAsync(key, decode),
+      informationCollector: () => <DiagnosticsNode>[
+        ErrorDescription('Path: ${file.path}'),
+      ],
     );
   }
+
+  Future<ImageInfo> _loadAsync(
+      _FirstFrameFileImage key, ImageDecoderCallback decode) async {
+    assert(key == this);
+    final ui.ImmutableBuffer buffer =
+        await ui.ImmutableBuffer.fromFilePath(file.path);
+    final int? width = targetWidth;
+    final ui.Codec codec = await decode(
+      buffer,
+      getTargetSize: width == null
+          ? null
+          : (int intrinsicWidth, int intrinsicHeight) {
+              final int target =
+                  width > intrinsicWidth ? intrinsicWidth : width;
+              return ui.TargetImageSize(width: target);
+            },
+    );
+    final ui.FrameInfo frame;
+    try {
+      frame = await codec.getNextFrame();
+    } finally {
+      codec.dispose();
+    }
+
+    final ui.Image original = frame.image;
+    if (width == null || width <= 0 || original.width <= width) {
+      return ImageInfo(image: original, scale: 1.0, debugLabel: file.path);
+    }
+
+    // 动图的 getTargetSize 会被引擎忽略，这里手动把首帧缩到目标宽度，
+    // 再由 Image 用 FilterQuality.none 最近邻放大成马赛克方块。
+    final int rawHeight = (width * original.height / original.width).round();
+    final int targetHeight = rawHeight < 1 ? 1 : rawHeight;
+    final ui.PictureRecorder recorder = ui.PictureRecorder();
+    final ui.Canvas canvas = ui.Canvas(recorder);
+    canvas.drawImageRect(
+      original,
+      ui.Rect.fromLTWH(
+          0, 0, original.width.toDouble(), original.height.toDouble()),
+      ui.Rect.fromLTWH(0, 0, width.toDouble(), targetHeight.toDouble()),
+      ui.Paint()..filterQuality = ui.FilterQuality.medium,
+    );
+    final ui.Picture picture = recorder.endRecording();
+    try {
+      final ui.Image resized = await picture.toImage(width, targetHeight);
+      original.dispose();
+      return ImageInfo(image: resized, scale: 1.0, debugLabel: file.path);
+    } catch (_) {
+      original.dispose();
+      rethrow;
+    } finally {
+      picture.dispose();
+    }
+  }
+
+  @override
+  bool operator ==(Object other) {
+    return other is _FirstFrameFileImage &&
+        other.file.path == file.path &&
+        other.targetWidth == targetWidth;
+  }
+
+  @override
+  int get hashCode => Object.hash(file.path, targetWidth);
+
+  @override
+  String toString() =>
+      '_FirstFrameFileImage("${file.path}", targetWidth: $targetWidth)';
 }

@@ -113,6 +113,28 @@ class LibraryState extends ChangeNotifier {
   final Set<String> _selectedBrowserPaths = {};
   String? _browserSelectionAnchorPath;
 
+  // R-18 网格预览图的解锁状态：纯内存，不落盘；刷新/切库等由 scan/rescan 清空。
+  final Set<String> _revealedR18Paths = {};
+  int _r18RevealVersion = 0;
+
+  int get r18RevealVersion => _r18RevealVersion;
+
+  bool isR18Revealed(String path) => _revealedR18Paths.contains(path);
+
+  void revealR18(String path) {
+    if (_revealedR18Paths.add(path)) {
+      _r18RevealVersion++;
+      notifyListeners();
+    }
+  }
+
+  /// 清空已解锁的 R-18 预览图。不主动通知，调用方通常已在刷新流程中。
+  void clearR18Reveals() {
+    if (_revealedR18Paths.isEmpty) return;
+    _revealedR18Paths.clear();
+    _r18RevealVersion++;
+  }
+
   // ===== Fingerprint-based cache for computed lists =====
   // Avoids re-running where/sort/groupBy on every frame during drag.
   int _dataVersion = 0;
@@ -1924,6 +1946,7 @@ class LibraryState extends ChangeNotifier {
   Future<bool> loadSnapshot(SnapshotMeta meta) async {
     final tree = await SnapshotService.load(meta);
     if (tree == null) return false;
+    clearR18Reveals();
     _snapshotMode = true;
     _activeSnapshot = meta;
     _snapshotItemFiles = tree.itemFiles;
@@ -1974,6 +1997,7 @@ class LibraryState extends ChangeNotifier {
   void _snapshotCreatingCleanup() {}
 
   Future<void> scan(String rootDir) async {
+    clearR18Reveals();
     _currentRootPath = rootDir;
     // 切库/重扫天然退出快照模式
     _snapshotMode = false;
@@ -2012,6 +2036,7 @@ class LibraryState extends ChangeNotifier {
   /// 鐢ㄤ簬 define 鍙樺寲鍚庡埛鏂版爲缁撴瀯銆?
   Future<void> rescan() async {
     if (_currentRootPath.isEmpty) return;
+    clearR18Reveals();
     final keepCategoryPath = _selectedCategoryPath;
     final keepSearch = _searchQuery;
     _isLoading = true;
@@ -2050,6 +2075,7 @@ class LibraryState extends ChangeNotifier {
   }
 
   void markNoLibrarySelected() {
+    clearR18Reveals();
     _isLoading = false;
     notifyListeners();
   }

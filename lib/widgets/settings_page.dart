@@ -788,6 +788,25 @@ class _SettingsPageState extends State<SettingsPage>
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _sectionHeader(Strings.t('r18PreviewSection')),
+                  const SizedBox(height: 4),
+                  Text(
+                    Strings.t('r18PreviewHint'),
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildR18UnlockModeSelector(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _sectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   _sectionHeader(Strings.t('panelAndTab')),
                   const SizedBox(height: 12),
                   _buildSwitchRow(
@@ -961,6 +980,56 @@ class _SettingsPageState extends State<SettingsPage>
                   .toList(),
               onChanged: (v) {
                 if (v != null) onChanged(v);
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildR18UnlockModeSelector() {
+    final labels = {
+      R18UnlockMode.always: Strings.t('r18UnlockAlways'),
+      R18UnlockMode.hover: Strings.t('r18UnlockHover'),
+      R18UnlockMode.click: Strings.t('r18UnlockClick'),
+    };
+    final cs = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        SizedBox(
+          width: 90,
+          child: Text(
+            Strings.t('r18UnlockMode'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
+        ),
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            decoration: BoxDecoration(
+              border: Border.all(color: cs.outlineVariant),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: DropdownButton<R18UnlockMode>(
+              value: _gridSettings.r18UnlockMode,
+              isExpanded: true,
+              isDense: true,
+              underline: const SizedBox.shrink(),
+              style: TextStyle(fontSize: 12, color: cs.onSurface),
+              items: R18UnlockMode.values
+                  .map((mode) => DropdownMenuItem(
+                        value: mode,
+                        child: Text(labels[mode]!,
+                            style:
+                                TextStyle(fontSize: 12, color: cs.onSurface)),
+                      ))
+                  .toList(),
+              onChanged: (v) {
+                if (v != null) {
+                  _updateGridSettings(
+                      _gridSettings.copyWith(r18UnlockMode: v));
+                }
               },
             ),
           ),
@@ -1799,6 +1868,7 @@ class _SettingsPageState extends State<SettingsPage>
             'compactLevel': importedSettings['grid_compactLevel'],
             'cardGifMode': importedSettings['grid_cardGifMode'],
             'fileGifMode': importedSettings['grid_fileGifMode'],
+            'r18UnlockMode': importedSettings['grid_r18UnlockMode'],
           }));
         }
         widget.onBackgroundChanged(BackgroundSettings.fromMap({

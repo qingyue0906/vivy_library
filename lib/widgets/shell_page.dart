@@ -112,6 +112,16 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureWindowOnScreen());
   }
 
+  @override
+  void didUpdateWidget(covariant ShellPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // 切换解锁方式时清空旧的解锁记录，避免换回点击/悬浮模式后仍显示原图。
+    if (oldWidget.gridSettings.r18UnlockMode !=
+        widget.gridSettings.r18UnlockMode) {
+      _state.clearR18Reveals();
+    }
+  }
+
   /// 启动后检查窗口是否在可见屏幕范围内。
   /// 防止换显示器后（如 4K→1080p）窗口位置在屏幕外导致看不见。
   Future<void> _ensureWindowOnScreen() async {

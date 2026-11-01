@@ -63,6 +63,15 @@ class ItemCard extends StatefulWidget {
   /// 默认 false，因此其它调用点不受影响。
   final bool hasSource;
 
+  /// R-18 预览图解锁方式；[R18UnlockMode.always] 时不做任何遮罩。
+  final R18UnlockMode r18UnlockMode;
+
+  /// 当前卡片是否已通过点击解锁。
+  final bool r18Revealed;
+
+  /// 点击解锁回调；仅在 [R18UnlockMode.click] 且尚未解锁时调用。
+  final VoidCallback? onR18Reveal;
+
   const ItemCard({
     super.key,
     required this.item,
@@ -79,6 +88,9 @@ class ItemCard extends StatefulWidget {
     this.displayMode = GridDisplayMode.loose,
     this.badges = const GridBadgeFlags(),
     this.hasSource = false,
+    this.r18UnlockMode = R18UnlockMode.always,
+    this.r18Revealed = false,
+    this.onR18Reveal,
   });
 
   @override
@@ -86,11 +98,28 @@ class ItemCard extends StatefulWidget {
 }
 
 class _ItemCardState extends State<ItemCard> {
+  /// 马赛克方块的目标逻辑宽度（像素）；数值越大越模糊。
+  static const int _r18MosaicBlockSize = 12;
+
   bool _isHovered = false;
   DateTime? _lastTapTime;
 
+  bool get _isR18 => widget.effectiveInfo.isR18;
+
+  bool get _isR18Masked {
+    if (!_isR18) return false;
+    return switch (widget.r18UnlockMode) {
+      R18UnlockMode.always => false,
+      R18UnlockMode.hover => !_isHovered,
+      R18UnlockMode.click => !widget.r18Revealed,
+    };
+  }
+
   /// 手动双击判定：300ms 内二次点击触发 [onDoubleTap]，单击立即响应无延迟。
   void _handleTap() {
+    if (_isR18Masked && widget.r18UnlockMode == R18UnlockMode.click) {
+      widget.onR18Reveal?.call();
+    }
     final now = DateTime.now();
     if (_lastTapTime != null &&
         now.difference(_lastTapTime!).inMilliseconds < 300) {
@@ -237,13 +266,19 @@ class _ItemCardState extends State<ItemCard> {
     if (widget.item.previewPath == null) {
       return _buildTypePlaceholder(context, c);
     }
-    final cacheW = ((widget.displayWidth * 2) ~/ 100 * 100)
-        .clamp(100, 800)
-        .toInt();
+    final masked = _isR18Masked;
+    // 马赛克：先按很小的宽度解码，再用最近邻放大成方块。
+    final cacheW = masked
+        ? (widget.displayWidth / _r18MosaicBlockSize).round().clamp(10, 64).toInt()
+        : ((widget.displayWidth * 2) ~/ 100 * 100).clamp(100, 800).toInt();
     return GifImage(
       file: File(widget.item.previewPath!),
-      gifMode: widget.gifMode,
+      // 锁定态复用现有的“静态图”模式，解锁后恢复用户设置的动图模式。
+      gifMode: masked ? GifDisplayMode.static : widget.gifMode,
       cacheWidth: cacheW,
+      filterQuality: masked ? FilterQuality.none : FilterQuality.medium,
+      gaplessPlayback: true,
+      forceHover: _isHovered,
       fit: BoxFit.cover,
       errorBuilder: (_) => _buildTypePlaceholder(context, c),
     );

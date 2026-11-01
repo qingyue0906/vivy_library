@@ -617,6 +617,46 @@ class Strings {
       AppLocale.en: 'Show as Static',
       AppLocale.ja: '静止画として表示',
     },
+    'r18PreviewSection': {
+      AppLocale.zhHans: 'R-18 预览图',
+      AppLocale.zhHant: 'R-18 預覽圖',
+      AppLocale.en: 'R-18 Previews',
+      AppLocale.ja: 'R-18 プレビュー',
+    },
+    'r18PreviewHint': {
+      AppLocale.zhHans:
+          '仅对分级为 R-18 的网格卡片预览图打马赛克；右侧预览面板始终正常显示。解锁状态不会保存，刷新或切换资源库后重置。',
+      AppLocale.zhHant:
+          '僅對分級為 R-18 的網格卡片預覽圖打馬賽克；右側預覽面板始終正常顯示。解鎖狀態不會儲存，重新整理或切換資源庫後重置。',
+      AppLocale.en:
+          'Apply mosaic only to grid card previews rated R-18. The right preview panel is always shown normally. Unlock state is not saved and resets after refresh or switching libraries.',
+      AppLocale.ja:
+          'R-18 のグリッドカードのプレビューのみモザイク表示します。右側のプレビューパネルは常に通常表示です。解除状態は保存されず、更新やライブラリ切替でリセットされます。',
+    },
+    'r18UnlockMode': {
+      AppLocale.zhHans: '解锁方式',
+      AppLocale.zhHant: '解鎖方式',
+      AppLocale.en: 'Unlock Mode',
+      AppLocale.ja: '解除方法',
+    },
+    'r18UnlockAlways': {
+      AppLocale.zhHans: '始终解锁',
+      AppLocale.zhHant: '始終解鎖',
+      AppLocale.en: 'Always Unlocked',
+      AppLocale.ja: '常に解除',
+    },
+    'r18UnlockHover': {
+      AppLocale.zhHans: '鼠标悬浮时解锁',
+      AppLocale.zhHant: '滑鼠懸停時解鎖',
+      AppLocale.en: 'Unlock on Hover',
+      AppLocale.ja: 'ホバーで解除',
+    },
+    'r18UnlockClick': {
+      AppLocale.zhHans: '点击时解锁',
+      AppLocale.zhHant: '點擊時解鎖',
+      AppLocale.en: 'Unlock on Click',
+      AppLocale.ja: 'クリックで解除',
+    },
     'apply': {
       AppLocale.zhHans: '应用',
       AppLocale.zhHant: '應用',

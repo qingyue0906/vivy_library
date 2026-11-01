@@ -733,6 +733,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
             '${state.selectedPaths.hashCode}|'
             '${state.selectedFolderPaths.hashCode}|'
             '${state.selectedFile?.path ?? ''}|'
+            '${state.r18RevealVersion}|'
             '${identityHashCode(gridSettings)}|'
             '${gridSettings.aspectRatioValue}|'
             '${gridSettings.cardGifMode}|${gridSettings.fileGifMode}|'
@@ -1051,13 +1052,14 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
     GridDisplayMode mode,
     GridBadgeFlags badges,
   ) {
+    final info = state.effectiveInfo(item);
     return DragSelectItem(
       active: widget.dragSelect,
       onSelect: () => state.setSelectedItem(item),
       child: ItemCard(
         key: GlobalObjectKey(item.path),
         item: item,
-        effectiveInfo: state.effectiveInfo(item),
+        effectiveInfo: info,
         displayWidth: cardWidth,
         displayHeight: imgHeight,
         displayMode: mode,
@@ -1066,6 +1068,9 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
         hasSource: badges.isEnabled(GridBadge.source) &&
             state.itemHasSource(item),
         isSelected: state.isItemSelected(item.path),
+        r18UnlockMode: gridSettings.r18UnlockMode,
+        r18Revealed: info.isR18 && state.isR18Revealed(item.path),
+        onR18Reveal: () => state.revealR18(item.path),
         onTap: () => state.setSelectedItem(item),
         onCtrlTap: () => state.toggleItemSelection(item),
         onShiftTap: () => state.selectRange(item, items),

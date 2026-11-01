@@ -248,6 +248,9 @@ class WindowState {
 
 enum GifDisplayMode { unlimited, hover, static }
 
+/// R-18 网格预览图的解锁方式。
+enum R18UnlockMode { always, hover, click }
+
 /// 网格显示模式。
 enum GridDisplayMode { loose, compact, list, cover, adaptive }
 
@@ -332,6 +335,7 @@ class GridSettings {
   final GifDisplayMode cardGifMode;
   final GifDisplayMode fileGifMode;
   final GridDisplayMode displayMode;
+  final R18UnlockMode r18UnlockMode;
   final GridBadgeFlags badges;
   final bool showBottomFilePanel; // 显示底部文件面板；关闭后嵌入右侧"文件"标签页
   final bool keepDetailTabOnSelection; // 切换选中卡片时保持右侧面板当前标签页
@@ -358,6 +362,7 @@ class GridSettings {
     this.cardGifMode = GifDisplayMode.hover,
     this.fileGifMode = GifDisplayMode.hover,
     this.displayMode = GridDisplayMode.loose,
+    this.r18UnlockMode = R18UnlockMode.always,
     this.badges = const GridBadgeFlags(),
     this.showBottomFilePanel = true,
     this.keepDetailTabOnSelection = false,
@@ -375,6 +380,7 @@ class GridSettings {
     GifDisplayMode? cardGifMode,
     GifDisplayMode? fileGifMode,
     GridDisplayMode? displayMode,
+    R18UnlockMode? r18UnlockMode,
     GridBadgeFlags? badges,
     bool? showBottomFilePanel,
     bool? keepDetailTabOnSelection,
@@ -391,6 +397,7 @@ class GridSettings {
       cardGifMode: cardGifMode ?? this.cardGifMode,
       fileGifMode: fileGifMode ?? this.fileGifMode,
       displayMode: displayMode ?? this.displayMode,
+      r18UnlockMode: r18UnlockMode ?? this.r18UnlockMode,
       badges: badges ?? this.badges,
       showBottomFilePanel: showBottomFilePanel ?? this.showBottomFilePanel,
       keepDetailTabOnSelection:
@@ -411,6 +418,7 @@ class GridSettings {
         'cardGifMode': cardGifMode.name,
         'fileGifMode': fileGifMode.name,
         'displayMode': displayMode.name,
+        'r18UnlockMode': r18UnlockMode.name,
         'badges': badges.toMap(),
         'showBottomFilePanel': showBottomFilePanel,
         'keepDetailTabOnSelection': keepDetailTabOnSelection,
@@ -441,6 +449,10 @@ class GridSettings {
       displayMode: GridDisplayMode.values.firstWhere(
         (e) => e.name == map['displayMode'],
         orElse: () => GridDisplayMode.loose,
+      ),
+      r18UnlockMode: R18UnlockMode.values.firstWhere(
+        (e) => e.name == map['r18UnlockMode'],
+        orElse: () => R18UnlockMode.always,
       ),
       badges: badges,
       showBottomFilePanel: map['showBottomFilePanel'] ?? true,
@@ -601,6 +613,7 @@ class SettingsService {
       'cardGifMode': data['${_gridPrefix}cardGifMode'],
       'fileGifMode': data['${_gridPrefix}fileGifMode'],
       'displayMode': data['${_gridPrefix}displayMode'],
+      'r18UnlockMode': data['${_gridPrefix}r18UnlockMode'],
       'badges': data['${_gridPrefix}badges'],
       'showBottomFilePanel': data['${_gridPrefix}showBottomFilePanel'],
       'keepDetailTabOnSelection': data['${_gridPrefix}keepDetailTabOnSelection'],
