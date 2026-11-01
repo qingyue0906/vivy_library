@@ -10,6 +10,7 @@ import '../models/direct_file.dart';
 import '../providers/library_state.dart';
 import '../services/settings_service.dart';
 import '../services/translations.dart';
+import '../services/version_service.dart';
 import 'item_card.dart';
 import 'folder_card.dart';
 import 'file_card.dart';
@@ -27,6 +28,7 @@ import 'package:image_size_getter/file_input.dart';
 import 'compact_level.dart';
 import 'script_result_dialog.dart';
 import 'smooth_scroll.dart';
+import 'version_create_dialog.dart';
 
 /// 分组扁平化后的单元：要么是一张普通卡片（[isHeader]=false），要么是一个
 /// 占满整行的分组标题（[isHeader]=true）。单个 SliverGrid 按此顺序排版，
@@ -1680,6 +1682,21 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
             ],
           ),
         ),
+        if (!isBatch)
+          PopupMenuItem(
+            value: 'save_version',
+            height: 28 * c,
+            child: Row(
+              children: [
+                Icon(Icons.history, size: 13 * c),
+                SizedBox(width: 6 * c),
+                Text(
+                  Strings.t('versionSaveAs'),
+                  style: TextStyle(fontSize: 11 * c),
+                ),
+              ],
+            ),
+          ),
         ..._buildScriptMenuItems(context),
       ],
     ).then((value) {
@@ -1705,6 +1722,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
           _locateItem(tappedItem);
         case 'open_folder':
           _openInExplorer(tappedItem.path);
+        case 'save_version':
+          _saveAsVersion(tappedItem);
       }
     });
   }
@@ -1731,6 +1750,63 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 
   void _openInExplorer(String path) {
     Process.run('explorer', [path]);
+  }
+
+  Future<void> _saveAsVersion(LibraryItem item) async {
+    final now = DateTime.now();
+    String two(int v) => v.toString().padLeft(2, '0');
+    final defaultName = Strings.tn('versionDefaultName', {
+      'time': '${now.year}-${two(now.month)}-${two(now.day)} '
+          '${two(now.hour)}:${two(now.minute)}',
+    });
+    final result = await showDialog<({String name, String note})>(
+      context: context,
+      builder: (_) => VersionCreateDialog(defaultName: defaultName),
+    );
+    if (result == null || !mounted) return;
+
+    final navigator = Navigator.of(context, rootNavigator: true);
+    var progressOpen = true;
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => const Center(child: CircularProgressIndicator()),
+      ).whenComplete(() => progressOpen = false),
+    );
+
+    final info = state.effectiveInfo(item);
+    var success = false;
+    Object? error;
+    try {
+      await VersionService.create(
+        item: item,
+        effectiveInfo: info,
+        name: result.name,
+        note: result.note,
+      );
+      success = true;
+      if (mounted) state.notifyVersionHistoryChanged();
+    } catch (e) {
+      error = e;
+    } finally {
+      if (progressOpen) {
+        try {
+          navigator.pop();
+        } catch (_) {}
+      }
+    }
+
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(success
+            ? Strings.tn('versionCreated', {'name': result.name})
+            : Strings.tn('versionCreateFailed', {'error': '$error'})),
+        backgroundColor: success ? null : Colors.red,
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   void _openFile(String path) {

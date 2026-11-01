@@ -1,11 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:ffi/ffi.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
-import 'package:win32/win32.dart' show FILE_ATTRIBUTE_HIDDEN, SetFileAttributes;
+
+import '../utils/win_hidden.dart';
 
 /// 项目来源标注服务：所有数据落在项目文件夹下的 `.source/` 内。
 ///
@@ -75,11 +75,7 @@ class SourceService {
       final dir = Directory(sourceDirOf(itemPath));
       if (!await dir.exists()) {
         await dir.create(recursive: true);
-        _setHidden(dir.path);
-      }
-      final filesDir = Directory(filesDirOf(itemPath));
-      if (!await filesDir.exists()) {
-        await filesDir.create(recursive: true);
+        setHiddenDirectory(dir.path);
       }
       final file = File(jsonPathOf(itemPath));
       await file.writeAsString(
@@ -133,7 +129,7 @@ class SourceService {
         await dir.create(recursive: true);
         // .source 可能是只读导入前的裸目录，补一次隐藏属性
         final parent = Directory(sourceDirOf(itemPath));
-        if (await parent.exists()) _setHidden(parent.path);
+        if (await parent.exists()) setHiddenDirectory(parent.path);
       }
       final base = p.basename(src);
       var destName = base;
@@ -191,24 +187,6 @@ class SourceService {
     } catch (e) {
       debugPrint('SourceService.deleteAttachment: 删除失败 $rel: $e');
       return false;
-    }
-  }
-
-  /// 设置 Windows 隐藏属性（仅 Windows；已隐藏时重复设置无副作用）。
-  static void _setHidden(String dirPath) {
-    if (!Platform.isWindows) return;
-    // win32 路径参数用原生分隔符最稳；路径含 '/' 时 SetFileAttributes
-    // 通常也能解析，但统一规范化避免边角问题。
-    final normalized = dirPath.replaceAll('/', r'\');
-    final native = normalized.toNativeUtf16();
-    try {
-      final ok = SetFileAttributes(native, FILE_ATTRIBUTE_HIDDEN);
-      if (ok == 0) {
-        debugPrint('SourceService._setHidden: SetFileAttributes 失败: '
-            '$normalized');
-      }
-    } finally {
-      malloc.free(native);
     }
   }
 

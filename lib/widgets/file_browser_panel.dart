@@ -16,6 +16,7 @@ import '../services/comic_playlist_service.dart';
 import '../services/ebook_service.dart';
 import '../services/audio_tag_service.dart';
 import '../services/source_service.dart';
+import '../services/version_service.dart';
 import 'exe_picker_dialog.dart';
 import 'file_properties_dialog.dart';
 import 'compact_level.dart';
@@ -23,6 +24,7 @@ import 'gif_image.dart';
 import 'script_result_dialog.dart';
 import 'smooth_scroll.dart';
 import 'source_manager_page.dart';
+import 'version_history_page.dart';
 
 /// 判断目录在文件浏览器当前设置下是否显示"空状态"（目录不存在 / 为空 /
 /// 仅含 Info/Preview/.source 等隐藏系统项）。供父面板决定是否让内容铺满
@@ -41,7 +43,9 @@ bool browserShowsEmptyState(String itemPath, bool showSystemFiles) {
     final isInfo = name == 'info.json';
     final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
     final isSource = name == SourceService.sourceDirName && e is Directory;
-    if (!isInfo && !isPreview && !isSource) return false;
+    final isVersion =
+        name == VersionService.versionDirName && e is Directory;
+    if (!isInfo && !isPreview && !isSource && !isVersion) return false;
   }
   return true;
 }
@@ -574,6 +578,13 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         e.name.toLowerCase() == SourceService.sourceDirName);
   }
 
+  /// 当前项目是否存在过往版本入口。
+  bool _showVersionTile() {
+    if (_canGoUp) return false;
+    if (widget.state.isSnapshotMode) return false;
+    return VersionService.hasVersions(widget.item.path);
+  }
+
   /// 打开项目的来源信息管理页。[filterPaths] 为项目内相对路径过滤
   /// （右键文件进入时传所选文件，磁贴进入时为空显示全部）。
   ///
@@ -604,14 +615,32 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     setState(() {});
   }
 
+  Future<void> _openVersionHistory() async {
+    if (!mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => VersionHistoryPage(item: widget.item),
+      ),
+    );
+    if (!mounted) return;
+    _invalidateRawCache();
+    setState(() {});
+  }
+
   Widget _buildFileGrid(BuildContext context, double c, {bool shrinkWrap = false}) {
     final raw = _getRawList();
     final showSourceTile = _showSourceTile(raw);
+    final showVersionTile = _showVersionTile();
     final visible = raw.where((f) {
       final name = _baseName(f.path).toLowerCase();
-      // .source/ 不作为普通目录显示：它被专属"来源信息"磁贴替代
+      // .source/ 与 .version_history/ 不作为普通目录显示：它们被专属磁贴替代
       //（与 showSystemFiles 开关无关）。
-      if (f.isDir && name == SourceService.sourceDirName) return false;
+      if (f.isDir &&
+          (name == SourceService.sourceDirName ||
+              name == VersionService.versionDirName)) {
+        return false;
+      }
       if (widget.state.showSystemFiles) return true;
       final isInfo = name == 'info.json';
       final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
@@ -623,8 +652,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     final canGoUp = _canGoUp;
     final isEmpty = visible.isEmpty;
 
-    final total =
-        visible.length + (canGoUp ? 1 : 0) + (showSourceTile ? 1 : 0);
+    final total = visible.length +
+        (canGoUp ? 1 : 0) +
+        (showSourceTile ? 1 : 0) +
+        (showVersionTile ? 1 : 0);
 
     Widget itemBuilder(BuildContext context, int index) {
       var idx = index;
@@ -640,8 +671,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       }
       if (showSourceTile) {
         if (idx == 0) {
-          return _SourceGridItem(
+          return _MetadataGridItem(
             compactLevel: c,
+            icon: Icons.source_outlined,
             label: Strings.t('sourceInfo'),
             // 包一层：_openSourceManager 返回 Future，直接当 VoidCallback 传
             // 会让其内部异常变成"未捕获的异步错误"（表现为 Another exception
@@ -649,6 +681,21 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             onTap: () {
               _openSourceManager().catchError((Object e, StackTrace st) {
                 debugPrint('openSourceManager failed: $e\n$st');
+              });
+            },
+          );
+        }
+        idx--;
+      }
+      if (showVersionTile) {
+        if (idx == 0) {
+          return _MetadataGridItem(
+            compactLevel: c,
+            icon: Icons.history,
+            label: Strings.t('versionEntriesTitle'),
+            onTap: () {
+              _openVersionHistory().catchError((Object e, StackTrace st) {
+                debugPrint('openVersionHistory failed: $e\n$st');
               });
             },
           );
@@ -692,8 +739,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
 
     // 空态与非空态的内容必须不同：空态【绝不能】出现 viewport 或 LayoutBuilder，
     // 详见 [_buildEmptyContent] 的说明。
-    final content =
-        isEmpty ? _buildEmptyContent(c, canGoUp, showSourceTile) : grid;
+    final content = isEmpty
+        ? _buildEmptyContent(c, canGoUp, showSourceTile, showVersionTile)
+        : grid;
 
     // 点击空白处清除选中；键盘见 [_onBrowserKey]。
     // Focus 在空态下同样保留：既让 _focusNode 始终挂载，也保证空目录里
@@ -736,7 +784,12 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   ///
   /// 因此空态只用 Align / Padding / Column(mainAxisSize.min) 这类
   /// 支持 intrinsic 且不依赖父级约束的布局。
-  Widget _buildEmptyContent(double c, bool canGoUp, bool showSourceTile) {
+  Widget _buildEmptyContent(
+    double c,
+    bool canGoUp,
+    bool showSourceTile,
+    bool showVersionTile,
+  ) {
     // 快照模式下原目录必然不存在，统一显示"无文件"而非"文件夹不存在"。
     final dirMissing = !widget.state.isSnapshotMode &&
         !Directory(_currentDir).existsSync();
@@ -744,26 +797,50 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       dirMissing ? Strings.t('folderNotExist') : Strings.t('noFiles'),
       style: TextStyle(color: Colors.grey.shade500, fontSize: 12 * c),
     );
-    // 项目根目录空但有来源数据：仍给出"来源信息"磁贴入口。
+    final metadataTiles = <Widget>[
+      if (showSourceTile)
+        _MetadataGridItem(
+          compactLevel: c,
+          icon: Icons.source_outlined,
+          label: Strings.t('sourceInfo'),
+          onTap: () {
+            _openSourceManager().catchError((Object e, StackTrace st) {
+              debugPrint('openSourceManager failed: $e\n$st');
+            });
+          },
+        ),
+      if (showVersionTile)
+        _MetadataGridItem(
+          compactLevel: c,
+          icon: Icons.history,
+          label: Strings.t('versionEntriesTitle'),
+          onTap: () {
+            _openVersionHistory().catchError((Object e, StackTrace st) {
+              debugPrint('openVersionHistory failed: $e\n$st');
+            });
+          },
+        ),
+    ];
+    // 项目根目录空但有来源/版本数据：仍给出对应磁贴入口。
     // 磁贴用 Align/Padding/Column(min) 摆放——空态布局必须支持固有尺寸，
     // 不能出现 viewport / LayoutBuilder（详见上方注释）。
-    if (!canGoUp && showSourceTile) {
+    if (!canGoUp && metadataTiles.isNotEmpty) {
       return Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SizedBox(
-              width: 82 * c,
-              height: 96 * c,
-              child: _SourceGridItem(
-                compactLevel: c,
-                label: Strings.t('sourceInfo'),
-                onTap: () {
-                  _openSourceManager().catchError((Object e, StackTrace st) {
-                    debugPrint('openSourceManager failed: $e\n$st');
-                  });
-                },
-              ),
+            Wrap(
+              spacing: 4 * c,
+              runSpacing: 4 * c,
+              alignment: WrapAlignment.center,
+              children: [
+                for (final tile in metadataTiles)
+                  SizedBox(
+                    width: 82 * c,
+                    height: 96 * c,
+                    child: tile,
+                  ),
+              ],
             ),
             SizedBox(height: 8 * c),
             hint,
@@ -1598,25 +1675,26 @@ class _UpGridItemState extends State<_UpGridItem> {
   }
 }
 
-/// "来源信息"磁贴：替代 `.source/` 目录出现在项目根目录的网格中
-/// （`.source/` 本身从普通列表剔除）。双击/单击进入来源管理页。
-/// 与 _UpGridItem 同样刻意不加 Tooltip / cursor。
-class _SourceGridItem extends StatefulWidget {
+/// 项目元数据磁贴：替代 `.source/`、`.version_history/` 等隐藏目录出现在
+/// 项目根目录的网格中（这些目录本身从普通列表剔除）。
+class _MetadataGridItem extends StatefulWidget {
   final double compactLevel;
+  final IconData icon;
   final String label;
   final VoidCallback onTap;
 
-  const _SourceGridItem({
+  const _MetadataGridItem({
     required this.compactLevel,
+    required this.icon,
     required this.label,
     required this.onTap,
   });
 
   @override
-  State<_SourceGridItem> createState() => _SourceGridItemState();
+  State<_MetadataGridItem> createState() => _MetadataGridItemState();
 }
 
-class _SourceGridItemState extends State<_SourceGridItem> {
+class _MetadataGridItemState extends State<_MetadataGridItem> {
   bool _isHovering = false;
 
   @override
@@ -1654,7 +1732,7 @@ class _SourceGridItemState extends State<_SourceGridItem> {
                   color: cs.surfaceContainerHighest,
                 ),
                 child: Icon(
-                  Icons.source_outlined,
+                  widget.icon,
                   size: 26 * c,
                   color: cs.primary,
                 ),

@@ -734,6 +734,11 @@ class LibraryState extends ChangeNotifier {
     _sourcePathsCacheKey = null;
   }
 
+  /// 版本历史写入后通知界面刷新（文件面板的“版本”磁贴需要重新判定）。
+  void notifyVersionHistoryChanged() {
+    notifyListeners();
+  }
+
   bool _matchesSearch(LibraryItem item, SearchQuery parsed) {
     // hasSource 依赖项目路径（ItemInfo 里没有），只能在这一层算；
     // 只有查询里真的出现 source: 时才去碰缓存。

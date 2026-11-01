@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../services/source_service.dart';
 import '../services/translations.dart';
+import '../services/version_service.dart';
 import 'smooth_scroll.dart';
 
 /// 项目内关联项选择对话框：递归展示项目文件夹的全部层级，
@@ -117,8 +118,11 @@ class _SourceBindingPickerDialogState
     for (final e in entries) {
       final name = e.path.split(Platform.pathSeparator).last;
       if (name.isEmpty) continue;
-      // 隐藏的来源元数据目录不入树
-      if (name == SourceService.sourceDirName) continue;
+      // 隐藏的元数据目录不入树
+      if (name == SourceService.sourceDirName ||
+          name == VersionService.versionDirName) {
+        continue;
+      }
       final rel = relPrefix.isEmpty ? name : '$relPrefix/$name';
       if (e is Directory) {
         dirs.add(_TreeNode(

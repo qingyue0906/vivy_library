@@ -10,6 +10,7 @@ import '../models/item_info.dart';
 import '../models/library_item.dart';
 import '../models/direct_file.dart';
 import 'source_service.dart';
+import 'version_service.dart';
 
 /// 支持的预览图后缀,对应 Python 里的 PREVIEW_EXTS。
 const List<String> previewExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
@@ -455,6 +456,10 @@ class LibraryScanner {
           .replaceFirst(RegExp(r'^[\\/]'), '')
           .replaceAll('\\', '/');
       if (!rel.contains('/')) topLevelPaths.add(e.path);
+
+      // 版本历史属于元数据，不计入项目大小与“最近修改时间”，避免保存版本
+      // 后项目在排序里冒泡。
+      if (rel.startsWith('${VersionService.versionDirName}/')) continue;
 
       totalSize += e.size;
       final fileName = _baseName(e.path).toLowerCase();
