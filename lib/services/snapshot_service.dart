@@ -34,18 +34,19 @@ class SnapshotFileEntry {
     return SnapshotFileEntry(
       name: json['name'] as String,
       sizeInBytes: json['size'] as int? ?? 0,
-      modifiedTime: DateTime.tryParse(json['modified'] as String? ?? '') ??
+      modifiedTime:
+          DateTime.tryParse(json['modified'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       isDir: json['dir'] as bool? ?? false,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'name': name,
-        'size': sizeInBytes,
-        'modified': modifiedTime.toIso8601String(),
-        'dir': isDir,
-      };
+    'name': name,
+    'size': sizeInBytes,
+    'modified': modifiedTime.toIso8601String(),
+    'dir': isDir,
+  };
 }
 
 /// 加载快照后的内存数据：还原的树 + 每个项目的文件清单。
@@ -158,7 +159,8 @@ class SnapshotService {
     if (!await file.exists()) return [];
     try {
       final decoded =
-          jsonDecode(await file.readAsString(encoding: utf8)) as Map<String, dynamic>;
+          jsonDecode(await file.readAsString(encoding: utf8))
+              as Map<String, dynamic>;
       final list = (decoded['snapshots'] as List<dynamic>? ?? [])
           .map((e) => SnapshotMeta.fromJson(e as Map<String, dynamic>))
           .toList();
@@ -182,7 +184,8 @@ class SnapshotService {
         final file = File(indexPath);
         if (!await file.exists()) continue;
         final decoded =
-            jsonDecode(await file.readAsString(encoding: utf8)) as Map<String, dynamic>;
+            jsonDecode(await file.readAsString(encoding: utf8))
+                as Map<String, dynamic>;
         final list = (decoded['snapshots'] as List<dynamic>? ?? [])
             .map((e) => SnapshotMeta.fromJson(e as Map<String, dynamic>))
             .toList();
@@ -196,7 +199,10 @@ class SnapshotService {
     return result;
   }
 
-  static Future<void> _writeIndex(String libraryPath, List<SnapshotMeta> metas) async {
+  static Future<void> _writeIndex(
+    String libraryPath,
+    List<SnapshotMeta> metas,
+  ) async {
     await AppDataService.writeText(
       _indexPath(libraryPath),
       const JsonEncoder.withIndent('  ').convert({
@@ -311,7 +317,8 @@ class SnapshotService {
           if (ok) {
             rel = 'previews/$hash.jpg';
           } else {
-            final fallbackPath = '$previewsDir${Platform.pathSeparator}$hash$ext';
+            final fallbackPath =
+                '$previewsDir${Platform.pathSeparator}$hash$ext';
             final copied = await compute(
               copyOriginalPreviewSync,
               PreviewJob(src, fallbackPath),
@@ -383,7 +390,8 @@ class SnapshotService {
   static String _timestampId() {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
-    final base = '${now.year}${two(now.month)}${two(now.day)}_'
+    final base =
+        '${now.year}${two(now.month)}${two(now.day)}_'
         '${two(now.hour)}${two(now.minute)}${two(now.second)}';
     final rand = Random().nextInt(1296); // 36*36
     return '${base}_${rand.toRadixString(36).padLeft(2, '0')}';
@@ -407,7 +415,8 @@ class SnapshotService {
     if (!await file.exists()) return null;
     try {
       final decoded =
-          jsonDecode(await file.readAsString(encoding: utf8)) as Map<String, dynamic>;
+          jsonDecode(await file.readAsString(encoding: utf8))
+              as Map<String, dynamic>;
       if (decoded['version'] != _previewCacheVersion) return null;
       final snapId = decoded['snapshotId'] as String? ?? '';
       if (snapId.isEmpty) return null;
@@ -483,14 +492,7 @@ class SnapshotService {
         final item = items[i];
         final top = <SnapshotFileEntry>[];
         final subDirs = <String, List<SnapshotFileEntry>>{};
-        await _collectDir(
-          Directory(item.path),
-          top,
-          subDirs,
-          '',
-          nested,
-          0,
-        );
+        await _collectDir(Directory(item.path), top, subDirs, '', nested, 0);
         top.sort((a, b) => a.name.compareTo(b.name));
         for (final list in subDirs.values) {
           list.sort((a, b) => a.name.compareTo(b.name));
@@ -498,6 +500,7 @@ class SnapshotService {
         result[item.path] = _ItemFileListing(top: top, subDirs: subDirs);
       }
     }
+
     final count = items.isEmpty ? 0 : 16.clamp(1, items.length);
     await Future.wait(List.generate(count, (_) => worker()));
     return result;
@@ -544,24 +547,27 @@ class SnapshotService {
         if (i >= items.length) return;
         final item = items[i];
         final sep = Platform.pathSeparator;
-        final sourceDir =
-            '${item.path}$sep${SourceService.sourceDirName}';
+        final sourceDir = '${item.path}$sep${SourceService.sourceDirName}';
         final jsonFile = File('$sourceDir$sep${SourceService.fileName}');
         Map<String, dynamic>? bundle;
         if (await jsonFile.exists()) {
           try {
-            final decoded =
-                jsonDecode(await jsonFile.readAsString(encoding: utf8));
+            final decoded = jsonDecode(
+              await jsonFile.readAsString(encoding: utf8),
+            );
             if (decoded is Map<String, dynamic>) bundle = decoded;
           } catch (_) {}
         }
         final filesDir = Directory(
-            '$sourceDir$sep${SourceService.filesDirName}');
+          '$sourceDir$sep${SourceService.filesDirName}',
+        );
         final attachments = <Map<String, dynamic>>[];
         if (await filesDir.exists()) {
           try {
-            await for (final e
-                in filesDir.list(recursive: true, followLinks: false)) {
+            await for (final e in filesDir.list(
+              recursive: true,
+              followLinks: false,
+            )) {
               if (e is! File) continue;
               try {
                 final stat = await e.stat();
@@ -614,22 +620,22 @@ class SnapshotService {
           try {
             modified = (await e.stat()).modified;
           } catch (_) {}
-          out.add(SnapshotFileEntry(
-            name: name,
-            modifiedTime: modified,
-            isDir: true,
-          ));
+          out.add(
+            SnapshotFileEntry(name: name, modifiedTime: modified, isDir: true),
+          );
           if (nested && depth < maxNestedDepth) {
             pending.add(MapEntry(rel.isEmpty ? name : '$rel/$name', e));
           }
         } else if (e is File) {
           try {
             final stat = await e.stat();
-            out.add(SnapshotFileEntry(
-              name: name,
-              sizeInBytes: stat.size,
-              modifiedTime: stat.modified,
-            ));
+            out.add(
+              SnapshotFileEntry(
+                name: name,
+                sizeInBytes: stat.size,
+                modifiedTime: stat.modified,
+              ),
+            );
           } catch (_) {}
         }
       }
@@ -637,7 +643,14 @@ class SnapshotService {
     // 本层列举完成后再递归，避免在 await for 里嵌套等待
     for (final entry in pending) {
       final list = <SnapshotFileEntry>[];
-      await _collectDir(entry.value, list, subDirs, entry.key, nested, depth + 1);
+      await _collectDir(
+        entry.value,
+        list,
+        subDirs,
+        entry.key,
+        nested,
+        depth + 1,
+      );
       subDirs[entry.key] = list;
     }
   }
@@ -665,7 +678,8 @@ class SnapshotService {
     if (!await file.exists()) return null;
     try {
       final decoded =
-          jsonDecode(await file.readAsString(encoding: utf8)) as Map<String, dynamic>;
+          jsonDecode(await file.readAsString(encoding: utf8))
+              as Map<String, dynamic>;
       final snapDir = _snapshotDir(meta.sourcePath, meta.id);
       return _treeFromJson(
         decoded['tree'] as Map<String, dynamic>,
@@ -715,7 +729,10 @@ class SnapshotService {
     return true;
   }
 
-  static Future<void> reorder(String libraryPath, List<String> orderedIds) async {
+  static Future<void> reorder(
+    String libraryPath,
+    List<String> orderedIds,
+  ) async {
     final metas = await listFor(libraryPath);
     final byId = {for (final m in metas) m.id: m};
     final ordered = <SnapshotMeta>[];
@@ -761,13 +778,7 @@ class SnapshotService {
       'info': node.info?.toJson(),
       'subDirs': [
         for (final s in node.subDirs)
-          _nodeToJson(
-            s,
-            previewRefs,
-            itemFiles,
-            itemSource,
-            itemSubprojects,
-          ),
+          _nodeToJson(s, previewRefs, itemFiles, itemSource, itemSubprojects),
       ],
       'items': [
         for (final i in node.items)
@@ -781,8 +792,8 @@ class SnapshotService {
             'modifiedTime': i.modifiedTime.toIso8601String(),
             'previewRef': previewRefs[i.path],
             'files': [
-              for (final f in itemFiles[i.path]?.top ??
-                  const <SnapshotFileEntry>[])
+              for (final f
+                  in itemFiles[i.path]?.top ?? const <SnapshotFileEntry>[])
                 f.toJson(),
             ],
             // 子目录清单（仅 nestedFiles 创建的快照非空）：
@@ -849,12 +860,16 @@ class SnapshotService {
         categoryPath: m['categoryPath'] as String,
         folderName: m['folderName'] as String,
         path: itemPath,
-        info: ItemInfo.fromJson(m['info'] as Map<String, dynamic>, ItemInfo.hardcodedDefaults),
+        info: ItemInfo.fromJson(
+          m['info'] as Map<String, dynamic>,
+          ItemInfo.hardcodedDefaults,
+        ),
         previewPath: m['previewRef'] == null
             ? null
             : '$snapDir${Platform.pathSeparator}${(m['previewRef'] as String).replaceAll('/', Platform.pathSeparator)}',
         sizeInBytes: m['sizeInBytes'] as int? ?? 0,
-        modifiedTime: DateTime.tryParse(m['modifiedTime'] as String? ?? '') ??
+        modifiedTime:
+            DateTime.tryParse(m['modifiedTime'] as String? ?? '') ??
             DateTime.fromMillisecondsSinceEpoch(0),
         subprojects: [
           for (final raw in (m['subprojects'] as List<dynamic>? ?? const []))
@@ -886,9 +901,7 @@ class SnapshotService {
           for (final f in (entry.value as List<dynamic>? ?? [])) {
             list.add(SnapshotFileEntry.fromJson(f as Map<String, dynamic>));
           }
-          final rel = entry.key
-              .replaceAll('/', sep)
-              .replaceAll('\\', sep);
+          final rel = entry.key.replaceAll('/', sep).replaceAll('\\', sep);
           itemFiles['${item.path}$sep$rel'] = list;
         }
       }
@@ -897,25 +910,34 @@ class SnapshotService {
     final files = <DirectFile>[];
     for (final f in (json['files'] as List<dynamic>? ?? [])) {
       final m = f as Map<String, dynamic>;
-      files.add(DirectFile(
-        path: '$nodePath${Platform.pathSeparator}${m['name']}',
-        name: m['name'] as String,
-        sizeInBytes: m['size'] as int? ?? 0,
-        modifiedTime:
-            DateTime.tryParse(m['modified'] as String? ?? '') ??
-                DateTime.fromMillisecondsSinceEpoch(0),
-      ));
+      files.add(
+        DirectFile(
+          path: '$nodePath${Platform.pathSeparator}${m['name']}',
+          name: m['name'] as String,
+          sizeInBytes: m['size'] as int? ?? 0,
+          modifiedTime:
+              DateTime.tryParse(m['modified'] as String? ?? '') ??
+              DateTime.fromMillisecondsSinceEpoch(0),
+        ),
+      );
     }
     return CategoryNode(
       path: nodePath,
       name: json['name'] as String,
       info: infoRaw == null
           ? null
-          : ItemInfo.fromJson(infoRaw as Map<String, dynamic>, ItemInfo.hardcodedDefaults),
+          : ItemInfo.fromJson(
+              infoRaw as Map<String, dynamic>,
+              ItemInfo.hardcodedDefaults,
+            ),
       subDirs: [
         for (final s in (json['subDirs'] as List<dynamic>? ?? []))
           _nodeFromJson(
-              s as Map<String, dynamic>, snapDir, itemFiles, sourceData),
+            s as Map<String, dynamic>,
+            snapDir,
+            itemFiles,
+            sourceData,
+          ),
       ],
       items: items,
       files: files,
@@ -950,10 +972,10 @@ class _PreviewCacheEntry {
   });
 
   Map<String, dynamic> toJson() => {
-        'size': size,
-        'mtime': mtimeMs,
-        'file': file,
-      };
+    'size': size,
+    'mtime': mtimeMs,
+    'file': file,
+  };
 }
 
 /// preview_cache.json 的解析结果。

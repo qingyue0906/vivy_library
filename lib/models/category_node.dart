@@ -28,8 +28,13 @@ class CategoryNode {
   });
 
   DateTime get modifiedTime {
-    try { return File(path).lastModifiedSync(); } catch (_) { return DateTime.now(); }
+    try {
+      return File(path).lastModifiedSync();
+    } catch (_) {
+      return DateTime.now();
+    }
   }
+
   int get sizeInBytes {
     int total = 0;
     for (final item in items) {

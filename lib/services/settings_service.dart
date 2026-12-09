@@ -6,8 +6,26 @@ import 'translations.dart';
 enum ClassSource { creator, type, contentrating, rating, class_, tags, folder }
 
 class SearchScope {
-  static const defaultFields = {'title', 'description', 'creator', 'class', 'tags'};
-  static const allFields = {'uuid', 'define', 'title', 'description', 'creator', 'type', 'contentrating', 'rating', 'class', 'tags', 'star'};
+  static const defaultFields = {
+    'title',
+    'description',
+    'creator',
+    'class',
+    'tags',
+  };
+  static const allFields = {
+    'uuid',
+    'define',
+    'title',
+    'description',
+    'creator',
+    'type',
+    'contentrating',
+    'rating',
+    'class',
+    'tags',
+    'star',
+  };
 
   /// 可用于 `field:值` 语法的字段（比自由词范围多一个 `source`）。
   ///
@@ -26,7 +44,11 @@ class SearchScope {
 
   SearchScope copyWithEnabled(String field, bool value) {
     final updated = Set<String>.from(enabled);
-    if (value) { updated.add(field); } else { updated.remove(field); }
+    if (value) {
+      updated.add(field);
+    } else {
+      updated.remove(field);
+    }
     return SearchScope(enabled: updated);
   }
 
@@ -54,8 +76,18 @@ class SearchScope {
 class ItemFilter {
   /// 现有 12 种带图标徽章的类型（与卡片徽章/详情面板一致）。
   static const presetTypes = {
-    'video', 'anime', 'novel', 'book', 'application', 'zip',
-    'picture', 'comic', 'voice', 'music', 'edgehtml', 'markdown',
+    'video',
+    'anime',
+    'novel',
+    'book',
+    'application',
+    'zip',
+    'picture',
+    'comic',
+    'voice',
+    'music',
+    'edgehtml',
+    'markdown',
   };
 
   /// 常用分级选项。
@@ -92,15 +124,11 @@ class ItemFilter {
 
   /// 默认全选：四个维度全部勾选（首次启动即显示全部内容）。
   factory ItemFilter.all() => const ItemFilter(
-        types: {
-          ...presetTypes, otherSentinel,
-        },
-        ratings: {
-          ...presetRatings, otherSentinel,
-        },
-        sources: presetSources,
-        stars: presetStars,
-      );
+    types: {...presetTypes, otherSentinel},
+    ratings: {...presetRatings, otherSentinel},
+    sources: presetSources,
+    stars: presetStars,
+  );
 
   ItemFilter copyWith({
     Set<String>? types,
@@ -187,16 +215,16 @@ class LayoutState {
   });
 
   Map<String, double> toMap() => {
-        'leftPanelWidth': leftPanelWidth,
-        'rightPanelWidth': rightPanelWidth,
-        'filePanelHeight': filePanelHeight,
-      };
+    'leftPanelWidth': leftPanelWidth,
+    'rightPanelWidth': rightPanelWidth,
+    'filePanelHeight': filePanelHeight,
+  };
 
   factory LayoutState.fromMap(Map<String, double?> map) => LayoutState(
-        leftPanelWidth: map['leftPanelWidth'] ?? 200,
-        rightPanelWidth: map['rightPanelWidth'] ?? 280,
-        filePanelHeight: map['filePanelHeight'] ?? 165,
-      );
+    leftPanelWidth: map['leftPanelWidth'] ?? 200,
+    rightPanelWidth: map['rightPanelWidth'] ?? 280,
+    filePanelHeight: map['filePanelHeight'] ?? 165,
+  );
 }
 
 class WindowState {
@@ -215,20 +243,20 @@ class WindowState {
   });
 
   Map<String, dynamic> toMap() => {
-        'dx': dx,
-        'dy': dy,
-        'width': width,
-        'height': height,
-        'maximized': isMaximized,
-      };
+    'dx': dx,
+    'dy': dy,
+    'width': width,
+    'height': height,
+    'maximized': isMaximized,
+  };
 
   factory WindowState.fromMap(Map<String, dynamic> map) => WindowState(
-        dx: (map['dx'] as num?)?.toDouble() ?? 10,
-        dy: (map['dy'] as num?)?.toDouble() ?? 10,
-        width: (map['width'] as num?)?.toDouble() ?? 1280,
-        height: (map['height'] as num?)?.toDouble() ?? 720,
-        isMaximized: map['maximized'] == true,
-      );
+    dx: (map['dx'] as num?)?.toDouble() ?? 10,
+    dy: (map['dy'] as num?)?.toDouble() ?? 10,
+    width: (map['width'] as num?)?.toDouble() ?? 1280,
+    height: (map['height'] as num?)?.toDouble() ?? 720,
+    isMaximized: map['maximized'] == true,
+  );
 
   WindowState copyWith({
     double? dx,
@@ -236,14 +264,13 @@ class WindowState {
     double? width,
     double? height,
     bool? isMaximized,
-  }) =>
-      WindowState(
-        dx: dx ?? this.dx,
-        dy: dy ?? this.dy,
-        width: width ?? this.width,
-        height: height ?? this.height,
-        isMaximized: isMaximized ?? this.isMaximized,
-      );
+  }) => WindowState(
+    dx: dx ?? this.dx,
+    dy: dy ?? this.dy,
+    width: width ?? this.width,
+    height: height ?? this.height,
+    isMaximized: isMaximized ?? this.isMaximized,
+  );
 }
 
 enum GifDisplayMode { unlimited, hover, static }
@@ -289,8 +316,8 @@ class GridBadgeFlags {
   }
 
   Map<String, dynamic> toMap() => {
-        for (final b in GridBadge.values) b.name: enabled.contains(b),
-      };
+    for (final b in GridBadge.values) b.name: enabled.contains(b),
+  };
 
   /// [map] 为 null 表示从未保存过徽章配置，回退默认全开。
   ///
@@ -408,22 +435,22 @@ class GridSettings {
   }
 
   Map<String, dynamic> toMap() => {
-        'minCardWidth': minCardWidth,
-        'maxCardWidth': maxCardWidth,
-        'aspectRatio': aspectRatio,
-        'itemsPerRow': itemsPerRow,
-        'minItemsPerRow': minItemsPerRow,
-        'maxItemsPerRow': maxItemsPerRow,
-        'compactLevel': compactLevel,
-        'cardGifMode': cardGifMode.name,
-        'fileGifMode': fileGifMode.name,
-        'displayMode': displayMode.name,
-        'r18UnlockMode': r18UnlockMode.name,
-        'badges': badges.toMap(),
-        'showBottomFilePanel': showBottomFilePanel,
-        'keepDetailTabOnSelection': keepDetailTabOnSelection,
-        'dragSelectQuickSwitch': dragSelectQuickSwitch,
-      };
+    'minCardWidth': minCardWidth,
+    'maxCardWidth': maxCardWidth,
+    'aspectRatio': aspectRatio,
+    'itemsPerRow': itemsPerRow,
+    'minItemsPerRow': minItemsPerRow,
+    'maxItemsPerRow': maxItemsPerRow,
+    'compactLevel': compactLevel,
+    'cardGifMode': cardGifMode.name,
+    'fileGifMode': fileGifMode.name,
+    'displayMode': displayMode.name,
+    'r18UnlockMode': r18UnlockMode.name,
+    'badges': badges.toMap(),
+    'showBottomFilePanel': showBottomFilePanel,
+    'keepDetailTabOnSelection': keepDetailTabOnSelection,
+    'dragSelectQuickSwitch': dragSelectQuickSwitch,
+  };
 
   factory GridSettings.fromMap(Map<String, dynamic> map) {
     final raw = map['badges'];
@@ -457,9 +484,8 @@ class GridSettings {
       badges: badges,
       showBottomFilePanel: map['showBottomFilePanel'] ?? true,
       keepDetailTabOnSelection: map['keepDetailTabOnSelection'] ?? false,
-      dragSelectQuickSwitch: map['dragSelectQuickSwitch'] ??
-          map['dragSelectTree'] ??
-          false,
+      dragSelectQuickSwitch:
+          map['dragSelectQuickSwitch'] ?? map['dragSelectTree'] ?? false,
     );
   }
 }
@@ -493,13 +519,14 @@ class BackgroundSettings {
   }
 
   Map<String, dynamic> toMap() => {
-        'path': path,
-        'leftOpacity': leftOpacity,
-        'middleOpacity': middleOpacity,
-        'rightOpacity': rightOpacity,
-      };
+    'path': path,
+    'leftOpacity': leftOpacity,
+    'middleOpacity': middleOpacity,
+    'rightOpacity': rightOpacity,
+  };
 
-  factory BackgroundSettings.fromMap(Map<String, dynamic> map) => BackgroundSettings(
+  factory BackgroundSettings.fromMap(Map<String, dynamic> map) =>
+      BackgroundSettings(
         path: map['path'] as String?,
         leftOpacity: (map['leftOpacity'] ?? 1.0).toDouble(),
         middleOpacity: (map['middleOpacity'] ?? 1.0).toDouble(),
@@ -523,12 +550,21 @@ class SettingsService {
     final fieldStr = await AppDataService.getString(_sortFieldKey);
     final orderStr = await AppDataService.getString(_sortOrderKey);
     return (
-      SortField.values.firstWhere((e) => e.name == fieldStr, orElse: () => SortField.name),
-      SortOrder.values.firstWhere((e) => e.name == orderStr, orElse: () => SortOrder.ascending),
+      SortField.values.firstWhere(
+        (e) => e.name == fieldStr,
+        orElse: () => SortField.name,
+      ),
+      SortOrder.values.firstWhere(
+        (e) => e.name == orderStr,
+        orElse: () => SortOrder.ascending,
+      ),
     );
   }
 
-  static Future<void> saveSortPreferences(SortField field, SortOrder order) async {
+  static Future<void> saveSortPreferences(
+    SortField field,
+    SortOrder order,
+  ) async {
     await AppDataService.setString(_sortFieldKey, field.name);
     await AppDataService.setString(_sortOrderKey, order.name);
   }
@@ -577,7 +613,10 @@ class SettingsService {
 
   static Future<ThemeMode> loadThemeMode() async {
     final val = await AppDataService.getString(_themeKey);
-    return ThemeMode.values.firstWhere((e) => e.name == val, orElse: () => ThemeMode.system);
+    return ThemeMode.values.firstWhere(
+      (e) => e.name == val,
+      orElse: () => ThemeMode.system,
+    );
   }
 
   static Future<void> saveThemeMode(ThemeMode mode) async {
@@ -595,7 +634,10 @@ class SettingsService {
   }
 
   static Future<void> saveAccentColor(Color? color) async {
-    await AppDataService.setString(_accentColorKey, color?.toARGB32().toString() ?? '');
+    await AppDataService.setString(
+      _accentColorKey,
+      color?.toARGB32().toString() ?? '',
+    );
   }
 
   // --- Grid/UI settings ---
@@ -616,7 +658,8 @@ class SettingsService {
       'r18UnlockMode': data['${_gridPrefix}r18UnlockMode'],
       'badges': data['${_gridPrefix}badges'],
       'showBottomFilePanel': data['${_gridPrefix}showBottomFilePanel'],
-      'keepDetailTabOnSelection': data['${_gridPrefix}keepDetailTabOnSelection'],
+      'keepDetailTabOnSelection':
+          data['${_gridPrefix}keepDetailTabOnSelection'],
       'dragSelectQuickSwitch': data['${_gridPrefix}dragSelectQuickSwitch'],
       'dragSelectTree': data['${_gridPrefix}dragSelectTree'],
     });
@@ -634,7 +677,10 @@ class SettingsService {
 
   static Future<AppLocale> loadLocale() async {
     final val = await AppDataService.getString(_localeKey);
-    return AppLocale.values.firstWhere((e) => e.name == val, orElse: () => AppLocale.system);
+    return AppLocale.values.firstWhere(
+      (e) => e.name == val,
+      orElse: () => AppLocale.system,
+    );
   }
 
   static Future<void> saveLocale(AppLocale locale) async {
@@ -659,8 +705,9 @@ class SettingsService {
     final data = await AppDataService.loadSettings();
     // 未保存过任何搜索范围配置（首次使用）→ 回退默认值；
     // 保存过（包括全部关闭）则如实恢复。
-    if (!SearchScope.allFields
-        .any((f) => data.containsKey('$_searchScopePrefix$f'))) {
+    if (!SearchScope.allFields.any(
+      (f) => data.containsKey('$_searchScopePrefix$f'),
+    )) {
       return SearchScope.defaults();
     }
     final map = <String, dynamic>{};
@@ -684,7 +731,10 @@ class SettingsService {
 
   static Future<ClassSource> loadClassSource() async {
     final val = await AppDataService.getString(_classSourceKey);
-    return ClassSource.values.firstWhere((e) => e.name == val, orElse: () => ClassSource.class_);
+    return ClassSource.values.firstWhere(
+      (e) => e.name == val,
+      orElse: () => ClassSource.class_,
+    );
   }
 
   static Future<void> saveClassSource(ClassSource source) async {
@@ -928,10 +978,14 @@ class SettingsService {
   static Future<void> loadVideoSort() async {
     final f = await AppDataService.getString(_videoSortFieldKey);
     final o = await AppDataService.getString(_videoSortOrderKey);
-    _cachedVideoSortField =
-        SortField.values.firstWhere((e) => e.name == f, orElse: () => SortField.name);
-    _cachedVideoSortOrder =
-        SortOrder.values.firstWhere((e) => e.name == o, orElse: () => SortOrder.ascending);
+    _cachedVideoSortField = SortField.values.firstWhere(
+      (e) => e.name == f,
+      orElse: () => SortField.name,
+    );
+    _cachedVideoSortOrder = SortOrder.values.firstWhere(
+      (e) => e.name == o,
+      orElse: () => SortOrder.ascending,
+    );
   }
 
   /// 持久化视频播放列表排序偏好（同时更新同步缓存）。
@@ -946,10 +1000,14 @@ class SettingsService {
   static Future<void> loadAudioSort() async {
     final f = await AppDataService.getString(_audioSortFieldKey);
     final o = await AppDataService.getString(_audioSortOrderKey);
-    _cachedAudioSortField =
-        SortField.values.firstWhere((e) => e.name == f, orElse: () => SortField.name);
-    _cachedAudioSortOrder =
-        SortOrder.values.firstWhere((e) => e.name == o, orElse: () => SortOrder.ascending);
+    _cachedAudioSortField = SortField.values.firstWhere(
+      (e) => e.name == f,
+      orElse: () => SortField.name,
+    );
+    _cachedAudioSortOrder = SortOrder.values.firstWhere(
+      (e) => e.name == o,
+      orElse: () => SortOrder.ascending,
+    );
   }
 
   /// 持久化音频播放列表排序偏好（同时更新同步缓存）。
@@ -1286,12 +1344,16 @@ class SettingsService {
     return BackgroundSettings(
       path: data['${_bgPrefix}path'] as String?,
       leftOpacity: (data['${_bgPrefix}leftOpacity'] as num?)?.toDouble() ?? 1.0,
-      middleOpacity: (data['${_bgPrefix}middleOpacity'] as num?)?.toDouble() ?? 1.0,
-      rightOpacity: (data['${_bgPrefix}rightOpacity'] as num?)?.toDouble() ?? 1.0,
+      middleOpacity:
+          (data['${_bgPrefix}middleOpacity'] as num?)?.toDouble() ?? 1.0,
+      rightOpacity:
+          (data['${_bgPrefix}rightOpacity'] as num?)?.toDouble() ?? 1.0,
     );
   }
 
-  static Future<void> saveBackgroundSettings(BackgroundSettings settings) async {
+  static Future<void> saveBackgroundSettings(
+    BackgroundSettings settings,
+  ) async {
     final data = await AppDataService.loadSettings();
     if (settings.path != null) {
       data['${_bgPrefix}path'] = settings.path;

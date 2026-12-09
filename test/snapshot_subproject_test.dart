@@ -12,9 +12,7 @@ import 'package:vivy_library/services/snapshot_service.dart';
 void main() {
   test('创建快照时会扫描并序列化子项目', () async {
     final tmp = await Directory.systemTemp.createTemp('vivy_snap_sub_');
-    SnapshotService.setRootOverrideForTest(
-      p.join(tmp.path, 'snapshots'),
-    );
+    SnapshotService.setRootOverrideForTest(p.join(tmp.path, 'snapshots'));
     addTearDown(() async {
       SnapshotService.setRootOverrideForTest(null);
       if (await tmp.exists()) await tmp.delete(recursive: true);
@@ -24,12 +22,14 @@ void main() {
     final itemDir = p.join(libDir, 'item');
     final subDir = p.join(itemDir, 'Sub');
     await Directory(subDir).create(recursive: true);
-    await File(p.join(subDir, 'info.json')).writeAsString(jsonEncode({
-      'uuid': '11111111-1111-4111-8111-111111111111',
-      'define': 'item',
-      'title': '子项目',
-      'type': 'picture',
-    }));
+    await File(p.join(subDir, 'info.json')).writeAsString(
+      jsonEncode({
+        'uuid': '11111111-1111-4111-8111-111111111111',
+        'define': 'item',
+        'title': '子项目',
+        'type': 'picture',
+      }),
+    );
 
     final item = LibraryItem(
       category: 'cat',

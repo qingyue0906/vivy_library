@@ -87,8 +87,12 @@ class _DetailPanelState extends State<DetailPanel> {
     // 避免标签页数量变化导致的断言错误。
     // showBottomFilePanel 也纳入 key：设置切换该开关后标签页数量变化，
     // 需要重建以匹配新的 TabController 长度。
-    final selectionKey = Object.hash(widget.item?.path, widget.folder?.path,
-        widget.file?.path, widget.showBottomFilePanel);
+    final selectionKey = Object.hash(
+      widget.item?.path,
+      widget.folder?.path,
+      widget.file?.path,
+      widget.showBottomFilePanel,
+    );
     return Container(
       color: cs.surfaceContainerLow.withValues(alpha: widget.backgroundOpacity),
       child: _DetailPanelBody(
@@ -240,14 +244,26 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     if (_isItem) {
       if (widget.showBottomFilePanel) {
         return const [
-          _TabSpec(_DetailTab.overview, 'tabOverview', Icons.dashboard_outlined),
-          _TabSpec(_DetailTab.metadata, 'tabMetadata', Icons.data_object_outlined),
+          _TabSpec(
+            _DetailTab.overview,
+            'tabOverview',
+            Icons.dashboard_outlined,
+          ),
+          _TabSpec(
+            _DetailTab.metadata,
+            'tabMetadata',
+            Icons.data_object_outlined,
+          ),
           _TabSpec(_DetailTab.related, 'tabRelated', Icons.link_outlined),
         ];
       }
       return const [
         _TabSpec(_DetailTab.overview, 'tabOverview', Icons.dashboard_outlined),
-        _TabSpec(_DetailTab.metadata, 'tabMetadata', Icons.data_object_outlined),
+        _TabSpec(
+          _DetailTab.metadata,
+          'tabMetadata',
+          Icons.data_object_outlined,
+        ),
         _TabSpec(_DetailTab.files, 'tabFiles', Icons.folder_outlined),
         _TabSpec(_DetailTab.related, 'tabRelated', Icons.link_outlined),
       ];
@@ -255,13 +271,21 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     if (_isFolder) {
       return const [
         _TabSpec(_DetailTab.overview, 'tabOverview', Icons.dashboard_outlined),
-        _TabSpec(_DetailTab.metadata, 'tabMetadata', Icons.data_object_outlined),
+        _TabSpec(
+          _DetailTab.metadata,
+          'tabMetadata',
+          Icons.data_object_outlined,
+        ),
       ];
     }
     if (_isFile) {
       return const [
         _TabSpec(_DetailTab.overview, 'tabOverview', Icons.dashboard_outlined),
-        _TabSpec(_DetailTab.metadata, 'tabMetadata', Icons.data_object_outlined),
+        _TabSpec(
+          _DetailTab.metadata,
+          'tabMetadata',
+          Icons.data_object_outlined,
+        ),
       ];
     }
     return const [];
@@ -283,21 +307,26 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
       vsync: this,
       animationDuration: const Duration(milliseconds: 180),
     )..addListener(_onTabChanged);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadSubprojects());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeLoadSubprojects(),
+    );
   }
 
   @override
   void didUpdateWidget(covariant _DetailPanelBody oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.item?.path != widget.item?.path) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _maybeLoadSubprojects());
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _maybeLoadSubprojects(),
+      );
     }
   }
 
   void _onTabChanged() {
     if (mounted) setState(() {});
-    WidgetsBinding.instance.addPostFrameCallback((_) => _maybeLoadSubprojects());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _maybeLoadSubprojects(),
+    );
   }
 
   /// 只在“引用”标签页真正可见时懒加载子项目。
@@ -329,7 +358,8 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
 
     final specs = _tabSpecs();
     final filesTabIndex = specs.indexWhere((s) => s.key == _DetailTab.files);
-    final fabVisible = _isItem &&
+    final fabVisible =
+        _isItem &&
         !widget.showBottomFilePanel &&
         widget.state != null &&
         widget.scriptService != null &&
@@ -357,13 +387,14 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
             SliverToBoxAdapter(child: _buildHeader(c, cs)),
             SliverToBoxAdapter(child: _buildTabBar(c, cs, specs)),
             SliverPadding(
-              padding: EdgeInsets.fromLTRB(12 * c, 4 * c, 12 * c,
-                  fabVisible ? 16 * c + 52 : 16 * c),
+              padding: EdgeInsets.fromLTRB(
+                12 * c,
+                4 * c,
+                12 * c,
+                fabVisible ? 16 * c + 52 : 16 * c,
+              ),
               sliver: filesTabEmpty
-                  ? SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: tabContent,
-                    )
+                  ? SliverFillRemaining(hasScrollBody: false, child: tabContent)
                   : SliverToBoxAdapter(child: tabContent),
             ),
           ],
@@ -470,7 +501,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
                 borderRadius: BorderRadius.circular(4 * c),
               ),
               child: Center(
-                child: Icon(icon, size: 52 * c, color: tint.withValues(alpha: 0.75)),
+                child: Icon(
+                  icon,
+                  size: 52 * c,
+                  color: tint.withValues(alpha: 0.75),
+                ),
               ),
             ),
           SizedBox(height: 10 * c),
@@ -488,16 +523,18 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
   }
 
-  Widget _tintedPlaceholder(double c, ColorScheme cs, Color tint, IconData icon) {
+  Widget _tintedPlaceholder(
+    double c,
+    ColorScheme cs,
+    Color tint,
+    IconData icon,
+  ) {
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            tint.withValues(alpha: 0.22),
-            tint.withValues(alpha: 0.07),
-          ],
+          colors: [tint.withValues(alpha: 0.22), tint.withValues(alpha: 0.07)],
         ),
       ),
       child: Center(
@@ -512,50 +549,62 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     if (_isItem) {
       final info = widget.effectiveInfo ?? widget.item!.info;
       if (info.type.isNotEmpty) {
-        chips.add(_infoChip(
-          c: c,
-          cs: cs,
-          icon: _typeIcon(info.type),
-          label: info.type,
-          color: _typeColor(info.type),
-        ));
+        chips.add(
+          _infoChip(
+            c: c,
+            cs: cs,
+            icon: _typeIcon(info.type),
+            label: info.type,
+            color: _typeColor(info.type),
+          ),
+        );
       }
       if (info.rating > 0) {
         final stars = (info.rating / 2).clamp(0, 5);
-        chips.add(_infoChip(
-          c: c,
-          cs: cs,
-          icon: Icons.star_rounded,
-          label: '${stars.toStringAsFixed(1)} / 5',
-          color: Colors.amber.shade600,
-        ));
+        chips.add(
+          _infoChip(
+            c: c,
+            cs: cs,
+            icon: Icons.star_rounded,
+            label: '${stars.toStringAsFixed(1)} / 5',
+            color: Colors.amber.shade600,
+          ),
+        );
       }
       if (info.contentRating.isNotEmpty) {
-        chips.add(_infoChip(
-          c: c,
-          cs: cs,
-          icon: Icons.shield_outlined,
-          label: info.contentRating,
-          color: cs.onSurfaceVariant,
-        ));
+        chips.add(
+          _infoChip(
+            c: c,
+            cs: cs,
+            icon: Icons.shield_outlined,
+            label: info.contentRating,
+            color: cs.onSurfaceVariant,
+          ),
+        );
       }
     } else if (_isFolder) {
-      chips.add(_infoChip(
-        c: c,
-        cs: cs,
-        icon: Icons.folder_outlined,
-        label: Strings.t('folderLabel'),
-        color: Colors.amber.shade600,
-      ));
+      chips.add(
+        _infoChip(
+          c: c,
+          cs: cs,
+          icon: Icons.folder_outlined,
+          label: Strings.t('folderLabel'),
+          color: Colors.amber.shade600,
+        ),
+      );
     } else if (_isFile) {
       final f = widget.file!;
-      chips.add(_infoChip(
-        c: c,
-        cs: cs,
-        icon: _fileIcon(f.extension),
-        label: f.extension.isNotEmpty ? '.${f.extension}' : Strings.t('noExt'),
-        color: _fileColor(f.extension),
-      ));
+      chips.add(
+        _infoChip(
+          c: c,
+          cs: cs,
+          icon: _fileIcon(f.extension),
+          label: f.extension.isNotEmpty
+              ? '.${f.extension}'
+              : Strings.t('noExt'),
+          color: _fileColor(f.extension),
+        ),
+      );
     }
     if (chips.isEmpty) return const SizedBox.shrink();
     return Wrap(
@@ -601,7 +650,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   // ===== 标签页内容（并入整页滚动，不再各自内滚）=====
 
   Widget _tabContent(
-      BuildContext context, double c, ColorScheme cs, _DetailTab key) {
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    _DetailTab key,
+  ) {
     switch (key) {
       case _DetailTab.overview:
         return _overviewContent(context, c, cs);
@@ -624,8 +677,16 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
         children.add(SizedBox(height: 10 * c));
       }
       if ((info.creator ?? '').isNotEmpty) {
-        children.add(_metaLine(context, c, cs, Strings.t('creator'),
-            info.creator ?? '', color: cs.primary));
+        children.add(
+          _metaLine(
+            context,
+            c,
+            cs,
+            Strings.t('creator'),
+            info.creator ?? '',
+            color: cs.primary,
+          ),
+        );
       }
       if (info.classes.isNotEmpty) {
         children.add(_sectionTitle(context, c, cs, Strings.t('classLabel')));
@@ -642,12 +703,24 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
       if (info != null && info.description.isNotEmpty) {
         children.add(_descriptionCard(context, c, cs, info.description));
       } else {
-        children.add(_hintCard(context, c, cs,
-            '${widget.folder!.subDirs.length} 个子文件夹 · ${widget.folder!.items.length} 个项目'));
+        children.add(
+          _hintCard(
+            context,
+            c,
+            cs,
+            '${widget.folder!.subDirs.length} 个子文件夹 · ${widget.folder!.items.length} 个项目',
+          ),
+        );
       }
     } else if (_isFile) {
-      children.add(_hintCard(context, c, cs,
-          '${widget.file!.extension.isNotEmpty ? '.${widget.file!.extension}' : Strings.t('noExt')} · ${_formatSize(widget.file!.sizeInBytes)}'));
+      children.add(
+        _hintCard(
+          context,
+          c,
+          cs,
+          '${widget.file!.extension.isNotEmpty ? '.${widget.file!.extension}' : Strings.t('noExt')} · ${_formatSize(widget.file!.sizeInBytes)}',
+        ),
+      );
     }
 
     if (children.isEmpty) {
@@ -664,49 +737,171 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
 
     if (_isItem) {
       final info = widget.effectiveInfo ?? widget.item!.info;
-      rows.add(_copyableRow(context, c, cs, Strings.t('creator'), info.creator ?? ''));
+      rows.add(
+        _copyableRow(context, c, cs, Strings.t('creator'), info.creator ?? ''),
+      );
       rows.add(_copyableRow(context, c, cs, Strings.t('type'), info.type));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('contentRating'), info.contentRating));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('rating'), '${(info.rating / 2).toStringAsFixed(1)} / 5'));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('classLabel'), info.classes.join(', ')));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('tags'), info.tags.join(', ')));
-      rows.add(_copyableRow(context, c, cs, Strings.t('category'), widget.item!.category));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('size'), _formatSize(widget.item!.sizeInBytes)));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('modifiedTime'), _formatDate(widget.item!.modifiedTime)));
-      rows.add(_copyableRow(context, c, cs, Strings.t('path'), widget.item!.path));
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('contentRating'),
+          info.contentRating,
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('rating'),
+          '${(info.rating / 2).toStringAsFixed(1)} / 5',
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('classLabel'),
+          info.classes.join(', '),
+        ),
+      );
+      rows.add(
+        _copyableRow(context, c, cs, Strings.t('tags'), info.tags.join(', ')),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('category'),
+          widget.item!.category,
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('size'),
+          _formatSize(widget.item!.sizeInBytes),
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('modifiedTime'),
+          _formatDate(widget.item!.modifiedTime),
+        ),
+      );
+      rows.add(
+        _copyableRow(context, c, cs, Strings.t('path'), widget.item!.path),
+      );
       final uuid = widget.item!.info.uuid;
-      rows.add(_copyableRow(context, c, cs, Strings.t('uuid'),
-          uuid == null || uuid.isEmpty ? '—' : uuid));
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('uuid'),
+          uuid == null || uuid.isEmpty ? '—' : uuid,
+        ),
+      );
     } else if (_isFolder) {
       final info = widget.folder!.info;
       if (info != null) {
-        rows.add(_copyableRow(context, c, cs, Strings.t('creator'), info.creator ?? ''));
+        rows.add(
+          _copyableRow(
+            context,
+            c,
+            cs,
+            Strings.t('creator'),
+            info.creator ?? '',
+          ),
+        );
         rows.add(_copyableRow(context, c, cs, Strings.t('type'), info.type));
-        rows.add(_copyableRow(
-            context, c, cs, Strings.t('contentRating'), info.contentRating));
-        rows.add(_copyableRow(
-            context, c, cs, Strings.t('rating'), '${(info.rating / 2).toStringAsFixed(1)} / 5'));
+        rows.add(
+          _copyableRow(
+            context,
+            c,
+            cs,
+            Strings.t('contentRating'),
+            info.contentRating,
+          ),
+        );
+        rows.add(
+          _copyableRow(
+            context,
+            c,
+            cs,
+            Strings.t('rating'),
+            '${(info.rating / 2).toStringAsFixed(1)} / 5',
+          ),
+        );
       }
-      rows.add(_copyableRow(context, c, cs, Strings.t('path'), widget.folder!.path));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('size'), _formatSize(widget.folder!.sizeInBytes)));
-      rows.add(_copyableRow(context, c, cs, Strings.t('subfolderCount'),
-          '${widget.folder!.subDirs.length}'));
-      rows.add(_copyableRow(context, c, cs, Strings.t('directItemCount'),
-          '${widget.folder!.items.length}'));
+      rows.add(
+        _copyableRow(context, c, cs, Strings.t('path'), widget.folder!.path),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('size'),
+          _formatSize(widget.folder!.sizeInBytes),
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('subfolderCount'),
+          '${widget.folder!.subDirs.length}',
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('directItemCount'),
+          '${widget.folder!.items.length}',
+        ),
+      );
     } else if (_isFile) {
       final f = widget.file!;
-      rows.add(_copyableRow(context, c, cs, Strings.t('extension'),
-          f.extension.isNotEmpty ? '.${f.extension}' : Strings.t('noExt')));
-      rows.add(_copyableRow(context, c, cs, Strings.t('size'), _formatSize(f.sizeInBytes)));
-      rows.add(_copyableRow(
-          context, c, cs, Strings.t('modifiedTime'), _formatDate(f.modifiedTime)));
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('extension'),
+          f.extension.isNotEmpty ? '.${f.extension}' : Strings.t('noExt'),
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('size'),
+          _formatSize(f.sizeInBytes),
+        ),
+      );
+      rows.add(
+        _copyableRow(
+          context,
+          c,
+          cs,
+          Strings.t('modifiedTime'),
+          _formatDate(f.modifiedTime),
+        ),
+      );
       rows.add(_copyableRow(context, c, cs, Strings.t('path'), f.path));
     }
 
@@ -801,41 +996,59 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
       case 'video':
       case 'anime':
         if (widget.onOpenVideoPlayer != null) {
-          add(Icons.play_arrow, Strings.t('openProjectVideos'),
-              () => widget.onOpenVideoPlayer!(it));
+          add(
+            Icons.play_arrow,
+            Strings.t('openProjectVideos'),
+            () => widget.onOpenVideoPlayer!(it),
+          );
         }
         break;
       case 'comic':
       case 'picture':
         if (widget.onOpenComicReader != null) {
-          add(Icons.auto_stories, Strings.t('openProjectComic'),
-              () => widget.onOpenComicReader!(it));
+          add(
+            Icons.auto_stories,
+            Strings.t('openProjectComic'),
+            () => widget.onOpenComicReader!(it),
+          );
         }
         break;
       case 'novel':
       case 'book':
         if (widget.onOpenEbookReader != null) {
-          add(Icons.menu_book, Strings.t('openProjectEbook'),
-              () => widget.onOpenEbookReader!(it));
+          add(
+            Icons.menu_book,
+            Strings.t('openProjectEbook'),
+            () => widget.onOpenEbookReader!(it),
+          );
         }
         break;
       case 'voice':
       case 'music':
         if (widget.onOpenAudioPlayer != null) {
-          add(Icons.audiotrack, Strings.t('openProjectAudio'),
-              () => widget.onOpenAudioPlayer!(it));
+          add(
+            Icons.audiotrack,
+            Strings.t('openProjectAudio'),
+            () => widget.onOpenAudioPlayer!(it),
+          );
         }
         break;
       case 'edgehtml':
         if (widget.onOpenEdgeHtml != null) {
-          add(Icons.html, Strings.t('openProjectHtml'),
-              () => widget.onOpenEdgeHtml!(it));
+          add(
+            Icons.html,
+            Strings.t('openProjectHtml'),
+            () => widget.onOpenEdgeHtml!(it),
+          );
         }
         break;
       case 'markdown':
         if (widget.onOpenMarkdown != null) {
-          add(Icons.article, Strings.t('openProjectMarkdown'),
-              () => widget.onOpenMarkdown!(it));
+          add(
+            Icons.article,
+            Strings.t('openProjectMarkdown'),
+            () => widget.onOpenMarkdown!(it),
+          );
         }
         break;
     }
@@ -848,7 +1061,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
 
     if (state.selectedBrowserPaths.isNotEmpty) {
-      add(Icons.deselect, Strings.t('deselectAll'), state.clearBrowserSelection);
+      add(
+        Icons.deselect,
+        Strings.t('deselectAll'),
+        state.clearBrowserSelection,
+      );
     }
 
     if (buttons.isNotEmpty && buttons.last is SizedBox) {
@@ -880,13 +1097,15 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
         subprojectsKnown = true;
         if (item.subprojects.isNotEmpty) {
           if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
-          sections.add(_buildSubprojectsSection(
-            context,
-            c,
-            cs,
-            item.subprojects,
-            item.subprojectsTruncated,
-          ));
+          sections.add(
+            _buildSubprojectsSection(
+              context,
+              c,
+              cs,
+              item.subprojects,
+              item.subprojectsTruncated,
+            ),
+          );
         }
       } else if (st == null) {
         subprojectsKnown = true;
@@ -898,17 +1117,25 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           subprojectsKnown = true;
           if (load.error != null) {
             if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
-            sections.add(_hintCard(context, c, cs,
-                Strings.tn('subprojectsLoadFailed', {'error': load.error!})));
+            sections.add(
+              _hintCard(
+                context,
+                c,
+                cs,
+                Strings.tn('subprojectsLoadFailed', {'error': load.error!}),
+              ),
+            );
           } else if (load.entries.isNotEmpty) {
             if (sections.isNotEmpty) sections.add(SizedBox(height: 14 * c));
-            sections.add(_buildSubprojectsSection(
-              context,
-              c,
-              cs,
-              load.entries,
-              load.truncated,
-            ));
+            sections.add(
+              _buildSubprojectsSection(
+                context,
+                c,
+                cs,
+                load.entries,
+                load.truncated,
+              ),
+            );
           }
         }
       }
@@ -937,11 +1164,14 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     if (st == null || it == null) return const [];
     final uuid = it.info.uuid;
     if (uuid == null || uuid.isEmpty) return const [];
-    final result =
-        st.itemsReferencing(uuid).where((r) => r.path != it.path).toList();
+    final result = st
+        .itemsReferencing(uuid)
+        .where((r) => r.path != it.path)
+        .toList();
     if (result.length > 1) {
       result.sort(
-          (a, b) => _referrerTitle(st, a).compareTo(_referrerTitle(st, b)));
+        (a, b) => _referrerTitle(st, a).compareTo(_referrerTitle(st, b)),
+      );
     }
     return result;
   }
@@ -953,8 +1183,12 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   }
 
   /// "被关联"区块：显示反向引用本项目的项目列表，点击跳转选中引用者。
-  Widget _buildReferrersSection(BuildContext context, double c, ColorScheme cs,
-      List<LibraryItem> referrers) {
+  Widget _buildReferrersSection(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    List<LibraryItem> referrers,
+  ) {
     final st = widget.state!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -977,13 +1211,17 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
             final eff = st.effectiveInfo(ref);
             final title = _referrerTitle(st, ref);
             final type = eff.type;
-            final color =
-                type.isNotEmpty ? _typeColor(type) : _chipColor(title);
+            final color = type.isNotEmpty
+                ? _typeColor(type)
+                : _chipColor(title);
             final refUuid = ref.info.uuid;
             return ActionChip(
               label: Text(title, style: TextStyle(fontSize: 11 * c)),
-              avatar: Icon(type.isNotEmpty ? _typeIcon(type) : Icons.link,
-                  size: 12 * c, color: color),
+              avatar: Icon(
+                type.isNotEmpty ? _typeIcon(type) : Icons.link,
+                size: 12 * c,
+                color: color,
+              ),
               backgroundColor: color.withValues(alpha: 0.16),
               labelStyle: TextStyle(fontSize: 11 * c, color: color),
               // 引用者理论上编辑过 info（uuid 已生成）才可能写出 references；
@@ -1003,7 +1241,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   // ===== 通用小组件 =====
 
   Widget _descriptionCard(
-      BuildContext context, double c, ColorScheme cs, String text) {
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String text,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(10 * c),
@@ -1015,7 +1257,12 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
   }
 
-  Widget _hintCard(BuildContext context, double c, ColorScheme cs, String text) {
+  Widget _hintCard(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String text,
+  ) {
     return Container(
       width: double.infinity,
       padding: EdgeInsets.all(10 * c),
@@ -1031,7 +1278,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   }
 
   Widget _sectionTitle(
-      BuildContext context, double c, ColorScheme cs, String label) {
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String label,
+  ) {
     return Padding(
       padding: EdgeInsets.only(bottom: 6 * c),
       child: Text(
@@ -1045,8 +1296,13 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
   }
 
-  Widget _chipWrap(BuildContext context, double c, ColorScheme cs,
-      List<String> values, String field) {
+  Widget _chipWrap(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    List<String> values,
+    String field,
+  ) {
     return Wrap(
       spacing: 6 * c,
       runSpacing: 6 * c,
@@ -1067,9 +1323,14 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     );
   }
 
-  Widget _metaLine(BuildContext context, double c, ColorScheme cs, String label,
-      String value,
-      {Color? color}) {
+  Widget _metaLine(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String label,
+    String value, {
+    Color? color,
+  }) {
     return Padding(
       padding: EdgeInsets.only(bottom: 6 * c),
       child: Row(
@@ -1077,13 +1338,16 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
         children: [
           SizedBox(
             width: 56 * c,
-            child: Text(label,
-                style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+            ),
           ),
           Expanded(
-            child: SelectableText(value,
-                style: TextStyle(
-                    fontSize: 11 * c, color: color ?? cs.onSurface)),
+            child: SelectableText(
+              value,
+              style: TextStyle(fontSize: 11 * c, color: color ?? cs.onSurface),
+            ),
           ),
         ],
       ),
@@ -1091,8 +1355,13 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   }
 
   /// 可点击复制的字段行：点击整行把值复制到剪贴板并提示。
-  Widget _copyableRow(BuildContext context, double c, ColorScheme cs,
-      String label, String value) {
+  Widget _copyableRow(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String label,
+    String value,
+  ) {
     final display = value.isEmpty ? '—' : value;
     return Material(
       color: Colors.transparent,
@@ -1106,9 +1375,13 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
             children: [
               SizedBox(
                 width: 56 * c,
-                child: Text(label,
-                    style:
-                        TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+                child: Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 11 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
               ),
               Expanded(
                 child: Text(
@@ -1156,13 +1429,12 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
             final item = st?.itemByUuid(uuid);
             final broken = item == null;
             final eff = item == null ? null : st?.effectiveInfo(item);
-            final shortUuid =
-                uuid.length > 8 ? uuid.substring(0, 8) : uuid;
+            final shortUuid = uuid.length > 8 ? uuid.substring(0, 8) : uuid;
             final label = broken
                 ? '${Strings.t('referenceBroken')} ($shortUuid)'
                 : (eff?.title.trim().isNotEmpty == true
-                    ? eff!.title.trim()
-                    : item.folderName);
+                      ? eff!.title.trim()
+                      : item.folderName);
             final type = broken ? '' : (eff?.type ?? '');
             final color = broken
                 ? cs.error
@@ -1179,7 +1451,9 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
               backgroundColor: color.withValues(alpha: 0.16),
               labelStyle: TextStyle(fontSize: 11 * c, color: color),
               tooltip: broken ? uuid : null,
-              onPressed: broken ? null : () => widget.onReferenceTap?.call(uuid),
+              onPressed: broken
+                  ? null
+                  : () => widget.onReferenceTap?.call(uuid),
               visualDensity: VisualDensity.compact,
               padding: EdgeInsets.symmetric(horizontal: 4 * c),
             );
@@ -1206,8 +1480,9 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           runSpacing: 4 * c,
           children: entries.map((entry) {
             final type = entry.type.trim();
-            final color =
-                type.isNotEmpty ? _typeColor(type) : _chipColor(entry.title);
+            final color = type.isNotEmpty
+                ? _typeColor(type)
+                : _chipColor(entry.title);
             return ActionChip(
               label: Text(entry.title, style: TextStyle(fontSize: 11 * c)),
               avatar: Icon(
@@ -1378,27 +1653,43 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
 
   IconData _fileIcon(String ext) {
     switch (ext) {
-      case 'mp4' || 'mkv' || 'avi' || 'mov' || 'wmv': return Icons.video_file;
-      case 'mp3' || 'flac' || 'wav' || 'aac' || 'ogg': return Icons.audio_file;
-      case 'pdf': return Icons.picture_as_pdf;
-      case 'zip' || 'rar' || '7z' || 'tar' || 'gz': return Icons.folder_zip;
-      case 'exe' || 'msi' || 'bat' || 'sh': return Icons.terminal;
-      case 'txt' || 'md' || 'log': return Icons.article;
-      case 'json' || 'xml' || 'yaml' || 'toml': return Icons.data_object;
-      default: return Icons.insert_drive_file;
+      case 'mp4' || 'mkv' || 'avi' || 'mov' || 'wmv':
+        return Icons.video_file;
+      case 'mp3' || 'flac' || 'wav' || 'aac' || 'ogg':
+        return Icons.audio_file;
+      case 'pdf':
+        return Icons.picture_as_pdf;
+      case 'zip' || 'rar' || '7z' || 'tar' || 'gz':
+        return Icons.folder_zip;
+      case 'exe' || 'msi' || 'bat' || 'sh':
+        return Icons.terminal;
+      case 'txt' || 'md' || 'log':
+        return Icons.article;
+      case 'json' || 'xml' || 'yaml' || 'toml':
+        return Icons.data_object;
+      default:
+        return Icons.insert_drive_file;
     }
   }
 
   Color _fileColor(String ext) {
     switch (ext) {
-      case 'mp4' || 'mkv' || 'avi' || 'mov' || 'wmv': return Colors.blue.shade400;
-      case 'mp3' || 'flac' || 'wav' || 'aac' || 'ogg': return Colors.purple.shade400;
-      case 'pdf': return Colors.red.shade400;
-      case 'zip' || 'rar' || '7z' || 'tar' || 'gz': return Colors.orange.shade400;
-      case 'exe' || 'msi' || 'bat' || 'sh': return Colors.green.shade400;
-      case 'txt' || 'md' || 'log': return Colors.grey.shade600;
-      case 'json' || 'xml' || 'yaml' || 'toml': return Colors.teal.shade400;
-      default: return Colors.grey.shade500;
+      case 'mp4' || 'mkv' || 'avi' || 'mov' || 'wmv':
+        return Colors.blue.shade400;
+      case 'mp3' || 'flac' || 'wav' || 'aac' || 'ogg':
+        return Colors.purple.shade400;
+      case 'pdf':
+        return Colors.red.shade400;
+      case 'zip' || 'rar' || '7z' || 'tar' || 'gz':
+        return Colors.orange.shade400;
+      case 'exe' || 'msi' || 'bat' || 'sh':
+        return Colors.green.shade400;
+      case 'txt' || 'md' || 'log':
+        return Colors.grey.shade600;
+      case 'json' || 'xml' || 'yaml' || 'toml':
+        return Colors.teal.shade400;
+      default:
+        return Colors.grey.shade500;
     }
   }
 
@@ -1409,7 +1700,11 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   }
 
   Widget _buildUrlText(
-      BuildContext context, double c, ColorScheme cs, String text) {
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+    String text,
+  ) {
     final urlRegex = RegExp(r'https?://[^\s]+');
     final spans = <InlineSpan>[];
     int lastEnd = 0;
@@ -1419,11 +1714,16 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
         spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
       }
       final url = match.group(0)!;
-      spans.add(TextSpan(
-        text: url,
-        style: TextStyle(color: cs.primary, decoration: TextDecoration.underline),
-        recognizer: TapGestureRecognizer()..onTap = () => _openUrl(url),
-      ));
+      spans.add(
+        TextSpan(
+          text: url,
+          style: TextStyle(
+            color: cs.primary,
+            decoration: TextDecoration.underline,
+          ),
+          recognizer: TapGestureRecognizer()..onTap = () => _openUrl(url),
+        ),
+      );
       lastEnd = match.end;
     }
 
@@ -1432,7 +1732,10 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
     }
 
     return SelectableText.rich(
-      TextSpan(style: TextStyle(fontSize: 11 * c, color: cs.onSurface), children: spans),
+      TextSpan(
+        style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+        children: spans,
+      ),
     );
   }
 

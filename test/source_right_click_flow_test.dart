@@ -36,15 +36,14 @@ void main() {
     }
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        if (call.method == 'isMaximized') return false;
-        if (call.method == 'isFullScreen') return false;
-        if (call.method == 'isMinimized') return false;
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          if (call.method == 'isMaximized') return false;
+          if (call.method == 'isFullScreen') return false;
+          if (call.method == 'isMinimized') return false;
+          return null;
+        });
   });
 
   tearDown(() {
@@ -92,8 +91,11 @@ void main() {
     await mouse.addPointer(location: center);
     await mouse.moveTo(center);
     await tester.pump();
-    await tester.tapAt(center,
-        buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.tapAt(
+      center,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull, reason: '弹出右键菜单时抛异常');
 
@@ -127,8 +129,11 @@ void main() {
     await tester.pump();
     await mouse.moveTo(center + const Offset(-10, -5));
     await tester.pump();
-    await tester.tapAt(center,
-        buttons: kSecondaryButton, kind: PointerDeviceKind.mouse);
+    await tester.tapAt(
+      center,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pumpAndSettle();
     final err3 = tester.takeException();
     expect(err3, isNull, reason: '返回后再次右键抛异常（MouseTracker 被污染）：$err3');

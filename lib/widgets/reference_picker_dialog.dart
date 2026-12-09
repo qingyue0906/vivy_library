@@ -56,10 +56,9 @@ class _ReferencePickerDialogState extends State<ReferencePickerDialog> {
           path.contains(query) ||
           tags.contains(query) ||
           classes.contains(query);
-    }).toList()
-      ..sort((a, b) => _titleOf(a).toLowerCase().compareTo(
-            _titleOf(b).toLowerCase(),
-          ));
+    }).toList()..sort(
+      (a, b) => _titleOf(a).toLowerCase().compareTo(_titleOf(b).toLowerCase()),
+    );
   }
 
   String _titleOf(LibraryItem item) {
@@ -97,8 +96,10 @@ class _ReferencePickerDialogState extends State<ReferencePickerDialog> {
     final cs = Theme.of(context).colorScheme;
     final candidates = _candidates;
     return AlertDialog(
-      title: Text(Strings.t('referencePickerTitle'),
-          style: const TextStyle(fontSize: 14)),
+      title: Text(
+        Strings.t('referencePickerTitle'),
+        style: const TextStyle(fontSize: 14),
+      ),
       content: SizedBox(
         width: 480,
         height: 420,
@@ -112,8 +113,10 @@ class _ReferencePickerDialogState extends State<ReferencePickerDialog> {
                 isDense: true,
                 hintText: Strings.t('referenceSearchHint'),
                 prefixIcon: const Icon(Icons.search, size: 16),
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(6),
                 ),
@@ -127,72 +130,78 @@ class _ReferencePickerDialogState extends State<ReferencePickerDialog> {
                       child: Text(
                         Strings.t('referenceNoCandidates'),
                         style: TextStyle(
-                            fontSize: 11, color: cs.onSurfaceVariant),
+                          fontSize: 11,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     )
                   : SmoothScroll(
                       builder: (context, controller, physics) =>
                           ListView.builder(
-                        controller: controller,
-                        physics: physics,
-                        itemCount: candidates.length,
-                        itemBuilder: (context, index) {
-                          final item = candidates[index];
-                          final selected =
-                              _selectedPaths.contains(item.path);
-                          final title = _titleOf(item);
-                          final type = item.info.type.trim();
-                          final hasUuid =
-                              (item.info.uuid?.trim().isNotEmpty ?? false);
-                          return CheckboxListTile(
-                            value: selected,
-                            dense: true,
-                            visualDensity: VisualDensity.compact,
-                            contentPadding: EdgeInsets.zero,
-                            controlAffinity: ListTileControlAffinity.leading,
-                            onChanged: _saving
-                                ? null
-                                : (v) => setState(() {
-                                      if (v == true) {
-                                        _selectedPaths.add(item.path);
-                                      } else {
-                                        _selectedPaths.remove(item.path);
-                                      }
-                                    }),
-                            title: Text(
-                              title,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 12,
-                                color: cs.onSurface,
-                              ),
-                            ),
-                            subtitle: Text(
-                              [
-                                if (type.isNotEmpty) type,
+                            controller: controller,
+                            physics: physics,
+                            itemCount: candidates.length,
+                            itemBuilder: (context, index) {
+                              final item = candidates[index];
+                              final selected = _selectedPaths.contains(
                                 item.path,
-                              ].join(' · '),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                fontSize: 10,
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                            secondary: hasUuid
-                                ? const SizedBox.shrink()
-                                : Tooltip(
-                                    message: Strings.t('referenceWillGenUuid'),
-                                    child: Icon(
-                                      Icons.info_outline,
-                                      size: 14,
-                                      color: cs.onSurfaceVariant,
-                                    ),
+                              );
+                              final title = _titleOf(item);
+                              final type = item.info.type.trim();
+                              final hasUuid =
+                                  (item.info.uuid?.trim().isNotEmpty ?? false);
+                              return CheckboxListTile(
+                                value: selected,
+                                dense: true,
+                                visualDensity: VisualDensity.compact,
+                                contentPadding: EdgeInsets.zero,
+                                controlAffinity:
+                                    ListTileControlAffinity.leading,
+                                onChanged: _saving
+                                    ? null
+                                    : (v) => setState(() {
+                                        if (v == true) {
+                                          _selectedPaths.add(item.path);
+                                        } else {
+                                          _selectedPaths.remove(item.path);
+                                        }
+                                      }),
+                                title: Text(
+                                  title,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: cs.onSurface,
                                   ),
-                          );
-                        },
-                      ),
+                                ),
+                                subtitle: Text(
+                                  [
+                                    if (type.isNotEmpty) type,
+                                    item.path,
+                                  ].join(' · '),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: cs.onSurfaceVariant,
+                                  ),
+                                ),
+                                secondary: hasUuid
+                                    ? const SizedBox.shrink()
+                                    : Tooltip(
+                                        message: Strings.t(
+                                          'referenceWillGenUuid',
+                                        ),
+                                        child: Icon(
+                                          Icons.info_outline,
+                                          size: 14,
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                              );
+                            },
+                          ),
                     ),
             ),
           ],
@@ -201,8 +210,10 @@ class _ReferencePickerDialogState extends State<ReferencePickerDialog> {
       actions: [
         TextButton(
           onPressed: _saving ? null : () => Navigator.pop(context),
-          child: Text(Strings.t('cancel'),
-              style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: _saving || _selectedPaths.isEmpty ? null : _confirm,

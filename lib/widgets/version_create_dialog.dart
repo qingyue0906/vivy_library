@@ -13,8 +13,9 @@ class VersionCreateDialog extends StatefulWidget {
 }
 
 class _VersionCreateDialogState extends State<VersionCreateDialog> {
-  late final TextEditingController _nameCtrl =
-      TextEditingController(text: widget.defaultName);
+  late final TextEditingController _nameCtrl = TextEditingController(
+    text: widget.defaultName,
+  );
   final TextEditingController _noteCtrl = TextEditingController();
 
   @override
@@ -45,8 +46,9 @@ class _VersionCreateDialogState extends State<VersionCreateDialog> {
             autofocus: true,
             decoration: InputDecoration(
               labelText: Strings.t('versionName'),
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             style: const TextStyle(fontSize: 13),
             onSubmitted: (_) => _submit(),
@@ -56,8 +58,9 @@ class _VersionCreateDialogState extends State<VersionCreateDialog> {
             controller: _noteCtrl,
             decoration: InputDecoration(
               labelText: Strings.t('versionNote'),
-              border:
-                  OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             style: const TextStyle(fontSize: 13),
             maxLines: 2,

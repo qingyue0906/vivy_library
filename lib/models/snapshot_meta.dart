@@ -27,20 +27,21 @@ class SnapshotMeta {
       name: json['name'] as String,
       note: json['note'] as String? ?? '',
       sourcePath: json['sourcePath'] as String,
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       sizeBytes: json['sizeBytes'] as int? ?? 0,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'note': note,
-        'sourcePath': sourcePath,
-        'createdAt': createdAt.toIso8601String(),
-        'sizeBytes': sizeBytes,
-      };
+    'id': id,
+    'name': name,
+    'note': note,
+    'sourcePath': sourcePath,
+    'createdAt': createdAt.toIso8601String(),
+    'sizeBytes': sizeBytes,
+  };
 
   SnapshotMeta copyWith({String? name, String? note, int? sizeBytes}) {
     return SnapshotMeta(

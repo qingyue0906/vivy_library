@@ -5,7 +5,8 @@ class AudioMeta {
   final String? title;
   final String? artist;
   final String? album;
-  final Uint8List? coverBytes; // 内嵌封面「缩略图」(≤128px，由 AudioTagService 解码缩放)，非原图，供列表/卡片
+  final Uint8List?
+  coverBytes; // 内嵌封面「缩略图」(≤128px，由 AudioTagService 解码缩放)，非原图，供列表/卡片
   final Uint8List? coverFullBytes; // 内嵌封面「原图」(舞台大图高清显示，仅当前播放曲按需加载，不缩放)
   final String? lyrics; // 内嵌歌词原始文本（可能含 LRC 时间戳）
   final Duration? duration; // 以播放器权威时长为准，标签仅作兜底
@@ -91,7 +92,8 @@ class AudioEntry {
   }
 
   /// 展示标题：优先标签标题，否则用文件名（去扩展名）。
-  String get displayTitle => (meta?.title?.isNotEmpty ?? false) ? meta!.title! : baseName;
+  String get displayTitle =>
+      (meta?.title?.isNotEmpty ?? false) ? meta!.title! : baseName;
 
   /// 展示艺人：优先标签艺人，否则空串（占位交给 UI）。
   String get displayArtist =>
@@ -153,17 +155,17 @@ class AudioPlaylist {
     // 避免重复拷贝封面字节。
     final byPath = <String, AudioEntry>{};
     AudioEntry cloneEntry(AudioEntry e) => byPath.putIfAbsent(
-          e.path,
-          () => AudioEntry(
-            path: e.path,
-            name: e.name,
-            dirPath: e.dirPath,
-            sizeInBytes: e.sizeInBytes,
-            modifiedTime: e.modifiedTime,
-            isAudio: e.isAudio,
-            meta: e.meta,
-          ),
-        );
+      e.path,
+      () => AudioEntry(
+        path: e.path,
+        name: e.name,
+        dirPath: e.dirPath,
+        sizeInBytes: e.sizeInBytes,
+        modifiedTime: e.modifiedTime,
+        isAudio: e.isAudio,
+        meta: e.meta,
+      ),
+    );
     AudioFolderNode cloneNode(AudioFolderNode n) {
       final c = AudioFolderNode(n.name, n.path);
       c.files.addAll(n.files.map(cloneEntry));
@@ -213,7 +215,8 @@ class LyricParser {
         final sec = double.tryParse(m.group(2)!) ?? 0;
         final t = Duration(
           minutes: min,
-          milliseconds: ((sec - sec.truncate()) * 1000).round() + sec.truncate() * 1000,
+          milliseconds:
+              ((sec - sec.truncate()) * 1000).round() + sec.truncate() * 1000,
         );
         out.add(LyricLine(t, text));
       }
@@ -231,8 +234,10 @@ class LyricParser {
       if (merged.isNotEmpty) {
         final prev = merged.last;
         if (prev.time != null && line.time != null && prev.time == line.time) {
-          merged[merged.length - 1] =
-              LyricLine(prev.time, '${prev.text}\n${line.text}');
+          merged[merged.length - 1] = LyricLine(
+            prev.time,
+            '${prev.text}\n${line.text}',
+          );
           continue;
         }
       }

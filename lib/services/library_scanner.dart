@@ -13,7 +13,13 @@ import 'source_service.dart';
 import 'version_service.dart';
 
 /// 支持的预览图后缀,对应 Python 里的 PREVIEW_EXTS。
-const List<String> previewExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.webp'];
+const List<String> previewExtensions = [
+  '.jpg',
+  '.jpeg',
+  '.png',
+  '.gif',
+  '.webp',
+];
 
 /// 默认跳过的 Windows/Linux 系统文件夹（不区分大小写）。
 const Set<String> _systemFolderNames = {
@@ -42,10 +48,7 @@ class LibraryScanner {
       return CategoryNode(path: rootDir, name: _baseName(rootDir));
     }
 
-    final subDirs = await _scanLevel(
-      parentPath: rootDir,
-      isRootLevel: true,
-    );
+    final subDirs = await _scanLevel(parentPath: rootDir, isRootLevel: true);
     return CategoryNode(
       path: rootDir,
       name: _baseName(rootDir),
@@ -59,8 +62,10 @@ class LibraryScanner {
   }
 
   /// 安全地列出目录内容，遇到无权限等错误时返回空列表，避免整个扫描崩溃。
-  Future<List<FileSystemEntity>> _safeList(Directory dir,
-      {bool recursive = false}) async {
+  Future<List<FileSystemEntity>> _safeList(
+    Directory dir, {
+    bool recursive = false,
+  }) async {
     try {
       return await dir.list(recursive: recursive).toList();
     } catch (e) {
@@ -122,8 +127,7 @@ class LibraryScanner {
             final full = '$dir\\$name';
             final isDir =
                 (ref.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            final size =
-                ref.nFileSizeHigh * 0x100000000 + ref.nFileSizeLow;
+            final size = ref.nFileSizeHigh * 0x100000000 + ref.nFileSizeLow;
             final modified = _fileTimeToDateTime(ref.ftLastWriteTime);
             results.add(_DirEntry(full, isDir, size, modified));
             if (isDir && (maxDepth == null || depth + 1 < maxDepth)) {
@@ -247,12 +251,14 @@ class LibraryScanner {
           final name = _baseName(e.path);
           if (name.startsWith('.')) continue;
           if (name == 'info.json' || name == 'presets.json') continue;
-          directFiles.add(DirectFile(
-            path: e.path,
-            name: name,
-            sizeInBytes: e.size,
-            modifiedTime: e.modified,
-          ));
+          directFiles.add(
+            DirectFile(
+              path: e.path,
+              name: name,
+              sizeInBytes: e.size,
+              modifiedTime: e.modified,
+            ),
+          );
         }
       }
     } else {
@@ -285,10 +291,8 @@ class LibraryScanner {
         if (name == 'info.json' || name == 'presets.json') continue;
         directFilePairs.add((e.path, name));
       }
-      directFiles.addAll((await _mapConcurrent(
-        directFilePairs,
-        32,
-        (p) async {
+      directFiles.addAll(
+        (await _mapConcurrent(directFilePairs, 32, (p) async {
           try {
             final stat = await File(p.$1).stat();
             return DirectFile(
@@ -300,8 +304,8 @@ class LibraryScanner {
           } catch (_) {
             return null;
           }
-        },
-      )).whereType<DirectFile>());
+        })).whereType<DirectFile>(),
+      );
     }
 
     // 有界并发构建子文件夹节点和直接项目
@@ -360,7 +364,9 @@ class LibraryScanner {
     // 如果 info 指定了 preview（相对路径），优先用之
     String? resolvedPreview = scan.previewPath;
     if (info.preview != null && info.preview!.isNotEmpty) {
-      final candidate = File('$itemPath${Platform.pathSeparator}${info.preview}');
+      final candidate = File(
+        '$itemPath${Platform.pathSeparator}${info.preview}',
+      );
       if (await candidate.exists()) {
         resolvedPreview = candidate.path;
       }
@@ -416,12 +422,7 @@ class LibraryScanner {
       entries = [
         for (var i = 0; i < files.length; i++)
           if (stats[i] != null)
-            _DirEntry(
-              files[i].path,
-              false,
-              stats[i]!.size,
-              stats[i]!.modified,
-            ),
+            _DirEntry(files[i].path, false, stats[i]!.size, stats[i]!.modified),
       ];
     }
 
@@ -471,7 +472,7 @@ class LibraryScanner {
       // 大小仍计入；.source/files/ 下的附件照常计入大小与时间。
       final isSourceMetaFile =
           rel.startsWith('${SourceService.sourceDirName}/') &&
-              fileName == SourceService.fileName;
+          fileName == SourceService.fileName;
       if (!isInfoFile && !isPreviewFile && !isSourceMetaFile) {
         final modified = e.modified;
         if (latestModifiedTime == null ||

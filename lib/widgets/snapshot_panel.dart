@@ -51,8 +51,8 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     final list = _showAll
         ? await SnapshotService.listAll()
         : (_libPath.isEmpty
-            ? <SnapshotMeta>[]
-            : await SnapshotService.listFor(_libPath));
+              ? <SnapshotMeta>[]
+              : await SnapshotService.listFor(_libPath));
     if (!mounted) return;
     setState(() {
       _snapshots = list;
@@ -72,7 +72,8 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     if (_creating) return;
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
-    final defaultName = '${Strings.t('snapshot')} '
+    final defaultName =
+        '${Strings.t('snapshot')} '
         '${now.year}-${two(now.month)}-${two(now.day)} '
         '${two(now.hour)}:${two(now.minute)}';
 
@@ -133,7 +134,10 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(Strings.t('deleteSnapshot'), style: const TextStyle(fontSize: 15)),
+        title: Text(
+          Strings.t('deleteSnapshot'),
+          style: const TextStyle(fontSize: 15),
+        ),
         content: Text(Strings.tn('deleteSnapshotConfirm', {'name': meta.name})),
         actions: [
           TextButton(
@@ -190,7 +194,11 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
               padding: const EdgeInsets.fromLTRB(12, 8, 8, 4),
               child: Row(
                 children: [
-                  Icon(Icons.photo_camera, size: 15, color: cs.onSurfaceVariant),
+                  Icon(
+                    Icons.photo_camera,
+                    size: 15,
+                    color: cs.onSurfaceVariant,
+                  ),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -208,7 +216,10 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                         setState(() => _showAll = false);
                         _refresh();
                       },
-                      child: Text(Strings.t('back'), style: const TextStyle(fontSize: 12)),
+                      child: Text(
+                        Strings.t('back'),
+                        style: const TextStyle(fontSize: 12),
+                      ),
                     )
                   else
                     TextButton.icon(
@@ -231,61 +242,63 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                       child: Center(child: CircularProgressIndicator()),
                     )
                   : _snapshots.isEmpty
-                      ? Padding(
-                          padding: const EdgeInsets.all(20),
-                          child: Center(
-                            child: Text(
-                              _showAll
-                                  ? Strings.t('noSnapshotsAll')
-                                  : Strings.t('noSnapshots'),
-                              style: TextStyle(
-                                  fontSize: 11, color: Colors.grey.shade500),
-                            ),
+                  ? Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Center(
+                        child: Text(
+                          _showAll
+                              ? Strings.t('noSnapshotsAll')
+                              : Strings.t('noSnapshots'),
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade500,
                           ),
-                        )
-                      : (_showAll
-                          ? SmoothScroll(
-                              builder: (context, controller, physics) => ListView(
-                                controller: controller,
-                                physics: physics,
-                                // 注意：不能用 shrinkWrap，否则内容超出面板高度时
-                                // 会撑高 SmoothScroll 的 Stack 造成 RenderFlex 溢出。
-                                children: [
-                                  for (final meta in _snapshots)
-                                    _buildTile(meta, showLibrary: true),
-                                ],
-                              ),
-                            )
-                          : SmoothScroll(
-                              builder: (context, controller, physics) =>
-                                  ReorderableListView.builder(
-                                scrollController: controller,
-                                physics: physics,
-                                buildDefaultDragHandles: false,
-                                onReorder: _onReorder,
-                                proxyDecorator: (child, index, animation) {
-                                  final cs = Theme.of(context).colorScheme;
-                                  return Material(
-                                    color: cs.surfaceContainerHigh,
-                                    elevation: 4,
-                                    borderRadius: BorderRadius.circular(8),
-                                    child: child,
-                                  );
-                                },
-                                itemCount: _snapshots.length,
-                                itemBuilder: (context, i) => _buildTile(
-                                  _snapshots[i],
-                                  dragHandle: ReorderableDragStartListener(
-                                    index: i,
-                                    child: Icon(
-                                      Icons.drag_indicator,
-                                      size: 15,
-                                      color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                    )
+                  : (_showAll
+                        ? SmoothScroll(
+                            builder: (context, controller, physics) => ListView(
+                              controller: controller,
+                              physics: physics,
+                              // 注意：不能用 shrinkWrap，否则内容超出面板高度时
+                              // 会撑高 SmoothScroll 的 Stack 造成 RenderFlex 溢出。
+                              children: [
+                                for (final meta in _snapshots)
+                                  _buildTile(meta, showLibrary: true),
+                              ],
+                            ),
+                          )
+                        : SmoothScroll(
+                            builder: (context, controller, physics) =>
+                                ReorderableListView.builder(
+                                  scrollController: controller,
+                                  physics: physics,
+                                  buildDefaultDragHandles: false,
+                                  onReorder: _onReorder,
+                                  proxyDecorator: (child, index, animation) {
+                                    final cs = Theme.of(context).colorScheme;
+                                    return Material(
+                                      color: cs.surfaceContainerHigh,
+                                      elevation: 4,
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: child,
+                                    );
+                                  },
+                                  itemCount: _snapshots.length,
+                                  itemBuilder: (context, i) => _buildTile(
+                                    _snapshots[i],
+                                    dragHandle: ReorderableDragStartListener(
+                                      index: i,
+                                      child: Icon(
+                                        Icons.drag_indicator,
+                                        size: 15,
+                                        color: cs.onSurfaceVariant,
+                                      ),
                                     ),
                                   ),
                                 ),
-                              ),
-                            )),
+                          )),
             ),
             const Divider(height: 1),
             // 底部：管理所有快照 / 打开快照文件夹
@@ -323,24 +336,35 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
   void _openSnapshotRoot() {
     // explorer 会把参数里的 /xxx 段当命令行开关解析；baseDir 用 '/' 拼接使
     // snapshotRoot 混用分隔符，需转成原生反斜杠，否则会回退打开"文档"。
-    final dir =
-        SnapshotService.snapshotRoot.replaceAll('/', Platform.pathSeparator);
+    final dir = SnapshotService.snapshotRoot.replaceAll(
+      '/',
+      Platform.pathSeparator,
+    );
     Process.run('explorer', [dir]);
   }
 
-  Widget _buildTile(SnapshotMeta meta, {Widget? dragHandle, bool showLibrary = false}) {
+  Widget _buildTile(
+    SnapshotMeta meta, {
+    Widget? dragHandle,
+    bool showLibrary = false,
+  }) {
     return Column(
       key: ValueKey(meta.id),
       children: [
         ListTile(
           dense: true,
-          selected: _state.isSnapshotMode &&
-              _state.activeSnapshot?.id == meta.id,
-          selectedTileColor:
-              Theme.of(context).colorScheme.primaryContainer.withValues(alpha: 0.4),
-          leading: dragHandle ??
-              Icon(Icons.photo_camera, size: 16,
-                  color: Theme.of(context).colorScheme.onSurfaceVariant),
+          selected:
+              _state.isSnapshotMode && _state.activeSnapshot?.id == meta.id,
+          selectedTileColor: Theme.of(
+            context,
+          ).colorScheme.primaryContainer.withValues(alpha: 0.4),
+          leading:
+              dragHandle ??
+              Icon(
+                Icons.photo_camera,
+                size: 16,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
           title: Text(
             showLibrary ? _libraryLabel(meta) : meta.name,
             style: const TextStyle(fontSize: 12.5),
@@ -350,14 +374,18 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
           subtitle: Text(
             '${_formatDate(meta.createdAt)} · ${_formatSize(meta.sizeBytes)}',
             style: TextStyle(
-                fontSize: 10, color: Theme.of(context).colorScheme.onSurfaceVariant),
+              fontSize: 10,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),
           onTap: () => _enter(meta),
           trailing: InkWell(
             onTap: () {
-              setState(() => _expandedId = _expandedId == meta.id ? null : meta.id);
+              setState(
+                () => _expandedId = _expandedId == meta.id ? null : meta.id,
+              );
             },
             borderRadius: BorderRadius.circular(14),
             child: Padding(
@@ -374,7 +402,9 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
           curve: Curves.easeOut,
           child: _renamingId == meta.id
               ? _buildRenameRow(meta)
-              : (_expandedId == meta.id ? _buildMenu(meta) : const SizedBox(width: double.infinity)),
+              : (_expandedId == meta.id
+                    ? _buildMenu(meta)
+                    : const SizedBox(width: double.infinity)),
         ),
       ],
     );
@@ -401,9 +431,13 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: Strings.t('snapshotName'),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-                  border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                 ),
                 onSubmitted: (_) => _confirmRename(meta),
               ),
@@ -453,7 +487,8 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     );
   }
 
-  Widget _menuItem(BuildContext context, {
+  Widget _menuItem(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required VoidCallback onTap,
@@ -524,7 +559,10 @@ class _SnapshotCreateDialogState extends State<_SnapshotCreateDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(Strings.t('createSnapshot'), style: const TextStyle(fontSize: 15)),
+      title: Text(
+        Strings.t('createSnapshot'),
+        style: const TextStyle(fontSize: 15),
+      ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -533,7 +571,9 @@ class _SnapshotCreateDialogState extends State<_SnapshotCreateDialog> {
             autofocus: true,
             decoration: InputDecoration(
               labelText: Strings.t('snapshotName'),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             style: const TextStyle(fontSize: 13),
             onSubmitted: (_) => _submit(),
@@ -543,7 +583,9 @@ class _SnapshotCreateDialogState extends State<_SnapshotCreateDialog> {
             controller: _noteCtrl,
             decoration: InputDecoration(
               labelText: Strings.t('snapshotNote'),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             style: const TextStyle(fontSize: 13),
             maxLines: 2,

@@ -39,7 +39,8 @@ class ItemVersionMeta {
           ? json['name'] as String
           : fallbackId,
       note: json['note'] as String? ?? '',
-      createdAt: DateTime.tryParse(json['createdAt'] as String? ?? '') ??
+      createdAt:
+          DateTime.tryParse(json['createdAt'] as String? ?? '') ??
           fallbackCreatedAt,
       projectName: json['projectName'] as String? ?? '',
       fileCount: (json['fileCount'] as num?)?.toInt() ?? 0,
@@ -50,17 +51,17 @@ class ItemVersionMeta {
   }
 
   Map<String, dynamic> toJson() => {
-        'version': 1,
-        'id': id,
-        'name': name,
-        'note': note,
-        'createdAt': createdAt.toIso8601String(),
-        'projectName': projectName,
-        'fileCount': fileCount,
-        'hasSource': hasSource,
-        'hasPreview': hasPreview,
-        'previewFile': previewFile,
-      };
+    'version': 1,
+    'id': id,
+    'name': name,
+    'note': note,
+    'createdAt': createdAt.toIso8601String(),
+    'projectName': projectName,
+    'fileCount': fileCount,
+    'hasSource': hasSource,
+    'hasPreview': hasPreview,
+    'previewFile': previewFile,
+  };
 }
 
 /// 版本内记录的单个文件/目录（对应 files.json 的 files 数组）。
@@ -81,18 +82,19 @@ class VersionFileEntry {
     return VersionFileEntry(
       path: json['path'] as String? ?? '',
       sizeInBytes: (json['size'] as num?)?.toInt() ?? 0,
-      modifiedTime: DateTime.tryParse(json['modified'] as String? ?? '') ??
+      modifiedTime:
+          DateTime.tryParse(json['modified'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       isDir: json['dir'] as bool? ?? false,
     );
   }
 
   Map<String, dynamic> toJson() => {
-        'path': path,
-        'size': sizeInBytes,
-        'modified': modifiedTime.toIso8601String(),
-        'dir': isDir,
-      };
+    'path': path,
+    'size': sizeInBytes,
+    'modified': modifiedTime.toIso8601String(),
+    'dir': isDir,
+  };
 }
 
 /// 加载后的完整版本内容。

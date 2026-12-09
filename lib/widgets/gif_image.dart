@@ -90,16 +90,12 @@ class _GifImageState extends State<GifImage> {
     _recheckTimer?.cancel(); // 防重入
     final renderBox = context.findRenderObject() as RenderBox?;
     final scrollable = Scrollable.maybeOf(context);
-    final viewportBox =
-        scrollable?.context.findRenderObject() as RenderBox?;
-    if (renderBox == null ||
-        viewportBox == null ||
-        !renderBox.attached) {
+    final viewportBox = scrollable?.context.findRenderObject() as RenderBox?;
+    if (renderBox == null || viewportBox == null || !renderBox.attached) {
       return;
     }
 
-    final origin =
-        renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
+    final origin = renderBox.localToGlobal(Offset.zero, ancestor: viewportBox);
     final selfRect = origin & renderBox.size;
     final viewportRect = Offset.zero & viewportBox.size;
     final visible = selfRect.overlaps(viewportRect);
@@ -169,7 +165,6 @@ class _GifImageState extends State<GifImage> {
           widget.errorBuilder?.call(context) ?? const SizedBox.shrink(),
     );
   }
-
 }
 
 /// 只读取图片第一帧的 [ImageProvider]。
@@ -190,7 +185,9 @@ class _FirstFrameFileImage extends ImageProvider<_FirstFrameFileImage> {
 
   @override
   ImageStreamCompleter loadImage(
-      _FirstFrameFileImage key, ImageDecoderCallback decode) {
+    _FirstFrameFileImage key,
+    ImageDecoderCallback decode,
+  ) {
     return OneFrameImageStreamCompleter(
       _loadAsync(key, decode),
       informationCollector: () => <DiagnosticsNode>[
@@ -200,18 +197,22 @@ class _FirstFrameFileImage extends ImageProvider<_FirstFrameFileImage> {
   }
 
   Future<ImageInfo> _loadAsync(
-      _FirstFrameFileImage key, ImageDecoderCallback decode) async {
+    _FirstFrameFileImage key,
+    ImageDecoderCallback decode,
+  ) async {
     assert(key == this);
-    final ui.ImmutableBuffer buffer =
-        await ui.ImmutableBuffer.fromFilePath(file.path);
+    final ui.ImmutableBuffer buffer = await ui.ImmutableBuffer.fromFilePath(
+      file.path,
+    );
     final int? width = targetWidth;
     final ui.Codec codec = await decode(
       buffer,
       getTargetSize: width == null
           ? null
           : (int intrinsicWidth, int intrinsicHeight) {
-              final int target =
-                  width > intrinsicWidth ? intrinsicWidth : width;
+              final int target = width > intrinsicWidth
+                  ? intrinsicWidth
+                  : width;
               return ui.TargetImageSize(width: target);
             },
     );
@@ -236,7 +237,11 @@ class _FirstFrameFileImage extends ImageProvider<_FirstFrameFileImage> {
     canvas.drawImageRect(
       original,
       ui.Rect.fromLTWH(
-          0, 0, original.width.toDouble(), original.height.toDouble()),
+        0,
+        0,
+        original.width.toDouble(),
+        original.height.toDouble(),
+      ),
       ui.Rect.fromLTWH(0, 0, width.toDouble(), targetHeight.toDouble()),
       ui.Paint()..filterQuality = ui.FilterQuality.medium,
     );

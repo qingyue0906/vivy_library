@@ -33,8 +33,14 @@ class FilePropertiesDialog extends StatelessWidget {
                 _buildRow(Strings.t('propFileName'), _baseName(file.path)),
                 _buildRow(Strings.t('propLocation'), _dirName(file.path)),
                 _buildRow(Strings.t('propSize'), _formatSize(size)),
-                _buildRow(Strings.t('propModified'), _formatDate(stat.modified)),
-                _buildRow(Strings.t('propAccessed'), _formatDate(stat.accessed)),
+                _buildRow(
+                  Strings.t('propModified'),
+                  _formatDate(stat.modified),
+                ),
+                _buildRow(
+                  Strings.t('propAccessed'),
+                  _formatDate(stat.accessed),
+                ),
                 // 注意:Windows 上 FileStat 没有单独的"创建时间"字段,
                 // changed 在 Windows 上实际反映的是文件元数据变化时间,
                 // 不完全等价于资源管理器属性框里的"创建时间",这里如实标注用途
@@ -84,9 +90,10 @@ class FilePropertiesDialog extends StatelessWidget {
             child: Text(
               label,
               style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.grey.shade600,
-                  fontWeight: FontWeight.w500),
+                fontSize: 12,
+                color: Colors.grey.shade600,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
           Expanded(

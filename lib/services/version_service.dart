@@ -80,15 +80,18 @@ class VersionService {
         final metaFile = File(p.join(e.path, metaFileName));
         if (!await metaFile.exists()) continue;
         try {
-          final decoded =
-              jsonDecode(await metaFile.readAsString(encoding: utf8));
+          final decoded = jsonDecode(
+            await metaFile.readAsString(encoding: utf8),
+          );
           if (decoded is! Map<String, dynamic>) continue;
           final stat = await e.stat();
-          result.add(ItemVersionMeta.fromJson(
-            decoded,
-            fallbackId: id,
-            fallbackCreatedAt: stat.modified,
-          ));
+          result.add(
+            ItemVersionMeta.fromJson(
+              decoded,
+              fallbackId: id,
+              fallbackCreatedAt: stat.modified,
+            ),
+          );
         } catch (_) {
           // 单个版本损坏不影响其它版本。
         }
@@ -98,10 +101,7 @@ class VersionService {
     return result;
   }
 
-  static Future<ItemVersionData?> load(
-    String itemPath,
-    String id,
-  ) async {
+  static Future<ItemVersionData?> load(String itemPath, String id) async {
     final dir = Directory(versionDirOf(itemPath, id));
     if (!await dir.exists()) return null;
 
@@ -125,8 +125,7 @@ class VersionService {
     try {
       final infoFile = File(p.join(dir.path, infoFileName));
       if (await infoFile.exists()) {
-        final decoded =
-            jsonDecode(await infoFile.readAsString(encoding: utf8));
+        final decoded = jsonDecode(await infoFile.readAsString(encoding: utf8));
         if (decoded is Map<String, dynamic>) {
           info = ItemInfo.fromJson(decoded, ItemInfo.hardcodedDefaults);
         }
@@ -137,8 +136,9 @@ class VersionService {
     try {
       final sourceFile = File(p.join(dir.path, sourceFileName));
       if (await sourceFile.exists()) {
-        final decoded =
-            jsonDecode(await sourceFile.readAsString(encoding: utf8));
+        final decoded = jsonDecode(
+          await sourceFile.readAsString(encoding: utf8),
+        );
         if (decoded is Map<String, dynamic>) {
           source = SourceBundle.fromJson(decoded);
         }
@@ -149,8 +149,9 @@ class VersionService {
     try {
       final filesFile = File(p.join(dir.path, filesFileName));
       if (await filesFile.exists()) {
-        final decoded =
-            jsonDecode(await filesFile.readAsString(encoding: utf8));
+        final decoded = jsonDecode(
+          await filesFile.readAsString(encoding: utf8),
+        );
         final raw = decoded is Map<String, dynamic> ? decoded['files'] : null;
         for (final f in (raw as List<dynamic>? ?? const [])) {
           if (f is Map<String, dynamic>) {
@@ -165,10 +166,10 @@ class VersionService {
     try {
       final subFile = File(p.join(dir.path, subprojectsFileName));
       if (await subFile.exists()) {
-        final decoded =
-            jsonDecode(await subFile.readAsString(encoding: utf8));
+        final decoded = jsonDecode(await subFile.readAsString(encoding: utf8));
         if (decoded is Map<String, dynamic>) {
-          for (final raw in (decoded['subprojects'] as List<dynamic>? ?? const [])) {
+          for (final raw
+              in (decoded['subprojects'] as List<dynamic>? ?? const [])) {
             if (raw is Map<String, dynamic>) {
               subprojects.add(SubprojectEntry.fromJson(raw));
             }
@@ -183,7 +184,8 @@ class VersionService {
     if (await sourceFilesDir.exists()) {
       sourceFiles.addAll(await _scanSourceFiles(sourceFilesDir));
       sourceFiles.sort(
-          (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
+        (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()),
+      );
     }
 
     String? previewPath;
@@ -250,17 +252,15 @@ class VersionService {
       try {
         subprojects = await SubprojectService.scan(item.path);
       } catch (_) {}
-      await _writeJson(
-        File(p.join(tempDir.path, subprojectsFileName)),
-        {
-          'subprojects': [for (final s in subprojects.entries) s.toJson()],
-          'truncated': subprojects.truncated,
-        },
-      );
+      await _writeJson(File(p.join(tempDir.path, subprojectsFileName)), {
+        'subprojects': [for (final s in subprojects.entries) s.toJson()],
+        'truncated': subprojects.truncated,
+      });
 
       // 来源信息 + 附件本体。
-      final hasSource =
-          await Directory(SourceService.sourceDirOf(item.path)).exists();
+      final hasSource = await Directory(
+        SourceService.sourceDirOf(item.path),
+      ).exists();
       if (hasSource) {
         final bundle = await SourceService.load(item.path);
         final sourceFilesSrc = Directory(SourceService.filesDirOf(item.path));
@@ -268,17 +268,21 @@ class VersionService {
           final destRoot = Directory(p.join(tempDir.path, sourceFilesDirName));
           await _copyDirectory(sourceFilesSrc, destRoot);
         }
-        final rewritten = bundle.copyWith(entries: [
-          for (final e in bundle.entries)
-            e.copyWith(attachments: [
-              for (final a in e.attachments)
-                if (a.startsWith('${SourceService.filesDirName}/'))
-                  '$sourceFilesDirName/'
-                      '${a.substring(SourceService.filesDirName.length + 1)}'
-                else
-                  a,
-            ]),
-        ]);
+        final rewritten = bundle.copyWith(
+          entries: [
+            for (final e in bundle.entries)
+              e.copyWith(
+                attachments: [
+                  for (final a in e.attachments)
+                    if (a.startsWith('${SourceService.filesDirName}/'))
+                      '$sourceFilesDirName/'
+                          '${a.substring(SourceService.filesDirName.length + 1)}'
+                    else
+                      a,
+                ],
+              ),
+          ],
+        );
         await _writeJson(
           File(p.join(tempDir.path, sourceFileName)),
           rewritten.toJson(),
@@ -289,7 +293,8 @@ class VersionService {
       final files = <VersionFileEntry>[];
       await _collectFiles(Directory(item.path), '', files, 0);
       files.sort(
-          (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()));
+        (a, b) => a.path.toLowerCase().compareTo(b.path.toLowerCase()),
+      );
       final fileCount = files.where((e) => !e.isDir).length;
       await _writeJson(File(p.join(tempDir.path, filesFileName)), {
         'version': 1,
@@ -308,10 +313,7 @@ class VersionService {
         hasPreview: previewFile != null,
         previewFile: previewFile,
       );
-      await _writeJson(
-        File(p.join(tempDir.path, metaFileName)),
-        meta.toJson(),
-      );
+      await _writeJson(File(p.join(tempDir.path, metaFileName)), meta.toJson());
 
       await tempDir.rename(finalDir.path);
       setHiddenDirectory(root.path);
@@ -328,7 +330,8 @@ class VersionService {
     while (true) {
       final now = DateTime.now();
       String two(int v) => v.toString().padLeft(2, '0');
-      final base = '${now.year}${two(now.month)}${two(now.day)}-'
+      final base =
+          '${now.year}${two(now.month)}${two(now.day)}-'
           '${two(now.hour)}${two(now.minute)}${two(now.second)}';
       final candidate = '$base-${_randomHex(4)}';
       if (!await Directory(versionDirOf(itemPath, candidate)).exists()) {
@@ -369,11 +372,9 @@ class VersionService {
         } catch (_) {
           modified = DateTime.now();
         }
-        out.add(VersionFileEntry(
-          path: childRel,
-          modifiedTime: modified,
-          isDir: true,
-        ));
+        out.add(
+          VersionFileEntry(path: childRel, modifiedTime: modified, isDir: true),
+        );
         if (depth < maxNestedDepth) {
           await _collectFiles(e, childRel, out, depth + 1);
         }
@@ -382,11 +383,13 @@ class VersionService {
         if (rel.isEmpty && _isMetadataFile(name)) continue;
         try {
           final stat = await e.stat();
-          out.add(VersionFileEntry(
-            path: childRel,
-            sizeInBytes: stat.size,
-            modifiedTime: stat.modified,
-          ));
+          out.add(
+            VersionFileEntry(
+              path: childRel,
+              sizeInBytes: stat.size,
+              modifiedTime: stat.modified,
+            ),
+          );
         } catch (_) {}
       }
     }
@@ -401,10 +404,7 @@ class VersionService {
     return false;
   }
 
-  static Future<int> _copyDirectory(
-    Directory src,
-    Directory dest,
-  ) async {
+  static Future<int> _copyDirectory(Directory src, Directory dest) async {
     final files = <File>[];
     await for (final e in src.list(recursive: true, followLinks: false)) {
       if (e is File) files.add(e);
@@ -422,9 +422,7 @@ class VersionService {
     return copied;
   }
 
-  static Future<List<VersionFileEntry>> _scanSourceFiles(
-    Directory dir,
-  ) async {
+  static Future<List<VersionFileEntry>> _scanSourceFiles(Directory dir) async {
     final out = <VersionFileEntry>[];
     try {
       await for (final e in dir.list(recursive: true, followLinks: false)) {
@@ -432,11 +430,13 @@ class VersionService {
         final rel = p.relative(e.path, from: dir.path).replaceAll('\\', '/');
         try {
           final stat = await e.stat();
-          out.add(VersionFileEntry(
-            path: '$sourceFilesDirName/$rel',
-            sizeInBytes: stat.size,
-            modifiedTime: stat.modified,
-          ));
+          out.add(
+            VersionFileEntry(
+              path: '$sourceFilesDirName/$rel',
+              sizeInBytes: stat.size,
+              modifiedTime: stat.modified,
+            ),
+          );
         } catch (_) {}
       }
     } catch (_) {}
@@ -457,10 +457,7 @@ class VersionService {
     return null;
   }
 
-  static Future<void> _writeJson(
-    File file,
-    Map<String, dynamic> json,
-  ) async {
+  static Future<void> _writeJson(File file, Map<String, dynamic> json) async {
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert(json),
       encoding: utf8,

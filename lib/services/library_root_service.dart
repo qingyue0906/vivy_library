@@ -11,14 +11,19 @@ class LibraryRootService {
     if (jsonString == null) return [];
     try {
       final decoded = jsonDecode(jsonString) as List<dynamic>;
-      return decoded.map((e) => LibraryRoot.fromJson(e as Map<String, dynamic>)).toList();
+      return decoded
+          .map((e) => LibraryRoot.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (_) {
       return [];
     }
   }
 
   Future<void> saveAll(List<LibraryRoot> roots) async {
-    await AppDataService.setString(_listKey, jsonEncode(roots.map((e) => e.toJson()).toList()));
+    await AppDataService.setString(
+      _listKey,
+      jsonEncode(roots.map((e) => e.toJson()).toList()),
+    );
   }
 
   Future<List<LibraryRoot>> addRoot(LibraryRoot root) async {

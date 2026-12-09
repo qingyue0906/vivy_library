@@ -79,7 +79,8 @@ class _EditDialogState extends State<EditDialog> {
     _classInputCtrl = TextEditingController();
     _tagInputCtrl = TextEditingController();
     if (widget.folderTargets.isNotEmpty && !widget.isBatch) {
-      final info = widget.folderTargets.first.info ??
+      final info =
+          widget.folderTargets.first.info ??
           ItemInfo.defaults(widget.folderTargets.first.name);
       _titleCtrl = TextEditingController(text: info.title);
       _descCtrl = TextEditingController(text: info.description);
@@ -151,11 +152,15 @@ class _EditDialogState extends State<EditDialog> {
       title: Text(
         widget.folderTargets.isNotEmpty
             ? widget.isBatch
-                ? Strings.tn('batchEditFolder', {'n': '${widget.folderTargets.length}'})
-                : Strings.tn('editFolder', {'name': widget.folderTargets.first.name})
+                  ? Strings.tn('batchEditFolder', {
+                      'n': '${widget.folderTargets.length}',
+                    })
+                  : Strings.tn('editFolder', {
+                      'name': widget.folderTargets.first.name,
+                    })
             : widget.isBatch
-                ? Strings.tn('batchEdit', {'n': '${widget.targets.length}'})
-                : Strings.tn('editItem', {'name': widget.targets.first.info.title}),
+            ? Strings.tn('batchEdit', {'n': '${widget.targets.length}'})
+            : Strings.tn('editItem', {'name': widget.targets.first.info.title}),
         style: const TextStyle(fontSize: 14),
       ),
       content: SizedBox(
@@ -168,87 +173,132 @@ class _EditDialogState extends State<EditDialog> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-              if (!widget.isBatch) ...[
-                _buildField(Strings.t('title'), _titleCtrl),
+                if (!widget.isBatch) ...[
+                  _buildField(Strings.t('title'), _titleCtrl),
+                  const SizedBox(height: 8),
+                  _buildField(Strings.t('description'), _descCtrl, maxLines: 4),
+                  const SizedBox(height: 8),
+                  _buildAutoField(
+                    label: Strings.t('creator'),
+                    controller: _creatorCtrl,
+                    options: widget.state.uniqueCreators,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                if (widget.isBatch) ...[
+                  _buildCheckableField(
+                    Strings.t('description'),
+                    _cbDesc,
+                    _buildField('', _descCtrl, maxLines: 4),
+                    id: _kDesc,
+                  ),
+                  const SizedBox(height: 6),
+                  _buildCheckableField(
+                    Strings.t('creator'),
+                    _cbCreator,
+                    _buildAutoField(
+                      label: '',
+                      controller: _creatorCtrl,
+                      options: widget.state.uniqueCreators,
+                    ),
+                    id: _kCreator,
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                _buildRowFields(
+                  _buildAutoField(
+                    label: Strings.t('type'),
+                    controller: _typeCtrl,
+                    options: widget.state.uniqueTypes,
+                    isBatch: widget.isBatch,
+                    checked: _cbType,
+                    onCheckedChanged: (v) => _cbType = v,
+                    id: _kType,
+                  ),
+                  _buildAutoField(
+                    label: Strings.t('contentRating'),
+                    controller: _contentRatingCtrl,
+                    options: widget.state.uniqueContentRatings,
+                    isBatch: widget.isBatch,
+                    checked: _cbContentRating,
+                    onCheckedChanged: (v) => _cbContentRating = v,
+                    id: _kContentRating,
+                  ),
+                ),
                 const SizedBox(height: 8),
-                _buildField(Strings.t('description'), _descCtrl, maxLines: 4),
+                if (!widget.isBatch) _buildRatingSlider(),
+                if (widget.isBatch)
+                  _buildCheckableField(
+                    Strings.t('rating'),
+                    _cbRating,
+                    _buildRatingSlider(),
+                    id: _kRating,
+                  ),
                 const SizedBox(height: 8),
-                _buildAutoField(label: Strings.t('creator'), controller: _creatorCtrl, options: widget.state.uniqueCreators),
+                _buildChipSection(
+                  isClass: true,
+                  label: Strings.t('classLabel'),
+                  values: _classes,
+                  showInput: _showClassInput,
+                  suggestions: widget.state.uniqueClasses,
+                  inputCtrl: _classInputCtrl,
+                  onChanged: (v) => setState(() => _classes = v),
+                  onShowInputChanged: (v) =>
+                      setState(() => _showClassInput = v),
+                  isBatch: widget.isBatch,
+                  checked: _cbClass,
+                  onCheckedChanged: (v) => _cbClass = v,
+                  mode: _classMode,
+                  onModeChanged: (v) => _classMode = v,
+                ),
                 const SizedBox(height: 8),
+                _buildChipSection(
+                  isClass: false,
+                  label: Strings.t('tags'),
+                  values: _tags,
+                  showInput: _showTagInput,
+                  suggestions: widget.state.uniqueTags,
+                  inputCtrl: _tagInputCtrl,
+                  onChanged: (v) => setState(() => _tags = v),
+                  onShowInputChanged: (v) => setState(() => _showTagInput = v),
+                  isBatch: widget.isBatch,
+                  checked: _cbTags,
+                  onCheckedChanged: (v) => _cbTags = v,
+                  mode: _tagsMode,
+                  onModeChanged: (v) => _tagsMode = v,
+                ),
+                const SizedBox(height: 8),
+                _buildStarField(widget.isBatch),
+                const SizedBox(height: 8),
+                _buildAdvancedToggle(),
+                if (_showAdvanced) ...[
+                  const SizedBox(height: 8),
+                  _buildDefineField(widget.isBatch),
+                  const SizedBox(height: 8),
+                  _buildPreviewField(widget.isBatch),
+                  const SizedBox(height: 8),
+                  _buildReferenceSection(),
+                ],
               ],
-              if (widget.isBatch) ...[
-                _buildCheckableField(Strings.t('description'), _cbDesc, _buildField('', _descCtrl, maxLines: 4), id: _kDesc),
-                const SizedBox(height: 6),
-                _buildCheckableField(Strings.t('creator'), _cbCreator, _buildAutoField(label: '', controller: _creatorCtrl, options: widget.state.uniqueCreators), id: _kCreator),
-                const SizedBox(height: 6),
-              ],
-              _buildRowFields(
-                _buildAutoField(label: Strings.t('type'), controller: _typeCtrl, options: widget.state.uniqueTypes, isBatch: widget.isBatch, checked: _cbType, onCheckedChanged: (v) => _cbType = v, id: _kType),
-                _buildAutoField(label: Strings.t('contentRating'), controller: _contentRatingCtrl, options: widget.state.uniqueContentRatings, isBatch: widget.isBatch, checked: _cbContentRating, onCheckedChanged: (v) => _cbContentRating = v, id: _kContentRating),
-              ),
-              const SizedBox(height: 8),
-              if (!widget.isBatch) _buildRatingSlider(),
-              if (widget.isBatch) _buildCheckableField(Strings.t('rating'), _cbRating, _buildRatingSlider(), id: _kRating),
-              const SizedBox(height: 8),
-              _buildChipSection(
-                isClass: true,
-                label: Strings.t('classLabel'),
-                values: _classes,
-                showInput: _showClassInput,
-                suggestions: widget.state.uniqueClasses,
-                inputCtrl: _classInputCtrl,
-                onChanged: (v) => setState(() => _classes = v),
-                onShowInputChanged: (v) => setState(() => _showClassInput = v),
-                isBatch: widget.isBatch,
-                checked: _cbClass,
-                onCheckedChanged: (v) => _cbClass = v,
-                mode: _classMode,
-                onModeChanged: (v) => _classMode = v,
-              ),
-              const SizedBox(height: 8),
-              _buildChipSection(
-                isClass: false,
-                label: Strings.t('tags'),
-                values: _tags,
-                showInput: _showTagInput,
-                suggestions: widget.state.uniqueTags,
-                inputCtrl: _tagInputCtrl,
-                onChanged: (v) => setState(() => _tags = v),
-                onShowInputChanged: (v) => setState(() => _showTagInput = v),
-                isBatch: widget.isBatch,
-                checked: _cbTags,
-                onCheckedChanged: (v) => _cbTags = v,
-                mode: _tagsMode,
-                onModeChanged: (v) => _tagsMode = v,
-              ),
-              const SizedBox(height: 8),
-              _buildStarField(widget.isBatch),
-              const SizedBox(height: 8),
-              _buildAdvancedToggle(),
-              if (_showAdvanced) ...[
-                const SizedBox(height: 8),
-                _buildDefineField(widget.isBatch),
-                const SizedBox(height: 8),
-                _buildPreviewField(widget.isBatch),
-                const SizedBox(height: 8),
-                _buildReferenceSection(),
-              ],
-            ],
+            ),
           ),
         ),
       ),
-    ),
       actionsPadding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: _isSaving ? null : _save,
           child: _isSaving
               ? const SizedBox(
-                  width: 14, height: 14,
+                  width: 14,
+                  height: 14,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
               : Text(Strings.t('save'), style: const TextStyle(fontSize: 12)),
@@ -277,7 +327,9 @@ class _EditDialogState extends State<EditDialog> {
       },
       onSelected: (selection) {
         controller.text = selection;
-        controller.selection = TextSelection.collapsed(offset: selection.length);
+        controller.selection = TextSelection.collapsed(
+          offset: selection.length,
+        );
       },
       fieldViewBuilder: (context, acController, focusNode, onSubmitted) {
         return TextField(
@@ -298,22 +350,32 @@ class _EditDialogState extends State<EditDialog> {
             child: SizedBox(
               height: (opts.length * 32).clamp(0, 160).toDouble(),
               child: SmoothScroll(
-                builder: (context, scrollController, physics) => ListView.builder(
-                  controller: scrollController,
-                  physics: physics,
-                  padding: EdgeInsets.zero,
-                  itemCount: opts.length,
-                  itemBuilder: (context, index) {
-                    final option = opts.elementAt(index);
-                    return InkWell(
-                      onTap: () => onSelected(option),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                        child: Text(option, style: TextStyle(fontSize: 12, color: cs.onSurface)),
-                      ),
-                    );
-                  },
-                ),
+                builder: (context, scrollController, physics) =>
+                    ListView.builder(
+                      controller: scrollController,
+                      physics: physics,
+                      padding: EdgeInsets.zero,
+                      itemCount: opts.length,
+                      itemBuilder: (context, index) {
+                        final option = opts.elementAt(index);
+                        return InkWell(
+                          onTap: () => onSelected(option),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
+                            child: Text(
+                              option,
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
               ),
             ),
           ),
@@ -331,14 +393,22 @@ class _EditDialogState extends State<EditDialog> {
         if (label.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
         content,
       ],
     );
   }
 
-  Widget _buildCheckableField(String label, bool checked, Widget child, {String? id}) {
+  Widget _buildCheckableField(
+    String label,
+    bool checked,
+    Widget child, {
+    String? id,
+  }) {
     final cs = Theme.of(context).colorScheme;
     final showLabel = label.isNotEmpty && id != _kRating;
     return Column(
@@ -347,7 +417,10 @@ class _EditDialogState extends State<EditDialog> {
         if (showLabel)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -358,14 +431,23 @@ class _EditDialogState extends State<EditDialog> {
               child: Checkbox(
                 value: checked,
                 onChanged: (v) => setState(() {
-                  if (id == _kDesc) { _cbDesc = v ?? false; }
-                  else if (id == _kCreator) { _cbCreator = v ?? false; }
-                  else if (id == _kRating) { _cbRating = v ?? false; }
-                  else if (id == _kType) { _cbType = v ?? false; }
-                  else if (id == _kContentRating) { _cbContentRating = v ?? false; }
-                  else if (id == _kDefine) { _cbDefine = v ?? false; }
-                  else if (id == _kPreview) { _cbPreview = v ?? false; }
-                  else if (id == _kStar) { _cbStar = v ?? false; }
+                  if (id == _kDesc) {
+                    _cbDesc = v ?? false;
+                  } else if (id == _kCreator) {
+                    _cbCreator = v ?? false;
+                  } else if (id == _kRating) {
+                    _cbRating = v ?? false;
+                  } else if (id == _kType) {
+                    _cbType = v ?? false;
+                  } else if (id == _kContentRating) {
+                    _cbContentRating = v ?? false;
+                  } else if (id == _kDefine) {
+                    _cbDefine = v ?? false;
+                  } else if (id == _kPreview) {
+                    _cbPreview = v ?? false;
+                  } else if (id == _kStar) {
+                    _cbStar = v ?? false;
+                  }
                 }),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -388,7 +470,11 @@ class _EditDialogState extends State<EditDialog> {
     );
   }
 
-  Widget _buildField(String label, TextEditingController ctrl, {int maxLines = 1}) {
+  Widget _buildField(
+    String label,
+    TextEditingController ctrl, {
+    int maxLines = 1,
+  }) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -396,7 +482,10 @@ class _EditDialogState extends State<EditDialog> {
         if (label.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
         TextField(
           controller: ctrl,
@@ -433,22 +522,36 @@ class _EditDialogState extends State<EditDialog> {
           runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ...values.map((v) => Chip(
-              label: Text(v, style: TextStyle(fontSize: 11, color: cs.onSurface)),
-              deleteIcon: Icon(Icons.close, size: 14, color: cs.onSurfaceVariant),
-              onDeleted: () => onChanged(values.where((x) => x != v).toList()),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              labelPadding: const EdgeInsets.only(left: 4, right: 2),
-            )),
+            ...values.map(
+              (v) => Chip(
+                label: Text(
+                  v,
+                  style: TextStyle(fontSize: 11, color: cs.onSurface),
+                ),
+                deleteIcon: Icon(
+                  Icons.close,
+                  size: 14,
+                  color: cs.onSurfaceVariant,
+                ),
+                onDeleted: () =>
+                    onChanged(values.where((x) => x != v).toList()),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                labelPadding: const EdgeInsets.only(left: 4, right: 2),
+              ),
+            ),
             if (showInput)
               _buildInlineChipInput(
                 controller: inputCtrl,
                 suggestions: suggestions,
                 currentValues: values,
                 onAdd: (v) {
-                  final parts = v.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+                  final parts = v
+                      .split(',')
+                      .map((s) => s.trim())
+                      .where((s) => s.isNotEmpty)
+                      .toList();
                   final newValues = List<String>.from(values);
                   var added = false;
                   for (final part in parts) {
@@ -469,7 +572,10 @@ class _EditDialogState extends State<EditDialog> {
             if (!showInput)
               ActionChip(
                 avatar: Icon(Icons.add, size: 14, color: cs.primary),
-                label: Text(Strings.t('add'), style: TextStyle(fontSize: 11, color: cs.primary)),
+                label: Text(
+                  Strings.t('add'),
+                  style: TextStyle(fontSize: 11, color: cs.primary),
+                ),
                 onPressed: () => onShowInputChanged(true),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -486,7 +592,10 @@ class _EditDialogState extends State<EditDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
           content,
         ],
@@ -499,7 +608,10 @@ class _EditDialogState extends State<EditDialog> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -510,8 +622,11 @@ class _EditDialogState extends State<EditDialog> {
               child: Checkbox(
                 value: checked,
                 onChanged: (v) => setState(() {
-                  if (isClass) { _cbClass = v ?? false; }
-                  else { _cbTags = v ?? false; }
+                  if (isClass) {
+                    _cbClass = v ?? false;
+                  } else {
+                    _cbTags = v ?? false;
+                  }
                 }),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -526,8 +641,11 @@ class _EditDialogState extends State<EditDialog> {
             padding: const EdgeInsets.only(left: 24),
             child: _buildModeRadios(mode, (v) {
               setState(() {
-                if (isClass) { _classMode = v; }
-                else { _tagsMode = v; }
+                if (isClass) {
+                  _classMode = v;
+                } else {
+                  _tagsMode = v;
+                }
               });
             }),
           ),
@@ -548,9 +666,11 @@ class _EditDialogState extends State<EditDialog> {
     return Autocomplete<String>(
       optionsBuilder: (textEditingValue) {
         final text = textEditingValue.text.toLowerCase();
-        if (text.isEmpty) return suggestions.where((s) => !currentValues.contains(s));
-        return suggestions
-            .where((s) => !currentValues.contains(s) && s.toLowerCase().contains(text));
+        if (text.isEmpty)
+          return suggestions.where((s) => !currentValues.contains(s));
+        return suggestions.where(
+          (s) => !currentValues.contains(s) && s.toLowerCase().contains(text),
+        );
       },
       onSelected: (selection) {
         onAdd(selection);
@@ -567,10 +687,18 @@ class _EditDialogState extends State<EditDialog> {
             style: TextStyle(fontSize: 11, color: cs.onSurface),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 2,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
               hintText: Strings.t('inputPlaceholder'),
-              hintStyle: TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+              hintStyle: TextStyle(
+                fontSize: 11,
+                color: cs.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
               suffixIcon: IconButton(
                 icon: Icon(Icons.check, size: 14, color: cs.primary),
                 padding: EdgeInsets.zero,
@@ -611,8 +739,14 @@ class _EditDialogState extends State<EditDialog> {
                   return InkWell(
                     onTap: () => onSelected(option),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      child: Text(option, style: TextStyle(fontSize: 11, color: cs.onSurface)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        option,
+                        style: TextStyle(fontSize: 11, color: cs.onSurface),
+                      ),
                     ),
                   );
                 },
@@ -629,8 +763,10 @@ class _EditDialogState extends State<EditDialog> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(Strings.tn('ratingValue', {'n': (_rating / 2).toStringAsFixed(1)}),
-            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+        Text(
+          Strings.tn('ratingValue', {'n': (_rating / 2).toStringAsFixed(1)}),
+          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+        ),
         const SizedBox(height: 4),
         SizedBox(
           height: 32,
@@ -684,14 +820,22 @@ class _EditDialogState extends State<EditDialog> {
       onChanged: (v) => setState(() => _define = v ?? 'item'),
     );
     if (isBatch) {
-      return _buildCheckableField(Strings.t('define'), _cbDefine, content, id: _kDefine);
+      return _buildCheckableField(
+        Strings.t('define'),
+        _cbDefine,
+        content,
+        id: _kDefine,
+      );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(Strings.t('define'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('define'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         content,
       ],
@@ -700,8 +844,12 @@ class _EditDialogState extends State<EditDialog> {
 
   Widget _buildPreviewField(bool isBatch) {
     if (isBatch) {
-      return _buildCheckableField(Strings.t('preview'), _cbPreview,
-          _buildField('', _previewCtrl), id: _kPreview);
+      return _buildCheckableField(
+        Strings.t('preview'),
+        _cbPreview,
+        _buildField('', _previewCtrl),
+        id: _kPreview,
+      );
     }
     return _buildField(Strings.t('previewHint'), _previewCtrl);
   }
@@ -720,13 +868,21 @@ class _EditDialogState extends State<EditDialog> {
       ),
     );
     if (isBatch) {
-      return _buildCheckableField(Strings.t('star'), _cbStar, content, id: _kStar);
+      return _buildCheckableField(
+        Strings.t('star'),
+        _cbStar,
+        content,
+        id: _kStar,
+      );
     }
     return Row(
       children: [
         SizedBox(
           width: 56,
-          child: Text(Strings.t('star'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('star'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         Expanded(child: content),
       ],
@@ -743,14 +899,17 @@ class _EditDialogState extends State<EditDialog> {
         children: [
           Padding(
             padding: const EdgeInsets.only(bottom: 4),
-            child: Text(Strings.t('referenceSection'),
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              Strings.t('referenceSection'),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
           ReferenceEditor(
             state: widget.state,
             references: _references,
-            currentItemPath:
-                widget.folderTargets.isEmpty ? widget.targets.first.path : null,
+            currentItemPath: widget.folderTargets.isEmpty
+                ? widget.targets.first.path
+                : null,
             onChanged: (list) => setState(() => _references = list),
           ),
         ],
@@ -773,8 +932,10 @@ class _EditDialogState extends State<EditDialog> {
               ),
             ),
             Expanded(
-              child: Text(Strings.t('referenceSection'),
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+              child: Text(
+                Strings.t('referenceSection'),
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              ),
             ),
           ],
         ),
@@ -782,15 +943,18 @@ class _EditDialogState extends State<EditDialog> {
           const SizedBox(height: 4),
           Padding(
             padding: const EdgeInsets.only(left: 24),
-            child: _buildModeRadios(_referenceMode, (v) =>
-                setState(() => _referenceMode = v)),
+            child: _buildModeRadios(
+              _referenceMode,
+              (v) => setState(() => _referenceMode = v),
+            ),
           ),
           const SizedBox(height: 4),
           ReferenceEditor(
             state: widget.state,
             references: _references,
-            currentItemPath:
-                widget.folderTargets.isEmpty ? widget.targets.first.path : null,
+            currentItemPath: widget.folderTargets.isEmpty
+                ? widget.targets.first.path
+                : null,
             onChanged: (list) => setState(() => _references = list),
           ),
         ],
@@ -801,7 +965,12 @@ class _EditDialogState extends State<EditDialog> {
   Widget _buildModeRadios(String currentMode, ValueChanged<String> onChanged) {
     return Row(
       children: [
-        _buildRadio(Strings.t('overwrite'), 'overwrite', currentMode, onChanged),
+        _buildRadio(
+          Strings.t('overwrite'),
+          'overwrite',
+          currentMode,
+          onChanged,
+        ),
         const SizedBox(width: 8),
         _buildRadio(Strings.t('append'), 'append', currentMode, onChanged),
         const SizedBox(width: 8),
@@ -810,7 +979,12 @@ class _EditDialogState extends State<EditDialog> {
     );
   }
 
-  Widget _buildRadio(String label, String value, String currentMode, ValueChanged<String> onChanged) {
+  Widget _buildRadio(
+    String label,
+    String value,
+    String currentMode,
+    ValueChanged<String> onChanged,
+  ) {
     final cs = Theme.of(context).colorScheme;
     final selected = currentMode == value;
     return InkWell(
@@ -819,7 +993,9 @@ class _EditDialogState extends State<EditDialog> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(
-          color: selected ? cs.primaryContainer.withValues(alpha: 0.4) : Colors.transparent,
+          color: selected
+              ? cs.primaryContainer.withValues(alpha: 0.4)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(4),
           border: Border.all(color: selected ? cs.primary : cs.outlineVariant),
         ),
@@ -904,7 +1080,7 @@ class _EditDialogState extends State<EditDialog> {
             : widget.targets.first.path;
         final oldInfo = isFolder
             ? widget.folderTargets.first.info ??
-                ItemInfo.defaults(widget.folderTargets.first.name)
+                  ItemInfo.defaults(widget.folderTargets.first.name)
             : widget.targets.first.info;
         final newInfo = ItemInfo(
           uuid: oldInfo.uuid,
@@ -914,8 +1090,12 @@ class _EditDialogState extends State<EditDialog> {
           creator: _creatorCtrl.text.trim().isEmpty
               ? null
               : _creatorCtrl.text.trim(),
-          type: _typeCtrl.text.trim().isEmpty ? oldInfo.type : _typeCtrl.text.trim(),
-          contentRating: _contentRatingCtrl.text.trim().isEmpty ? oldInfo.contentRating : _contentRatingCtrl.text.trim(),
+          type: _typeCtrl.text.trim().isEmpty
+              ? oldInfo.type
+              : _typeCtrl.text.trim(),
+          contentRating: _contentRatingCtrl.text.trim().isEmpty
+              ? oldInfo.contentRating
+              : _contentRatingCtrl.text.trim(),
           rating: _rating,
           tags: _tags,
           classes: _classes,
@@ -938,7 +1118,10 @@ class _EditDialogState extends State<EditDialog> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.tn('saveFailed', {'error': '$e'})), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(Strings.tn('saveFailed', {'error': '$e'})),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {

@@ -43,8 +43,7 @@ bool browserShowsEmptyState(String itemPath, bool showSystemFiles) {
     final isInfo = name == 'info.json';
     final isPreview = previewExtensions.any((ext) => name == 'preview$ext');
     final isSource = name == SourceService.sourceDirName && e is Directory;
-    final isVersion =
-        name == VersionService.versionDirName && e is Directory;
+    final isVersion = name == VersionService.versionDirName && e is Directory;
     if (!isInfo && !isPreview && !isSource && !isVersion) return false;
   }
   return true;
@@ -143,10 +142,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   bool get _canGoUp => _dirNavStack.length > 1;
 
   /// 路径归一化：统一分隔符、去尾部斜杠、转小写，用于比较。
-  String _normPath(String path) => path
-      .replaceAll('\\', '/')
-      .replaceAll(RegExp(r'/+$'), '')
-      .toLowerCase();
+  String _normPath(String path) =>
+      path.replaceAll('\\', '/').replaceAll(RegExp(r'/+$'), '').toLowerCase();
 
   /// 目标目录是否位于当前项目子树内（防止导航越出项目根目录）。
   bool _isWithinRoot(String path) {
@@ -222,15 +219,15 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     if (widget.state.isSnapshotMode) {
       final entries = widget.state.snapshotItemFiles[path] ?? const [];
       return [
-        for (final e in entries)
-          _FileEntry(
-            path: '$path${Platform.pathSeparator}${e.name}',
-            name: e.name,
-            isDir: e.isDir,
-            sizeInBytes: e.sizeInBytes,
-            modifiedTime: e.modifiedTime,
-          ),
-      ]
+          for (final e in entries)
+            _FileEntry(
+              path: '$path${Platform.pathSeparator}${e.name}',
+              name: e.name,
+              isDir: e.isDir,
+              sizeInBytes: e.sizeInBytes,
+              modifiedTime: e.modifiedTime,
+            ),
+        ]
         // 与正常模式保持一致的排序：文件夹优先，各组内按名称升序。
         ..sort((a, b) {
           if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
@@ -242,32 +239,30 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     if (!dir.existsSync()) {
       _rawListCache = const [];
     } else {
-      _rawListCache = dir
-          .listSync()
-          .where((e) => e is File || e is Directory)
-          .map((e) {
-        final name = _baseName(e.path);
-        final isDir = e is Directory;
-        var size = 0;
-        DateTime modified = DateTime.now();
-        try {
-          final stat = e.statSync();
-          size = isDir ? 0 : stat.size;
-          modified = stat.modified;
-        } catch (_) {}
-        return _FileEntry(
-          path: e.path,
-          name: name,
-          isDir: isDir,
-          sizeInBytes: size,
-          modifiedTime: modified,
-        );
-      }).toList()
-        // 文件夹优先（对齐 Windows 资源管理器），各组内按名称升序。
-        ..sort((a, b) {
-          if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
-          return a.name.compareTo(b.name);
-        });
+      _rawListCache =
+          dir.listSync().where((e) => e is File || e is Directory).map((e) {
+              final name = _baseName(e.path);
+              final isDir = e is Directory;
+              var size = 0;
+              DateTime modified = DateTime.now();
+              try {
+                final stat = e.statSync();
+                size = isDir ? 0 : stat.size;
+                modified = stat.modified;
+              } catch (_) {}
+              return _FileEntry(
+                path: e.path,
+                name: name,
+                isDir: isDir,
+                sizeInBytes: size,
+                modifiedTime: modified,
+              );
+            }).toList()
+            // 文件夹优先（对齐 Windows 资源管理器），各组内按名称升序。
+            ..sort((a, b) {
+              if (a.isDir != b.isDir) return a.isDir ? -1 : 1;
+              return a.name.compareTo(b.name);
+            });
     }
     _rawListPath = path;
     return _rawListCache!;
@@ -355,8 +350,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   Widget _buildHeader(BuildContext context, double c) {
     final cs = Theme.of(context).colorScheme;
     final selectedCount = widget.state.selectedBrowserPaths.length;
-    final itemType =
-        widget.state.effectiveInfo(widget.item).type.toLowerCase();
+    final itemType = widget.state.effectiveInfo(widget.item).type.toLowerCase();
     return Container(
       height: 30 * c,
       padding: EdgeInsets.symmetric(horizontal: 8 * c),
@@ -377,8 +371,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           else
             Padding(
               padding: EdgeInsets.only(right: 4 * c),
-              child: Icon(Icons.folder_open,
-                  size: 12 * c, color: cs.onSurfaceVariant),
+              child: Icon(
+                Icons.folder_open,
+                size: 12 * c,
+                color: cs.onSurfaceVariant,
+              ),
             ),
           SizedBox(width: 4 * c),
           Expanded(child: _buildBreadcrumb(c, cs, selectedCount)),
@@ -482,18 +479,31 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       );
     }
 
-    final children = <Widget>[
-      _crumb(c, cs, title, 0, isLast: false),
-    ];
+    final children = <Widget>[_crumb(c, cs, title, 0, isLast: false)];
     for (var i = 1; i < _dirNavStack.length; i++) {
-      children.add(Text(' / ',
-          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)));
-      children.add(_crumb(c, cs, _baseName(_dirNavStack[i]), i,
-          isLast: i == _dirNavStack.length - 1));
+      children.add(
+        Text(
+          ' / ',
+          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+        ),
+      );
+      children.add(
+        _crumb(
+          c,
+          cs,
+          _baseName(_dirNavStack[i]),
+          i,
+          isLast: i == _dirNavStack.length - 1,
+        ),
+      );
     }
     if (suffix.isNotEmpty) {
-      children.add(Text(suffix,
-          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)));
+      children.add(
+        Text(
+          suffix,
+          style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+        ),
+      );
     }
     // 路径过长时横向可滚动，避免窄面板下溢出。
     return SingleChildScrollView(
@@ -570,12 +580,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   bool _showSourceTile(List<_FileEntry> raw) {
     if (_canGoUp) return false; // .source 只存在于项目根
     if (widget.state.isSnapshotMode) {
-      return widget.state.snapshotSourceData
-          .containsKey(widget.item.path);
+      return widget.state.snapshotSourceData.containsKey(widget.item.path);
     }
-    return raw.any((e) =>
-        e.isDir &&
-        e.name.toLowerCase() == SourceService.sourceDirName);
+    return raw.any(
+      (e) => e.isDir && e.name.toLowerCase() == SourceService.sourceDirName,
+    );
   }
 
   /// 当前项目是否存在过往版本入口。
@@ -592,8 +601,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   /// 那时 `context` 已跨越 async gap，且菜单关闭后组件可能已卸载 ——
   /// 因此进入前先做 mounted 检查，避免对已卸载 State 用 context 抛
   /// "Null check operator used on a null value"（会连带污染 MouseTracker）。
-  Future<void> _openSourceManager(
-      {Set<String> filterPaths = const {}}) async {
+  Future<void> _openSourceManager({Set<String> filterPaths = const {}}) async {
     if (!mounted) return;
     final navigator = Navigator.of(context);
     await navigator.push(
@@ -628,7 +636,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     setState(() {});
   }
 
-  Widget _buildFileGrid(BuildContext context, double c, {bool shrinkWrap = false}) {
+  Widget _buildFileGrid(
+    BuildContext context,
+    double c, {
+    bool shrinkWrap = false,
+  }) {
     final raw = _getRawList();
     final showSourceTile = _showSourceTile(raw);
     final showVersionTile = _showVersionTile();
@@ -652,7 +664,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     final canGoUp = _canGoUp;
     final isEmpty = visible.isEmpty;
 
-    final total = visible.length +
+    final total =
+        visible.length +
         (canGoUp ? 1 : 0) +
         (showSourceTile ? 1 : 0) +
         (showVersionTile ? 1 : 0);
@@ -713,7 +726,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       crossAxisSpacing: 4 * c,
       mainAxisSpacing: 4 * c,
     );
-    final gridPadding = EdgeInsets.symmetric(horizontal: 8 * c, vertical: 6 * c);
+    final gridPadding = EdgeInsets.symmetric(
+      horizontal: 8 * c,
+      vertical: 6 * c,
+    );
 
     final grid = shrinkWrap
         ? GridView.builder(
@@ -791,8 +807,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     bool showVersionTile,
   ) {
     // 快照模式下原目录必然不存在，统一显示"无文件"而非"文件夹不存在"。
-    final dirMissing = !widget.state.isSnapshotMode &&
-        !Directory(_currentDir).existsSync();
+    final dirMissing =
+        !widget.state.isSnapshotMode && !Directory(_currentDir).existsSync();
     final hint = Text(
       dirMissing ? Strings.t('folderNotExist') : Strings.t('noFiles'),
       style: TextStyle(color: Colors.grey.shade500, fontSize: 12 * c),
@@ -835,11 +851,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               alignment: WrapAlignment.center,
               children: [
                 for (final tile in metadataTiles)
-                  SizedBox(
-                    width: 82 * c,
-                    height: 96 * c,
-                    child: tile,
-                  ),
+                  SizedBox(width: 82 * c, height: 96 * c, child: tile),
               ],
             ),
             SizedBox(height: 8 * c),
@@ -890,7 +902,8 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       return KeyEventResult.handled;
     }
 
-    final wantsUp = key == LogicalKeyboardKey.backspace ||
+    final wantsUp =
+        key == LogicalKeyboardKey.backspace ||
         key == LogicalKeyboardKey.escape ||
         (key == LogicalKeyboardKey.arrowLeft && kb.isAltPressed);
     if (wantsUp) {
@@ -1013,8 +1026,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       'm4v',
     }.contains(ext);
     final isAud = AudioTagService.isAudioFile(file.path);
-    final itemType =
-        widget.state.effectiveInfo(widget.item).type.toLowerCase();
+    final itemType = widget.state.effectiveInfo(widget.item).type.toLowerCase();
     if (itemType == 'markdown' && isMarkdownFile(file.path)) {
       // markdown 类型下的文档文件双击用内置浏览器打开（优先于电子书阅读器）
       widget.onBrowseMarkdownFile?.call(file.path);
@@ -1035,7 +1047,11 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
     }
   }
 
-  void _showContextMenu(BuildContext context, _FileEntry file, Offset globalPos) {
+  void _showContextMenu(
+    BuildContext context,
+    _FileEntry file,
+    Offset globalPos,
+  ) {
     widget.state.selectBrowserForContextMenu(file.path);
     final selected = widget.state.selectedBrowserPaths.toList();
     final isBatch = selected.length > 1;
@@ -1059,8 +1075,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               children: [
                 const Icon(Icons.subdirectory_arrow_right, size: 14),
                 const SizedBox(width: 8),
-                Text(Strings.t('enterFolder'),
-                    style: const TextStyle(fontSize: 12)),
+                Text(
+                  Strings.t('enterFolder'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
           )
@@ -1126,10 +1144,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             children: [
               const Icon(Icons.file_upload, size: 14),
               const SizedBox(width: 8),
-              Text(
-                Strings.t('export'),
-                style: const TextStyle(fontSize: 12),
-              ),
+              Text(Strings.t('export'), style: const TextStyle(fontSize: 12)),
             ],
           ),
         ),
@@ -1141,7 +1156,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               children: [
                 const Icon(Icons.info_outline, size: 14),
                 const SizedBox(width: 8),
-                Text(Strings.t('properties'), style: const TextStyle(fontSize: 12)),
+                Text(
+                  Strings.t('properties'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -1154,8 +1172,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             children: [
               const Icon(Icons.source_outlined, size: 14),
               const SizedBox(width: 8),
-              Text(Strings.t('sourceInfo'),
-                  style: const TextStyle(fontSize: 12)),
+              Text(
+                Strings.t('sourceInfo'),
+                style: const TextStyle(fontSize: 12),
+              ),
             ],
           ),
         ),
@@ -1169,7 +1189,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               children: [
                 const Icon(Icons.deselect, size: 14),
                 const SizedBox(width: 8),
-                Text(Strings.t('deselectAll'), style: const TextStyle(fontSize: 12)),
+                Text(
+                  Strings.t('deselectAll'),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
           ),
@@ -1180,7 +1203,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       if (!mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
-        final script = widget.scriptService.scripts.where((s) => s.id == scriptId).firstOrNull;
+        final script = widget.scriptService.scripts
+            .where((s) => s.id == scriptId)
+            .firstOrNull;
         if (script != null) {
           _runScript(context, script, paths);
         }
@@ -1197,8 +1222,10 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
               _enterDir(file.path);
               break;
             }
-            final type =
-                widget.state.effectiveInfo(widget.item).type.toLowerCase();
+            final type = widget.state
+                .effectiveInfo(widget.item)
+                .type
+                .toLowerCase();
             for (final p in paths) {
               if (type == 'edgehtml' && isHtmlFile(p)) {
                 widget.onBrowseHtmlFile?.call(p);
@@ -1218,10 +1245,12 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             Process.run(record.path, [file.path]);
           }
         case 'source':
-          await _openSourceManager(filterPaths: {
-            for (final path in paths)
-              SourceService.toRelPath(widget.item.path, path),
-          });
+          await _openSourceManager(
+            filterPaths: {
+              for (final path in paths)
+                SourceService.toRelPath(widget.item.path, path),
+            },
+          );
         case 'rename':
           _showRenameDialog(context, file);
         case 'locate':
@@ -1245,7 +1274,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   }
 
   List<PopupMenuEntry<String>> _buildScriptMenuItems(BuildContext context) {
-    final scripts = widget.scriptService.scripts.where((s) => s.enabled).toList();
+    final scripts = widget.scriptService.scripts
+        .where((s) => s.enabled)
+        .toList();
     if (scripts.isEmpty) return const [];
     return [
       const PopupMenuDivider(),
@@ -1256,17 +1287,29 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
           child: Tooltip(
             waitDuration: Duration.zero,
             message: widget.scriptService.readDescriptionSync(script),
-            child: Row(children: [
-              const Icon(Icons.code, size: 14),
-              const SizedBox(width: 8),
-              Expanded(child: Text(script.name, style: const TextStyle(fontSize: 12), overflow: TextOverflow.ellipsis)),
-            ]),
+            child: Row(
+              children: [
+                const Icon(Icons.code, size: 14),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    script.name,
+                    style: const TextStyle(fontSize: 12),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
     ];
   }
 
-  void _runScript(BuildContext context, ScriptEntry script, List<String> paths) {
+  void _runScript(
+    BuildContext context,
+    ScriptEntry script,
+    List<String> paths,
+  ) {
     if (script.execMode == ScriptExecMode.terminal) {
       widget.scriptService.executeScriptTerminal(script, paths);
     } else {
@@ -1287,12 +1330,15 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   void _showRenameDialog(BuildContext context, _FileEntry file) {
     final currentName = _baseName(file.path);
     final dotIndex = currentName.lastIndexOf('.');
-    final nameWithoutExt =
-        dotIndex > 0 ? currentName.substring(0, dotIndex) : currentName;
+    final nameWithoutExt = dotIndex > 0
+        ? currentName.substring(0, dotIndex)
+        : currentName;
 
     final ctrl = TextEditingController(text: currentName);
-    ctrl.selection =
-        TextSelection(baseOffset: 0, extentOffset: nameWithoutExt.length);
+    ctrl.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: nameWithoutExt.length,
+    );
 
     showDialog(
       context: context,
@@ -1322,14 +1368,22 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   }
 
   Future<void> _doRename(
-      BuildContext dialogContext, _FileEntry file, String newName) async {
+    BuildContext dialogContext,
+    _FileEntry file,
+    String newName,
+  ) async {
     if (newName.isEmpty) return;
     Navigator.pop(dialogContext);
 
     final error = await widget.state.renameFile(file.path, newName);
     if (error != null && dialogContext.mounted) {
       ScaffoldMessenger.of(dialogContext).showSnackBar(
-        SnackBar(content: Text(Strings.tn('renameFailed', {'error': error.toString()})), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(
+            Strings.tn('renameFailed', {'error': error.toString()}),
+          ),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -1413,6 +1467,7 @@ class _FileGridItem extends StatefulWidget {
   final _FileEntry file;
   final double compactLevel;
   final GifDisplayMode gifMode;
+
   /// 快照虚拟模式：文件内容不存在，不渲染图片缩略图（只显示图标）。
   final bool virtualMode;
   final bool isSelected;
@@ -1471,7 +1526,8 @@ class _FileGridItemState extends State<_FileGridItem> {
     final cs = Theme.of(context).colorScheme;
     final name = _baseName(widget.file.path);
     final isDir = widget.file.isDir;
-    final isImage = !isDir &&
+    final isImage =
+        !isDir &&
         !widget.virtualMode &&
         previewExtensions.any((ext) => name.toLowerCase().endsWith(ext));
 
@@ -1480,7 +1536,9 @@ class _FileGridItemState extends State<_FileGridItem> {
         : null;
     final selectedBg = widget.isSelected
         ? cs.primary.withValues(alpha: 0.12)
-        : (_isHovering ? cs.onSurface.withValues(alpha: 0.08) : Colors.transparent);
+        : (_isHovering
+              ? cs.onSurface.withValues(alpha: 0.08)
+              : Colors.transparent);
 
     return MouseRegion(
       // mounted 保护：这些回调运行在 Flutter 的设备更新阶段内，
@@ -1494,7 +1552,8 @@ class _FileGridItemState extends State<_FileGridItem> {
       },
       child: GestureDetector(
         onTap: _handleTap,
-        onSecondaryTapUp: (details) => widget.onRightClick(details.globalPosition),
+        onSecondaryTapUp: (details) =>
+            widget.onRightClick(details.globalPosition),
         child: Tooltip(
           message: name,
           waitDuration: const Duration(milliseconds: 500),
@@ -1519,14 +1578,14 @@ class _FileGridItemState extends State<_FileGridItem> {
                   child: isDir
                       ? _buildFileIcon(name, c, isDir: true)
                       : (isImage
-                          ? GifImage(
-                              file: File(widget.file.path),
-                              gifMode: widget.gifMode,
-                              cacheWidth: 120,
-                              fit: BoxFit.cover,
-                              errorBuilder: (_) => _buildFileIcon(name, c),
-                            )
-                          : _buildFileIcon(name, c)),
+                            ? GifImage(
+                                file: File(widget.file.path),
+                                gifMode: widget.gifMode,
+                                cacheWidth: 120,
+                                fit: BoxFit.cover,
+                                errorBuilder: (_) => _buildFileIcon(name, c),
+                              )
+                            : _buildFileIcon(name, c)),
                 ),
                 SizedBox(height: 4 * c),
                 Flexible(
@@ -1600,7 +1659,8 @@ class _FileGridItemState extends State<_FileGridItem> {
 ///
 /// 刻意不加 Tooltip / cursor：磁贴自身已有可见文字说明，去掉一层
 /// 悬停监听与浮层，缩小切换目录时需要重建的子树。
-class _UpGridItem extends StatefulWidget {  final double compactLevel;
+class _UpGridItem extends StatefulWidget {
+  final double compactLevel;
   final String label;
   final VoidCallback onTap;
 
@@ -1731,11 +1791,7 @@ class _MetadataGridItemState extends State<_MetadataGridItem> {
                   borderRadius: BorderRadius.circular(6 * c),
                   color: cs.surfaceContainerHighest,
                 ),
-                child: Icon(
-                  widget.icon,
-                  size: 26 * c,
-                  color: cs.primary,
-                ),
+                child: Icon(widget.icon, size: 26 * c, color: cs.primary),
               ),
               SizedBox(height: 4 * c),
               Flexible(

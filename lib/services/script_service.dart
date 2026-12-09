@@ -27,30 +27,29 @@ class ScriptEntry {
     String? fileName,
     ScriptExecMode? execMode,
     bool? enabled,
-  }) =>
-      ScriptEntry(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        fileName: fileName ?? this.fileName,
-        execMode: execMode ?? this.execMode,
-        enabled: enabled ?? this.enabled,
-      );
+  }) => ScriptEntry(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    fileName: fileName ?? this.fileName,
+    execMode: execMode ?? this.execMode,
+    enabled: enabled ?? this.enabled,
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'fileName': fileName,
-        'execMode': execMode.index,
-        'enabled': enabled,
-      };
+    'id': id,
+    'name': name,
+    'fileName': fileName,
+    'execMode': execMode.index,
+    'enabled': enabled,
+  };
 
   factory ScriptEntry.fromJson(Map<String, dynamic> json) => ScriptEntry(
-        id: json['id'] as String,
-        name: json['name'] as String,
-        fileName: json['fileName'] as String,
-        execMode: ScriptExecMode.values[json['execMode'] as int],
-        enabled: json['enabled'] as bool? ?? true,
-      );
+    id: json['id'] as String,
+    name: json['name'] as String,
+    fileName: json['fileName'] as String,
+    execMode: ScriptExecMode.values[json['execMode'] as int],
+    enabled: json['enabled'] as bool? ?? true,
+  );
 }
 
 class ScriptResult {
@@ -75,7 +74,9 @@ class ScriptService extends ChangeNotifier {
     if (raw != null) {
       try {
         final list = jsonDecode(raw) as List;
-        _scripts = list.map((e) => ScriptEntry.fromJson(e as Map<String, dynamic>)).toList();
+        _scripts = list
+            .map((e) => ScriptEntry.fromJson(e as Map<String, dynamic>))
+            .toList();
       } catch (_) {}
     }
     _syncFiles();
@@ -142,18 +143,20 @@ class ScriptService extends ChangeNotifier {
     return 'python';
   }
 
-  Future<ScriptResult> executeScript(ScriptEntry script, List<String> paths) async {
+  Future<ScriptResult> executeScript(
+    ScriptEntry script,
+    List<String> paths,
+  ) async {
     final python = await _resolvePython();
     final scriptPath = '$_scriptsDir/${script.fileName}';
     final outputs = <String>[];
 
     for (final path in paths) {
       try {
-        final result = await Process.run(
-          python,
-          [scriptPath, path],
-          runInShell: true,
-        );
+        final result = await Process.run(python, [
+          scriptPath,
+          path,
+        ], runInShell: true);
         final sb = StringBuffer()
           ..writeln('> $python $scriptPath "$path"')
           ..writeln('stdout:')
@@ -178,18 +181,20 @@ class ScriptService extends ChangeNotifier {
     }
   }
 
-  Future<ScriptResult> executeScriptSilent(ScriptEntry script, List<String> paths) async {
+  Future<ScriptResult> executeScriptSilent(
+    ScriptEntry script,
+    List<String> paths,
+  ) async {
     final python = await _resolvePython();
     final scriptPath = '$_scriptsDir/${script.fileName}';
     final outputs = <String>[];
 
     for (final path in paths) {
       try {
-        final result = await Process.run(
-          python,
-          [scriptPath, path],
-          runInShell: true,
-        );
+        final result = await Process.run(python, [
+          scriptPath,
+          path,
+        ], runInShell: true);
         outputs.add('${script.name} @ "$path" -> exit ${result.exitCode}');
       } catch (e) {
         outputs.add('${script.name} @ "$path" -> Error: $e');
@@ -201,13 +206,18 @@ class ScriptService extends ChangeNotifier {
   void _syncFiles() {
     final dir = Directory(_scriptsDir);
     if (!dir.existsSync()) return;
-    final existing = dir.listSync().whereType<File>().map((f) => _basename(f.path)).toSet();
+    final existing = dir
+        .listSync()
+        .whereType<File>()
+        .map((f) => _basename(f.path))
+        .toSet();
     _scripts.removeWhere((s) => !existing.contains(s.fileName));
   }
 
   Future<void> _persist() async {
-    final raw = const JsonEncoder.withIndent('  ')
-        .convert(_scripts.map((s) => s.toJson()).toList());
+    final raw = const JsonEncoder.withIndent(
+      '  ',
+    ).convert(_scripts.map((s) => s.toJson()).toList());
     await AppDataService.writeScriptsMeta(raw);
   }
 
@@ -233,7 +243,8 @@ class ScriptService extends ChangeNotifier {
       final lines = content.split('\n');
       final startCommentMarkers = {'#!', '# -*-'};
       int i = 0;
-      while (i < lines.length && startCommentMarkers.any((m) => lines[i].trimLeft().startsWith(m))) {
+      while (i < lines.length &&
+          startCommentMarkers.any((m) => lines[i].trimLeft().startsWith(m))) {
         i++;
       }
       final trimmed = lines[i].trimLeft();

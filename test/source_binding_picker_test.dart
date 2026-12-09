@@ -22,8 +22,10 @@ void main() {
     test('绑定文件夹覆盖其全部子文件（含多级）', () {
       expect(SourceService.bindingCovers('sub', 'sub/a.mp4'), isTrue);
       expect(SourceService.bindingCovers('sub', 'sub/inner/b.mp4'), isTrue);
-      expect(SourceService.bindingCovers('sub/inner', 'sub/inner/b.mp4'),
-          isTrue);
+      expect(
+        SourceService.bindingCovers('sub/inner', 'sub/inner/b.mp4'),
+        isTrue,
+      );
     });
 
     test('不越界：前缀相似但不是子路径时不算覆盖', () {
@@ -53,10 +55,13 @@ void main() {
     });
 
     test('entriesForFile 用覆盖语义反查（绑定文件夹也被查到）', () {
-      final bundle = SourceBundle(version: 1, entries: [
-        SourceEntry.create(files: const ['sub']),
-        SourceEntry.create(files: const ['other.mp4']),
-      ]);
+      final bundle = SourceBundle(
+        version: 1,
+        entries: [
+          SourceEntry.create(files: const ['sub']),
+          SourceEntry.create(files: const ['other.mp4']),
+        ],
+      );
       expect(bundle.entriesForFile('sub/a.mp4').length, 1);
       expect(bundle.entriesForFile('sub/inner/b.mp4').length, 1);
       expect(bundle.entriesForFile('other.mp4').length, 1);
@@ -83,14 +88,15 @@ void main() {
       Directory('${root.path}${sep}sub').createSync();
       File('${root.path}${sep}sub${sep}b.mp4').writeAsStringSync('x');
       Directory('${root.path}${sep}sub${sep}inner').createSync();
-      File('${root.path}${sep}sub${sep}inner${sep}c.txt')
-          .writeAsStringSync('x');
+      File(
+        '${root.path}${sep}sub${sep}inner${sep}c.txt',
+      ).writeAsStringSync('x');
       Directory('${root.path}${sep}empty').createSync();
-      final srcDir =
-          Directory(SourceService.sourceDirOf(root.path))..createSync();
-      File('${srcDir.path}${sep}source.json').writeAsStringSync(
-        jsonEncode({'version': 1, 'entries': []}),
-      );
+      final srcDir = Directory(SourceService.sourceDirOf(root.path))
+        ..createSync();
+      File(
+        '${srcDir.path}${sep}source.json',
+      ).writeAsStringSync(jsonEncode({'version': 1, 'entries': []}));
     });
 
     tearDown(() {
@@ -205,16 +211,18 @@ void main() {
       // 展开 sub → 其子项应显示"已被上级包含"且复选框禁用
       await toggleFolder(tester, 'sub');
 
-      expect(find.text('已被上级包含').evaluate().length, greaterThanOrEqualTo(1),
-          reason: 'sub 的子项未标记为被上级包含');
+      expect(
+        find.text('已被上级包含').evaluate().length,
+        greaterThanOrEqualTo(1),
+        reason: 'sub 的子项未标记为被上级包含',
+      );
 
       // 被包含项的 Checkbox：value == true 且 onChanged == null（不可改）
       final disabledChecked = tester
           .widgetList<Checkbox>(find.byType(Checkbox))
           .where((w) => w.value == true && w.onChanged == null)
           .length;
-      expect(disabledChecked, greaterThanOrEqualTo(1),
-          reason: '被包含的子项复选框未禁用');
+      expect(disabledChecked, greaterThanOrEqualTo(1), reason: '被包含的子项复选框未禁用');
     });
 
     testWidgets('勾文件夹后不残留冗余子项，确认回传结果正确', (tester) async {
@@ -230,9 +238,8 @@ void main() {
               onPressed: () async {
                 result = await showDialog<List<String>>(
                   context: ctx,
-                  builder: (_) => SourceBindingPickerDialog(
-                    itemPath: root.path,
-                  ),
+                  builder: (_) =>
+                      SourceBindingPickerDialog(itemPath: root.path),
                 );
               },
               child: const Text('open'),
@@ -247,10 +254,7 @@ void main() {
       // 按文本定位复选框，比数索引稳（树的扁平顺序会随展开状态变化）。
       Future<void> checkByName(String name) async {
         final box = find.descendant(
-          of: find.ancestor(
-            of: find.text(name),
-            matching: find.byType(Row),
-          ),
+          of: find.ancestor(of: find.text(name), matching: find.byType(Row)),
           matching: find.byType(Checkbox),
         );
         await tester.tap(box.first, warnIfMissed: false);
@@ -265,18 +269,26 @@ void main() {
       await checkByName('b.mp4');
 
       // 摘要应为 2 项（a.mp4 + sub），不含被覆盖的 b.mp4
-      expect(find.textContaining('已选 (2)'), findsOneWidget,
-          reason: '勾了父文件夹后仍残留冗余子项');
+      expect(
+        find.textContaining('已选 (2)'),
+        findsOneWidget,
+        reason: '勾了父文件夹后仍残留冗余子项',
+      );
 
       await tester.tap(find.widgetWithText(FilledButton, '确定'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 400));
 
-      expect(find.byType(SourceBindingPickerDialog), findsNothing,
-          reason: '确认后对话框未关闭');
+      expect(
+        find.byType(SourceBindingPickerDialog),
+        findsNothing,
+        reason: '确认后对话框未关闭',
+      );
       expect(result, isNotNull);
-      expect(result!.toSet(), {'a.mp4', 'sub'},
-          reason: '回传结果应为 a.mp4 + sub，实际：$result');
+      expect(result!.toSet(), {
+        'a.mp4',
+        'sub',
+      }, reason: '回传结果应为 a.mp4 + sub，实际：$result');
     });
 
     testWidgets('已有选中项打开时预勾选', (tester) async {
@@ -297,8 +309,7 @@ void main() {
       // 其父路径被自动展开 → c.txt 可见
       expect(find.text('sub'), findsOneWidget);
       expect(find.text('inner'), findsOneWidget);
-      expect(find.text('c.txt'), findsOneWidget,
-          reason: '预勾选的深层文件应自动展开到可见');
+      expect(find.text('c.txt'), findsOneWidget, reason: '预勾选的深层文件应自动展开到可见');
       expect(find.textContaining('已选 (1)'), findsOneWidget);
 
       // 无关的 empty 仍然收起（没有"（空文件夹）"提示）
@@ -319,9 +330,8 @@ void main() {
               onPressed: () async {
                 result = await showDialog<List<String>>(
                   context: ctx,
-                  builder: (_) => SourceBindingPickerDialog(
-                    itemPath: root.path,
-                  ),
+                  builder: (_) =>
+                      SourceBindingPickerDialog(itemPath: root.path),
                 );
                 closed = true;
               },

@@ -40,15 +40,14 @@ void main() {
     File('${root.path}${Platform.pathSeparator}a.mp4').writeAsStringSync('x');
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        if (call.method == 'isMaximized') return false;
-        if (call.method == 'isFullScreen') return false;
-        if (call.method == 'isMinimized') return false;
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          if (call.method == 'isMaximized') return false;
+          if (call.method == 'isFullScreen') return false;
+          if (call.method == 'isMinimized') return false;
+          return null;
+        });
   });
 
   tearDown(() {
@@ -83,13 +82,18 @@ void main() {
     }
 
     final err = tester.takeException();
-    expect(err, isNull,
-        reason: '附件为空时管理页布局抛异常（$size）：$err');
-    expect(find.byType(CircularProgressIndicator), findsNothing,
-        reason: '页面仍停在加载态，说明 _reload() 未完成');
+    expect(err, isNull, reason: '附件为空时管理页布局抛异常（$size）：$err');
+    expect(
+      find.byType(CircularProgressIndicator),
+      findsNothing,
+      reason: '页面仍停在加载态，说明 _reload() 未完成',
+    );
     // 用 textContaining：空态文案里还带了"可拖入文件"的提示，措辞可能再调。
-    expect(find.textContaining('暂无附件'), findsWidgets,
-        reason: '空附件提示未渲染 —— 说明该分支没有正常完成布局');
+    expect(
+      find.textContaining('暂无附件'),
+      findsWidgets,
+      reason: '空附件提示未渲染 —— 说明该分支没有正常完成布局',
+    );
   }
 
   testWidgets('附件为空 · 窄屏（<900，外层单列 ListView）', (tester) async {

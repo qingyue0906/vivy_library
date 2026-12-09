@@ -14,8 +14,7 @@ import 'package:vivy_library/widgets/file_browser_panel.dart';
 
 void main() {
   testWidgets('项目根目录空态同时显示来源与版本磁贴', (tester) async {
-    final root =
-        Directory.systemTemp.createTempSync('vivy_version_panel_');
+    final root = Directory.systemTemp.createTempSync('vivy_version_panel_');
     addTearDown(() {
       try {
         root.deleteSync(recursive: true);
@@ -25,17 +24,18 @@ void main() {
     Directory(itemPath).createSync(recursive: true);
 
     // 来源目录。
-    final sourceDir =
-        Directory(p.join(itemPath, '.source'))..createSync(recursive: true);
-    File(p.join(sourceDir.path, 'source.json'))
-        .writeAsStringSync('{"version":1,"entries":[]}');
+    final sourceDir = Directory(p.join(itemPath, '.source'))
+      ..createSync(recursive: true);
+    File(
+      p.join(sourceDir.path, 'source.json'),
+    ).writeAsStringSync('{"version":1,"entries":[]}');
 
     // 一个最小的有效版本目录。
-    final versionDir = Directory(
-        VersionService.versionDirOf(itemPath, 'v1'))
+    final versionDir = Directory(VersionService.versionDirOf(itemPath, 'v1'))
       ..createSync(recursive: true);
-    File(p.join(versionDir.path, VersionService.metaFileName))
-        .writeAsStringSync(
+    File(
+      p.join(versionDir.path, VersionService.metaFileName),
+    ).writeAsStringSync(
       '{"version":1,"id":"v1","name":"v1",'
       '"createdAt":"2026-11-01T00:00:00.000",'
       '"projectName":"item","fileCount":0}',

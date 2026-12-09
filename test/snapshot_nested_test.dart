@@ -23,14 +23,14 @@ void main() {
       File(path).writeAsStringSync(content);
 
   LibraryItem itemFor(String path, String folder) => LibraryItem(
-        category: 'cat',
-        categoryPath: libDir,
-        folderName: folder,
-        path: path,
-        info: ItemInfo.hardcodedDefaults,
-        sizeInBytes: 0,
-        modifiedTime: DateTime.now(),
-      );
+    category: 'cat',
+    categoryPath: libDir,
+    folderName: folder,
+    path: path,
+    info: ItemInfo.hardcodedDefaults,
+    sizeInBytes: 0,
+    modifiedTime: DateTime.now(),
+  );
 
   /// 造一个项目：顶层 top.txt + sub/inner.txt + sub/deep/leaf.txt
   void buildSimpleItem(String dir) {
@@ -76,11 +76,7 @@ void main() {
   }) async {
     final meta = await SnapshotService.create(
       sourcePath: sourcePath,
-      root: CategoryNode(
-        path: sourcePath,
-        name: 'lib',
-        items: items,
-      ),
+      root: CategoryNode(path: sourcePath, name: 'lib', items: items),
       name: 'test',
       note: '',
       nestedFiles: nested,
@@ -179,16 +175,17 @@ void main() {
     expect(namesAt(tree, itemDir), ['sub', 'top.txt']);
 
     // 落盘内容：仍保留 files，不应出现 dirs
-    final snapDir = '${SnapshotService.snapshotRoot}$sep'
+    final snapDir =
+        '${SnapshotService.snapshotRoot}$sep'
         '${SnapshotService.hashFor(libDir)}';
     final id = Directory(snapDir)
         .listSync()
         .whereType<Directory>()
         .map((d) => d.path.replaceAll('\\', '/').split('/').last)
         .first;
-    final raw = jsonDecode(
-      File('$snapDir$sep$id${sep}tree.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final raw =
+        jsonDecode(File('$snapDir$sep$id${sep}tree.json').readAsStringSync())
+            as Map<String, dynamic>;
     expect(raw['version'], 1);
     final item = ((raw['tree'] as Map<String, dynamic>)['items'] as List)
         .cast<Map<String, dynamic>>()
@@ -201,7 +198,11 @@ void main() {
     buildSimpleItem(itemDir);
     final meta = await SnapshotService.create(
       sourcePath: libDir,
-      root: CategoryNode(path: libDir, name: 'lib', items: [itemFor(itemDir, 'item')]),
+      root: CategoryNode(
+        path: libDir,
+        name: 'lib',
+        items: [itemFor(itemDir, 'item')],
+      ),
       name: 'test',
       note: '',
       nestedFiles: false,
@@ -210,7 +211,8 @@ void main() {
     expect(meta, isNotNull);
 
     // 手动抹掉 version 字段，模拟"更早版本写出的 tree.json"
-    final treePath = '${SnapshotService.snapshotRoot}$sep'
+    final treePath =
+        '${SnapshotService.snapshotRoot}$sep'
         '${SnapshotService.hashFor(libDir)}$sep${meta!.id}${sep}tree.json';
     final file = File(treePath);
     final raw = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;

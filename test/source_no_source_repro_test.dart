@@ -82,8 +82,11 @@ void main() {
     await mouse.moveTo(center);
     await tester.pump();
     // 右键 = secondary button
-    await tester.tapAt(center, buttons: kSecondaryButton,
-        kind: PointerDeviceKind.mouse);
+    await tester.tapAt(
+      center,
+      buttons: kSecondaryButton,
+      kind: PointerDeviceKind.mouse,
+    );
     await tester.pumpAndSettle();
 
     // 菜单里应当有「来源信息」

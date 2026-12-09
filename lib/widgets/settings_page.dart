@@ -146,20 +146,23 @@ class _SettingsPageState extends State<SettingsPage>
 
   void _scheduleGridSave() {
     _gridSaveDebounce?.cancel();
-    _gridSaveDebounce = Timer(const Duration(milliseconds: _gridSaveDebounceMs), () {
-      _gridSaveDebounce = null;
-      if (_gridSliderPressed) {
-        // 手柄仍按下：继续等待松开；长时间按住（异常未松开）强制落盘一次。
-        if (++_gridHoldReschedules >= _gridHoldMaxReschedules) {
-          _gridHoldReschedules = 0;
-          _flushGridSave();
-        } else {
-          _scheduleGridSave();
+    _gridSaveDebounce = Timer(
+      const Duration(milliseconds: _gridSaveDebounceMs),
+      () {
+        _gridSaveDebounce = null;
+        if (_gridSliderPressed) {
+          // 手柄仍按下：继续等待松开；长时间按住（异常未松开）强制落盘一次。
+          if (++_gridHoldReschedules >= _gridHoldMaxReschedules) {
+            _gridHoldReschedules = 0;
+            _flushGridSave();
+          } else {
+            _scheduleGridSave();
+          }
+          return;
         }
-        return;
-      }
-      _flushGridSave();
-    });
+        _flushGridSave();
+      },
+    );
   }
 
   void _flushGridSave() {
@@ -192,20 +195,23 @@ class _SettingsPageState extends State<SettingsPage>
 
   void _scheduleBgSave() {
     _bgSaveDebounce?.cancel();
-    _bgSaveDebounce = Timer(const Duration(milliseconds: _gridSaveDebounceMs), () {
-      _bgSaveDebounce = null;
-      if (_bgSliderPressed) {
-        // 手柄仍按下：继续等待松开；长时间按住（异常未松开）强制落盘一次。
-        if (++_bgHoldReschedules >= _gridHoldMaxReschedules) {
-          _bgHoldReschedules = 0;
-          _flushBgSave();
-        } else {
-          _scheduleBgSave();
+    _bgSaveDebounce = Timer(
+      const Duration(milliseconds: _gridSaveDebounceMs),
+      () {
+        _bgSaveDebounce = null;
+        if (_bgSliderPressed) {
+          // 手柄仍按下：继续等待松开；长时间按住（异常未松开）强制落盘一次。
+          if (++_bgHoldReschedules >= _gridHoldMaxReschedules) {
+            _bgHoldReschedules = 0;
+            _flushBgSave();
+          } else {
+            _scheduleBgSave();
+          }
+          return;
         }
-        return;
-      }
-      _flushBgSave();
-    });
+        _flushBgSave();
+      },
+    );
   }
 
   void _flushBgSave() {
@@ -237,83 +243,110 @@ class _SettingsPageState extends State<SettingsPage>
       autofocus: true,
       onKeyEvent: _onKeyEvent,
       child: Scaffold(
-      body: Column(
-        children: [
-          Container(
-            height: 30,
-            color: cs.surfaceContainerHigh,
-            child: Row(
-              children: [
-                Expanded(
-                  child: DragToMoveArea(
-                    child: Container(
-                      height: 30,
-                      alignment: Alignment.centerLeft,
-                      padding: const EdgeInsets.only(left: 12),
-                      child: Row(
-                        children: [
-                          Icon(Icons.menu_book, size: 14, color: cs.onSurface),
-                          const SizedBox(width: 6),
-                          Text('Vivy Library', style: TextStyle(fontSize: 12, color: cs.onSurface)),
-                        ],
+        body: Column(
+          children: [
+            Container(
+              height: 30,
+              color: cs.surfaceContainerHigh,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: DragToMoveArea(
+                      child: Container(
+                        height: 30,
+                        alignment: Alignment.centerLeft,
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.menu_book,
+                              size: 14,
+                              color: cs.onSurface,
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Vivy Library',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
+                  _windowButton(
+                    Icons.horizontal_rule,
+                    cs,
+                    () => windowManager.minimize(),
+                  ),
+                  _windowButton(
+                    Icons.crop_square,
+                    cs,
+                    () => windowManager.maximize(),
+                  ),
+                  _windowButton(
+                    Icons.close,
+                    cs,
+                    () => quitApp(),
+                    isClose: true,
+                  ),
+                ],
+              ),
+            ),
+            Row(
+              children: [
+                InkWell(
+                  onTap: () => Navigator.pop(context),
+                  // 与 TabBar 涟漪一致：用主题强调色（primary）低透明度，
+                  // 而非默认的灰色 splash，切换强调色时同步变化。
+                  splashColor: cs.primary.withValues(alpha: 0.1),
+                  highlightColor: cs.primary.withValues(alpha: 0.1),
+                  child: Container(
+                    width: 60,
+                    height: 48,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      Icons.arrow_back,
+                      size: 14,
+                      color: cs.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-                _windowButton(Icons.horizontal_rule, cs, () => windowManager.minimize()),
-                _windowButton(Icons.crop_square, cs, () => windowManager.maximize()),
-                _windowButton(Icons.close, cs, () => quitApp(), isClose: true),
+                Expanded(
+                  child: TabBar(
+                    controller: _tabCtrl,
+                    isScrollable: true,
+                    tabAlignment: TabAlignment.start,
+                    dividerColor: Colors.transparent,
+                    labelStyle: const TextStyle(fontSize: 12),
+                    tabs: [
+                      Tab(text: Strings.t('tabGeneral')),
+                      Tab(text: Strings.t('tabTheme')),
+                      Tab(text: Strings.t('tabUi')),
+                      Tab(text: Strings.t('tabScripts')),
+                      Tab(text: Strings.t('tabAbout')),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-          Row(
-            children: [
-              InkWell(
-                onTap: () => Navigator.pop(context),
-                // 与 TabBar 涟漪一致：用主题强调色（primary）低透明度，
-                // 而非默认的灰色 splash，切换强调色时同步变化。
-                splashColor: cs.primary.withValues(alpha: 0.1),
-                highlightColor: cs.primary.withValues(alpha: 0.1),
-                child: Container(
-                  width: 60,
-                  height: 48,
-                  alignment: Alignment.center,
-                  child: Icon(Icons.arrow_back, size: 14, color: cs.onSurfaceVariant),
-                ),
-              ),
-              Expanded(
-                child: TabBar(
-            controller: _tabCtrl,
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            dividerColor: Colors.transparent,
-            labelStyle: const TextStyle(fontSize: 12),
-            tabs: [
-              Tab(text: Strings.t('tabGeneral')),
-              Tab(text: Strings.t('tabTheme')),
-              Tab(text: Strings.t('tabUi')),
-              Tab(text: Strings.t('tabScripts')),
-              Tab(text: Strings.t('tabAbout')),
-            ],
-          ),
-              ),
-            ],
-          ),
-          Divider(height: 1, color: cs.outlineVariant),
-          Expanded(
+            Divider(height: 1, color: cs.outlineVariant),
+            Expanded(
               child: TabBarView(
-          controller: _tabCtrl,
-          children: [
-            _buildGeneralTab(),
-            _buildThemeTab(),
-            _buildUiTab(),
-            _buildScriptsTab(),
-            _buildAboutTab(),
+                controller: _tabCtrl,
+                children: [
+                  _buildGeneralTab(),
+                  _buildThemeTab(),
+                  _buildUiTab(),
+                  _buildScriptsTab(),
+                  _buildAboutTab(),
+                ],
+              ),
+            ),
           ],
         ),
-          ),
-        ],
-      ),
       ),
     );
   }
@@ -390,8 +423,10 @@ class _SettingsPageState extends State<SettingsPage>
                                   : cs.onSurfaceVariant,
                             ),
                             const SizedBox(width: 8),
-                            Text(locale.displayName,
-                                style: const TextStyle(fontSize: 12)),
+                            Text(
+                              locale.displayName,
+                              style: const TextStyle(fontSize: 12),
+                            ),
                           ],
                         ),
                       ),
@@ -571,7 +606,10 @@ class _SettingsPageState extends State<SettingsPage>
                 children: [
                   _sectionHeader(Strings.t('themeSection')),
                   const SizedBox(height: 4),
-                  _buildThemeOption(Strings.t('followSystem'), ThemeMode.system),
+                  _buildThemeOption(
+                    Strings.t('followSystem'),
+                    ThemeMode.system,
+                  ),
                   _buildThemeOption(Strings.t('light'), ThemeMode.light),
                   _buildThemeOption(Strings.t('dark'), ThemeMode.dark),
                 ],
@@ -591,18 +629,27 @@ class _SettingsPageState extends State<SettingsPage>
                       OutlinedButton.icon(
                         onPressed: _pickBackgroundImage,
                         icon: const Icon(Icons.image, size: 16),
-                        label: Text(Strings.t('selectBg'),
-                            style: const TextStyle(fontSize: 12)),
+                        label: Text(
+                          Strings.t('selectBg'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                       const SizedBox(width: 8),
                       if (hasBg) ...[
                         OutlinedButton.icon(
                           onPressed: _clearBackground,
-                          icon: Icon(Icons.delete_outline,
-                              size: 16, color: Colors.red.shade700),
-                          label: Text(Strings.t('clearBg'),
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.red.shade700)),
+                          icon: Icon(
+                            Icons.delete_outline,
+                            size: 16,
+                            color: Colors.red.shade700,
+                          ),
+                          label: Text(
+                            Strings.t('clearBg'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.red.shade700,
+                            ),
+                          ),
                         ),
                       ],
                     ],
@@ -611,32 +658,48 @@ class _SettingsPageState extends State<SettingsPage>
                     const SizedBox(height: 4),
                     Text(
                       _bgSettings.path!.replaceAll('\\', '/').split('/').last,
-                      style:
-                          TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   const SizedBox(height: 12),
                   Text(
                     Strings.t('panelOpacity'),
-                    style:
-                        TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
-                  _buildOpacitySlider(Strings.t('leftPanel'),
-                      _bgSettings.leftOpacity, hasBg, (v) {
-                    _updateBackgroundSettings(
-                        _bgSettings.copyWith(leftOpacity: v));
-                  }),
-                  _buildOpacitySlider(Strings.t('middlePanel'),
-                      _bgSettings.middleOpacity, hasBg, (v) {
-                    _updateBackgroundSettings(
-                        _bgSettings.copyWith(middleOpacity: v));
-                  }),
-                  _buildOpacitySlider(Strings.t('rightPanel'),
-                      _bgSettings.rightOpacity, hasBg, (v) {
-                    _updateBackgroundSettings(
-                        _bgSettings.copyWith(rightOpacity: v));
-                  }),
+                  _buildOpacitySlider(
+                    Strings.t('leftPanel'),
+                    _bgSettings.leftOpacity,
+                    hasBg,
+                    (v) {
+                      _updateBackgroundSettings(
+                        _bgSettings.copyWith(leftOpacity: v),
+                      );
+                    },
+                  ),
+                  _buildOpacitySlider(
+                    Strings.t('middlePanel'),
+                    _bgSettings.middleOpacity,
+                    hasBg,
+                    (v) {
+                      _updateBackgroundSettings(
+                        _bgSettings.copyWith(middleOpacity: v),
+                      );
+                    },
+                  ),
+                  _buildOpacitySlider(
+                    Strings.t('rightPanel'),
+                    _bgSettings.rightOpacity,
+                    hasBg,
+                    (v) {
+                      _updateBackgroundSettings(
+                        _bgSettings.copyWith(rightOpacity: v),
+                      );
+                    },
+                  ),
                 ],
               ),
             ),
@@ -646,7 +709,12 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
-  Widget _buildOpacitySlider(String label, double value, bool enabled, ValueChanged<double> onChanged) {
+  Widget _buildOpacitySlider(
+    String label,
+    double value,
+    bool enabled,
+    ValueChanged<double> onChanged,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -664,15 +732,21 @@ class _SettingsPageState extends State<SettingsPage>
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   trackHeight: 4,
-                  thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
-                  overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                  thumbShape: const RoundSliderThumbShape(
+                    enabledThumbRadius: 7,
+                  ),
+                  overlayShape: const RoundSliderOverlayShape(
+                    overlayRadius: 14,
+                  ),
                 ),
                 child: Slider(
                   value: value,
                   min: 0.0,
                   max: 1.0,
                   divisions: 10,
-                  onChangeStart: enabled ? (_) => _bgSliderPressed = true : null,
+                  onChangeStart: enabled
+                      ? (_) => _bgSliderPressed = true
+                      : null,
                   onChangeEnd: enabled
                       ? (_) {
                           _bgSliderPressed = false;
@@ -691,8 +765,13 @@ class _SettingsPageState extends State<SettingsPage>
             ),
             SizedBox(
               width: 40,
-              child: Text('${(value * 100).round()}%',
-                  style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)),
+              child: Text(
+                '${(value * 100).round()}%',
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
           ],
         ),
@@ -746,15 +825,25 @@ class _SettingsPageState extends State<SettingsPage>
                 children: [
                   _sectionHeader(Strings.t('gridSettings')),
                   const SizedBox(height: 12),
-                  _buildSliderField(Strings.t('minCardWidth'),
-                      _gridSettings.minCardWidth, 80, 300,
-                      (v) => _updateGridSettingsOnSlider(
-                          _gridSettings.copyWith(minCardWidth: v))),
+                  _buildSliderField(
+                    Strings.t('minCardWidth'),
+                    _gridSettings.minCardWidth,
+                    80,
+                    300,
+                    (v) => _updateGridSettingsOnSlider(
+                      _gridSettings.copyWith(minCardWidth: v),
+                    ),
+                  ),
                   const SizedBox(height: 16),
-                  _buildSliderField(Strings.t('maxCardWidth'),
-                      _gridSettings.maxCardWidth, 120, 400,
-                      (v) => _updateGridSettingsOnSlider(
-                          _gridSettings.copyWith(maxCardWidth: v))),
+                  _buildSliderField(
+                    Strings.t('maxCardWidth'),
+                    _gridSettings.maxCardWidth,
+                    120,
+                    400,
+                    (v) => _updateGridSettingsOnSlider(
+                      _gridSettings.copyWith(maxCardWidth: v),
+                    ),
+                  ),
                   const SizedBox(height: 16),
                   _buildAspectRatioSelector(),
                   const SizedBox(height: 16),
@@ -771,15 +860,21 @@ class _SettingsPageState extends State<SettingsPage>
                 children: [
                   _sectionHeader(Strings.t('gifDisplayMode')),
                   const SizedBox(height: 12),
-                  _buildGifModeSelector(Strings.t('cardGifMode'),
-                      _gridSettings.cardGifMode,
-                      (v) => _updateGridSettings(
-                          _gridSettings.copyWith(cardGifMode: v))),
+                  _buildGifModeSelector(
+                    Strings.t('cardGifMode'),
+                    _gridSettings.cardGifMode,
+                    (v) => _updateGridSettings(
+                      _gridSettings.copyWith(cardGifMode: v),
+                    ),
+                  ),
                   const SizedBox(height: 12),
-                  _buildGifModeSelector(Strings.t('fileGifMode'),
-                      _gridSettings.fileGifMode,
-                      (v) => _updateGridSettings(
-                          _gridSettings.copyWith(fileGifMode: v))),
+                  _buildGifModeSelector(
+                    Strings.t('fileGifMode'),
+                    _gridSettings.fileGifMode,
+                    (v) => _updateGridSettings(
+                      _gridSettings.copyWith(fileGifMode: v),
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -814,7 +909,8 @@ class _SettingsPageState extends State<SettingsPage>
                     hintKey: 'showBottomFilePanelHint',
                     value: _gridSettings.showBottomFilePanel,
                     onChanged: (v) => _updateGridSettings(
-                        _gridSettings.copyWith(showBottomFilePanel: v)),
+                      _gridSettings.copyWith(showBottomFilePanel: v),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _buildSwitchRow(
@@ -822,7 +918,8 @@ class _SettingsPageState extends State<SettingsPage>
                     hintKey: 'keepDetailTabOnSelectionHint',
                     value: _gridSettings.keepDetailTabOnSelection,
                     onChanged: (v) => _updateGridSettings(
-                        _gridSettings.copyWith(keepDetailTabOnSelection: v)),
+                      _gridSettings.copyWith(keepDetailTabOnSelection: v),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   _buildSwitchRow(
@@ -830,7 +927,8 @@ class _SettingsPageState extends State<SettingsPage>
                     hintKey: 'dragSelectQuickSwitchHint',
                     value: _gridSettings.dragSelectQuickSwitch,
                     onChanged: (v) => _updateGridSettings(
-                        _gridSettings.copyWith(dragSelectQuickSwitch: v)),
+                      _gridSettings.copyWith(dragSelectQuickSwitch: v),
+                    ),
                   ),
                 ],
               ),
@@ -902,11 +1000,15 @@ class _SettingsPageState extends State<SettingsPage>
       children: [
         Row(
           children: [
-            Text(Strings.t('compactLevel'),
-                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            Text(
+              Strings.t('compactLevel'),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
             const SizedBox(width: 8),
-            Text('${(_gridSettings.compactLevel * 100).round()}%',
-                style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            Text(
+              '${(_gridSettings.compactLevel * 100).round()}%',
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
         const SizedBox(height: 4),
@@ -933,7 +1035,8 @@ class _SettingsPageState extends State<SettingsPage>
                 return;
               }
               _updateGridSettingsOnSlider(
-                  _gridSettings.copyWith(compactLevel: v / 100));
+                _gridSettings.copyWith(compactLevel: v / 100),
+              );
             },
           ),
         ),
@@ -941,7 +1044,11 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
-  Widget _buildGifModeSelector(String label, GifDisplayMode current, ValueChanged<GifDisplayMode> onChanged) {
+  Widget _buildGifModeSelector(
+    String label,
+    GifDisplayMode current,
+    ValueChanged<GifDisplayMode> onChanged,
+  ) {
     final labels = {
       GifDisplayMode.unlimited: Strings.t('gifUnlimited'),
       GifDisplayMode.hover: Strings.t('gifHover'),
@@ -971,12 +1078,15 @@ class _SettingsPageState extends State<SettingsPage>
               underline: const SizedBox.shrink(),
               style: TextStyle(fontSize: 12, color: cs.onSurface),
               items: GifDisplayMode.values
-                  .map((mode) => DropdownMenuItem(
-                        value: mode,
-                        child: Text(labels[mode]!,
-                            style:
-                                TextStyle(fontSize: 12, color: cs.onSurface)),
-                      ))
+                  .map(
+                    (mode) => DropdownMenuItem(
+                      value: mode,
+                      child: Text(
+                        labels[mode]!,
+                        style: TextStyle(fontSize: 12, color: cs.onSurface),
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) {
                 if (v != null) onChanged(v);
@@ -1018,17 +1128,19 @@ class _SettingsPageState extends State<SettingsPage>
               underline: const SizedBox.shrink(),
               style: TextStyle(fontSize: 12, color: cs.onSurface),
               items: R18UnlockMode.values
-                  .map((mode) => DropdownMenuItem(
-                        value: mode,
-                        child: Text(labels[mode]!,
-                            style:
-                                TextStyle(fontSize: 12, color: cs.onSurface)),
-                      ))
+                  .map(
+                    (mode) => DropdownMenuItem(
+                      value: mode,
+                      child: Text(
+                        labels[mode]!,
+                        style: TextStyle(fontSize: 12, color: cs.onSurface),
+                      ),
+                    ),
+                  )
                   .toList(),
               onChanged: (v) {
                 if (v != null) {
-                  _updateGridSettings(
-                      _gridSettings.copyWith(r18UnlockMode: v));
+                  _updateGridSettings(_gridSettings.copyWith(r18UnlockMode: v));
                 }
               },
             ),
@@ -1061,12 +1173,15 @@ class _SettingsPageState extends State<SettingsPage>
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 10, vertical: 8),
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
                           decoration: BoxDecoration(
                             border: Border.all(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .outlineVariant),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
@@ -1074,23 +1189,27 @@ class _SettingsPageState extends State<SettingsPage>
                                 ? Strings.t('pythonPathDefault')
                                 : widget.scriptService.pythonPath,
                             style: TextStyle(
-                                fontSize: 12,
-                                color:
-                                    Theme.of(context).colorScheme.onSurface),
+                              fontSize: 12,
+                              color: Theme.of(context).colorScheme.onSurface,
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 8),
                       TextButton(
                         onPressed: _pickPythonPath,
-                        child: Text(Strings.t('pythonBrowse'),
-                            style: const TextStyle(fontSize: 12)),
+                        child: Text(
+                          Strings.t('pythonBrowse'),
+                          style: const TextStyle(fontSize: 12),
+                        ),
                       ),
                       if (widget.scriptService.pythonPath.isNotEmpty)
                         TextButton(
                           onPressed: _clearPythonPath,
-                          child: Text(Strings.t('pythonReset'),
-                              style: const TextStyle(fontSize: 12)),
+                          child: Text(
+                            Strings.t('pythonReset'),
+                            style: const TextStyle(fontSize: 12),
+                          ),
                         ),
                     ],
                   ),
@@ -1103,7 +1222,11 @@ class _SettingsPageState extends State<SettingsPage>
               children: [
                 _sectionHeader(Strings.t('scriptManage')),
                 const Spacer(),
-                _smallButton(Strings.t('scriptImport'), Icons.add, _importScript),
+                _smallButton(
+                  Strings.t('scriptImport'),
+                  Icons.add,
+                  _importScript,
+                ),
               ],
             ),
             const SizedBox(height: 8),
@@ -1111,12 +1234,13 @@ class _SettingsPageState extends State<SettingsPage>
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 32),
                 child: Center(
-                  child: Text(Strings.t('noScripts'),
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context)
-                              .colorScheme
-                              .onSurfaceVariant)),
+                  child: Text(
+                    Strings.t('noScripts'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
                 ),
               )
             else
@@ -1139,20 +1263,29 @@ class _SettingsPageState extends State<SettingsPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(script.name,
-                    style:
-                        const TextStyle(fontSize: 12, fontWeight: FontWeight.w500)),
+                Text(
+                  script.name,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(script.fileName,
-                    style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+                Text(
+                  script.fileName,
+                  style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+                ),
                 if (desc.isNotEmpty) ...[
                   const SizedBox(height: 2),
-                  Text(desc,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: cs.onSurfaceVariant.withValues(alpha: 0.7))),
+                  Text(
+                    desc,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: cs.onSurfaceVariant.withValues(alpha: 0.7),
+                    ),
+                  ),
                 ],
               ],
             ),
@@ -1170,9 +1303,22 @@ class _SettingsPageState extends State<SettingsPage>
               materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
             ),
           ),
-          _smallIconBtn(Icons.edit_outlined, Strings.t('scriptEdit'), () => _editScript(script)),
-          _smallIconBtn(Icons.file_download_outlined, Strings.t('scriptExport'), () => _exportScript(script)),
-          _smallIconBtn(Icons.delete_outline, Strings.t('scriptDelete'), () => _deleteScript(script), Colors.red),
+          _smallIconBtn(
+            Icons.edit_outlined,
+            Strings.t('scriptEdit'),
+            () => _editScript(script),
+          ),
+          _smallIconBtn(
+            Icons.file_download_outlined,
+            Strings.t('scriptExport'),
+            () => _exportScript(script),
+          ),
+          _smallIconBtn(
+            Icons.delete_outline,
+            Strings.t('scriptDelete'),
+            () => _deleteScript(script),
+            Colors.red,
+          ),
         ],
       ),
     );
@@ -1197,34 +1343,64 @@ class _SettingsPageState extends State<SettingsPage>
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(_execModeIcon(script.execMode), size: 12, color: cs.onSurfaceVariant),
+            Icon(
+              _execModeIcon(script.execMode),
+              size: 12,
+              color: cs.onSurfaceVariant,
+            ),
             const SizedBox(width: 3),
-            Text(_execModeLabel(script.execMode),
-                style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant)),
+            Text(
+              _execModeLabel(script.execMode),
+              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            ),
           ],
         ),
       ),
       itemBuilder: (_) => [
-        PopupMenuItem(value: ScriptExecMode.result, child: Text(Strings.t('execModeResult'), style: const TextStyle(fontSize: 12))),
-        PopupMenuItem(value: ScriptExecMode.terminal, child: Text(Strings.t('execModeTerminal'), style: const TextStyle(fontSize: 12))),
-        PopupMenuItem(value: ScriptExecMode.silent, child: Text(Strings.t('execModeSilent'), style: const TextStyle(fontSize: 12))),
+        PopupMenuItem(
+          value: ScriptExecMode.result,
+          child: Text(
+            Strings.t('execModeResult'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+        PopupMenuItem(
+          value: ScriptExecMode.terminal,
+          child: Text(
+            Strings.t('execModeTerminal'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+        PopupMenuItem(
+          value: ScriptExecMode.silent,
+          child: Text(
+            Strings.t('execModeSilent'),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
       ],
     );
   }
 
   IconData _execModeIcon(ScriptExecMode mode) {
     switch (mode) {
-      case ScriptExecMode.result: return Icons.description_outlined;
-      case ScriptExecMode.terminal: return Icons.terminal;
-      case ScriptExecMode.silent: return Icons.check_circle_outline;
+      case ScriptExecMode.result:
+        return Icons.description_outlined;
+      case ScriptExecMode.terminal:
+        return Icons.terminal;
+      case ScriptExecMode.silent:
+        return Icons.check_circle_outline;
     }
   }
 
   String _execModeLabel(ScriptExecMode mode) {
     switch (mode) {
-      case ScriptExecMode.result: return Strings.t('execModeResult');
-      case ScriptExecMode.terminal: return Strings.t('execModeTerminal');
-      case ScriptExecMode.silent: return Strings.t('execModeSilent');
+      case ScriptExecMode.result:
+        return Strings.t('execModeResult');
+      case ScriptExecMode.terminal:
+        return Strings.t('execModeTerminal');
+      case ScriptExecMode.silent:
+        return Strings.t('execModeSilent');
     }
   }
 
@@ -1233,11 +1409,18 @@ class _SettingsPageState extends State<SettingsPage>
       onPressed: onTap,
       icon: Icon(icon, size: 14),
       label: Text(label, style: const TextStyle(fontSize: 11)),
-      style: TextButton.styleFrom(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4)),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
     );
   }
 
-  Widget _smallIconBtn(IconData icon, String tooltip, VoidCallback onTap, [Color? color]) {
+  Widget _smallIconBtn(
+    IconData icon,
+    String tooltip,
+    VoidCallback onTap, [
+    Color? color,
+  ]) {
     return IconButton(
       onPressed: onTap,
       icon: Icon(icon, size: 16, color: color),
@@ -1303,7 +1486,10 @@ class _SettingsPageState extends State<SettingsPage>
     await src.copy('$dest/${script.fileName}');
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Strings.t('scriptExported')), duration: const Duration(seconds: 2)),
+        SnackBar(
+          content: Text(Strings.t('scriptExported')),
+          duration: const Duration(seconds: 2),
+        ),
       );
     }
   }
@@ -1312,18 +1498,29 @@ class _SettingsPageState extends State<SettingsPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(Strings.t('scriptDeleteConfirm'), style: const TextStyle(fontSize: 13)),
-        content: Text(Strings.tn('scriptDeleteMsg', {'name': script.name}),
-            style: const TextStyle(fontSize: 12)),
+        title: Text(
+          Strings.t('scriptDeleteConfirm'),
+          style: const TextStyle(fontSize: 13),
+        ),
+        content: Text(
+          Strings.tn('scriptDeleteMsg', {'name': script.name}),
+          style: const TextStyle(fontSize: 12),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: Text(Strings.t('scriptDelete'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('scriptDelete'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -1346,9 +1543,10 @@ class _SettingsPageState extends State<SettingsPage>
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                const Text('Vivy Library',
-                    style:
-                        TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+                const Text(
+                  'Vivy Library',
+                  style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                ),
                 const SizedBox(height: 8),
                 FutureBuilder<PackageInfo>(
                   future: PackageInfo.fromPlatform(),
@@ -1358,14 +1556,18 @@ class _SettingsPageState extends State<SettingsPage>
                     final display = '$version${build.isEmpty ? '' : ' $build'}';
                     return Text(
                       Strings.tn('appVersion', {'version': display}),
-                      style:
-                          TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: cs.onSurfaceVariant,
+                      ),
                     );
                   },
                 ),
                 const SizedBox(height: 24),
-                Text(Strings.t('projectUrl'),
-                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+                Text(
+                  Strings.t('projectUrl'),
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                ),
                 const SizedBox(height: 4),
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
@@ -1373,7 +1575,7 @@ class _SettingsPageState extends State<SettingsPage>
                     onTap: () => Process.run('cmd', [
                       '/c',
                       'start',
-                      'https://github.com/qingyue0906/vivy_library'
+                      'https://github.com/qingyue0906/vivy_library',
                     ]),
                     child: Text(
                       'https://github.com/qingyue0906/vivy_library',
@@ -1390,8 +1592,12 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Widget _buildActionButton(
-      String label, IconData icon, VoidCallback onTap,
-      {Color? color, String? desc}) {
+    String label,
+    IconData icon,
+    VoidCallback onTap, {
+    Color? color,
+    String? desc,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1400,10 +1606,13 @@ class _SettingsPageState extends State<SettingsPage>
           child: OutlinedButton.icon(
             onPressed: onTap,
             icon: Icon(icon, size: 16, color: color),
-            label: Text(label,
-                style: TextStyle(
-                    fontSize: 12,
-                    color: color ?? Theme.of(context).textTheme.bodyLarge?.color)),
+            label: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                color: color ?? Theme.of(context).textTheme.bodyLarge?.color,
+              ),
+            ),
             style: OutlinedButton.styleFrom(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               alignment: Alignment.centerLeft,
@@ -1416,7 +1625,9 @@ class _SettingsPageState extends State<SettingsPage>
             child: Text(
               desc,
               style: TextStyle(
-                  fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                fontSize: 11,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
       ],
@@ -1488,7 +1699,11 @@ class _SettingsPageState extends State<SettingsPage>
         border: Border.all(color: Colors.black26, width: 1),
       ),
       child: color == null
-          ? Icon(Icons.auto_awesome, size: 16, color: Theme.of(context).colorScheme.onPrimaryContainer)
+          ? Icon(
+              Icons.auto_awesome,
+              size: 16,
+              color: Theme.of(context).colorScheme.onPrimaryContainer,
+            )
           : null,
     );
     return Tooltip(
@@ -1501,7 +1716,9 @@ class _SettingsPageState extends State<SettingsPage>
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             border: Border.all(
-              color: selected ? Theme.of(context).colorScheme.primary : Colors.transparent,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : Colors.transparent,
               width: 3,
             ),
           ),
@@ -1512,7 +1729,8 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Widget _buildCustomAccentSwatch(ColorScheme cs) {
-    final selected = _accentColor != null &&
+    final selected =
+        _accentColor != null &&
         !_accentPresets.any((p) => p.$2 == _accentColor);
     return Tooltip(
       message: Strings.t('customColor'),
@@ -1537,8 +1755,15 @@ class _SettingsPageState extends State<SettingsPage>
               // 彩色渐变环示意"自定义"。
               gradient: const SweepGradient(
                 colors: [
-                  Colors.red, Colors.orange, Colors.yellow, Colors.green,
-                  Colors.teal, Colors.blue, Colors.indigo, Colors.purple, Colors.red,
+                  Colors.red,
+                  Colors.orange,
+                  Colors.yellow,
+                  Colors.green,
+                  Colors.teal,
+                  Colors.blue,
+                  Colors.indigo,
+                  Colors.purple,
+                  Colors.red,
                 ],
               ),
             ),
@@ -1553,8 +1778,11 @@ class _SettingsPageState extends State<SettingsPage>
 
   Future<void> _openColorPicker(ColorScheme cs) async {
     // 自定义色块被选中时以其作为初始值，否则回退到当前强调色或蓝。
-    final initial = _accentColor ??
-        (cs.brightness == Brightness.dark ? const Color(0xFF007ACC) : Colors.deepPurple);
+    final initial =
+        _accentColor ??
+        (cs.brightness == Brightness.dark
+            ? const Color(0xFF007ACC)
+            : Colors.deepPurple);
     final picked = await showDialog<Color>(
       context: context,
       builder: (ctx) => _ColorPickerDialog(initialColor: initial),
@@ -1576,9 +1804,13 @@ class _SettingsPageState extends State<SettingsPage>
         child: Row(
           children: [
             Icon(
-              selected ? Icons.radio_button_checked : Icons.radio_button_unchecked,
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
               size: 18,
-              color: selected ? Theme.of(context).colorScheme.primary : cs.onSurfaceVariant,
+              color: selected
+                  ? Theme.of(context).colorScheme.primary
+                  : cs.onSurfaceVariant,
             ),
             const SizedBox(width: 8),
             Text(label, style: const TextStyle(fontSize: 12)),
@@ -1589,13 +1821,20 @@ class _SettingsPageState extends State<SettingsPage>
   }
 
   Widget _buildSliderField(
-      String label, double value, double min, double max, ValueChanged<double> onChanged) {
+    String label,
+    double value,
+    double min,
+    double max,
+    ValueChanged<double> onChanged,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text('$label: ${value.toInt()}px',
-            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+        Text(
+          '$label: ${value.toInt()}px',
+          style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+        ),
         Slider(
           value: value,
           min: min,
@@ -1616,14 +1855,23 @@ class _SettingsPageState extends State<SettingsPage>
     );
   }
 
-  Widget _windowButton(IconData icon, ColorScheme cs, VoidCallback onTap, {bool isClose = false}) {
+  Widget _windowButton(
+    IconData icon,
+    ColorScheme cs,
+    VoidCallback onTap, {
+    bool isClose = false,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 46,
         height: 30,
         alignment: Alignment.center,
-        child: Icon(icon, size: 12, color: isClose ? Colors.red.shade300 : cs.onSurfaceVariant),
+        child: Icon(
+          icon,
+          size: 12,
+          color: isClose ? Colors.red.shade300 : cs.onSurfaceVariant,
+        ),
       ),
     );
   }
@@ -1647,8 +1895,8 @@ class _SettingsPageState extends State<SettingsPage>
               child: ChoiceChip(
                 label: Text(r, style: const TextStyle(fontSize: 11)),
                 selected: selected,
-                onSelected: (_) => _updateGridSettings(
-                    _gridSettings.copyWith(aspectRatio: r)),
+                onSelected: (_) =>
+                    _updateGridSettings(_gridSettings.copyWith(aspectRatio: r)),
                 visualDensity: VisualDensity.compact,
               ),
             );
@@ -1672,7 +1920,8 @@ class _SettingsPageState extends State<SettingsPage>
           controller: _itemsPerRowCtrl,
           enabled: true,
           onChanged: (n) => _updateGridSettings(
-              _gridSettings.copyWith(itemsPerRow: n.clamp(0, 20))),
+            _gridSettings.copyWith(itemsPerRow: n.clamp(0, 20)),
+          ),
         ),
         _buildNumberField(
           label: Strings.t('itemsPerRowMin'),
@@ -1684,10 +1933,9 @@ class _SettingsPageState extends State<SettingsPage>
             final max = min > _gridSettings.maxItemsPerRow
                 ? min
                 : _gridSettings.maxItemsPerRow;
-            _updateGridSettings(_gridSettings.copyWith(
-              minItemsPerRow: min,
-              maxItemsPerRow: max,
-            ));
+            _updateGridSettings(
+              _gridSettings.copyWith(minItemsPerRow: min, maxItemsPerRow: max),
+            );
           },
         ),
         _buildNumberField(
@@ -1695,7 +1943,8 @@ class _SettingsPageState extends State<SettingsPage>
           controller: _maxItemsPerRowCtrl,
           enabled: enabled,
           onChanged: (n) => _updateGridSettings(
-              _gridSettings.copyWith(maxItemsPerRow: n.clamp(1, 12))),
+            _gridSettings.copyWith(maxItemsPerRow: n.clamp(1, 12)),
+          ),
         ),
       ],
     );
@@ -1708,8 +1957,9 @@ class _SettingsPageState extends State<SettingsPage>
     required bool enabled,
     required ValueChanged<int> onChanged,
   }) {
-    final labelColor =
-        enabled ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).disabledColor;
+    final labelColor = enabled
+        ? Theme.of(context).colorScheme.onSurfaceVariant
+        : Theme.of(context).disabledColor;
     return Row(
       children: [
         Text(label, style: TextStyle(fontSize: 11, color: labelColor)),
@@ -1723,9 +1973,13 @@ class _SettingsPageState extends State<SettingsPage>
             style: const TextStyle(fontSize: 12),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 6,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
             ),
             onChanged: (v) {
               // 空输入/非法输入保持原值
@@ -1757,13 +2011,19 @@ class _SettingsPageState extends State<SettingsPage>
       final dataBytes = utf8.encode(
         const JsonEncoder.withIndent('  ').convert(export),
       );
-      archive.addFile(ArchiveFile('settings.json', dataBytes.length, dataBytes));
+      archive.addFile(
+        ArchiveFile('settings.json', dataBytes.length, dataBytes),
+      );
 
-      final scriptsMeta = widget.scriptService.scripts.map((s) => s.toJson()).toList();
+      final scriptsMeta = widget.scriptService.scripts
+          .map((s) => s.toJson())
+          .toList();
       final scriptsBytes = utf8.encode(
         const JsonEncoder.withIndent('  ').convert(scriptsMeta),
       );
-      archive.addFile(ArchiveFile('scripts.json', scriptsBytes.length, scriptsBytes));
+      archive.addFile(
+        ArchiveFile('scripts.json', scriptsBytes.length, scriptsBytes),
+      );
 
       final scriptsDir = _resolveScriptsDir();
       final scriptsFolder = Directory(scriptsDir);
@@ -1791,7 +2051,10 @@ class _SettingsPageState extends State<SettingsPage>
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.tn('exportFailed', {'error': '$e'})), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(Strings.tn('exportFailed', {'error': '$e'})),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -1811,7 +2074,10 @@ class _SettingsPageState extends State<SettingsPage>
       if (!file.existsSync()) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(Strings.t('fileNotExist')), duration: const Duration(seconds: 2)),
+            SnackBar(
+              content: Text(Strings.t('fileNotExist')),
+              duration: const Duration(seconds: 2),
+            ),
           );
         }
         return;
@@ -1835,7 +2101,10 @@ class _SettingsPageState extends State<SettingsPage>
       if (dataJson == null) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(Strings.t('invalidImportFile')), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text(Strings.t('invalidImportFile')),
+              backgroundColor: Colors.red,
+            ),
           );
         }
         return;
@@ -1848,7 +2117,10 @@ class _SettingsPageState extends State<SettingsPage>
 
         final oldTheme = importedSettings['theme_mode'] as String?;
         if (oldTheme != null) {
-          final themeMode = ThemeMode.values.firstWhere((e) => e.name == oldTheme, orElse: () => ThemeMode.system);
+          final themeMode = ThemeMode.values.firstWhere(
+            (e) => e.name == oldTheme,
+            orElse: () => ThemeMode.system,
+          );
           widget.onThemeChanged(themeMode);
         }
         final accentVal = importedSettings['accent_color'] as String?;
@@ -1858,28 +2130,35 @@ class _SettingsPageState extends State<SettingsPage>
           _setAccent(importedAccent);
         }
         if (importedSettings['grid_minCardWidth'] != null) {
-          widget.onGridSettingsChanged(GridSettings.fromMap({
-            'minCardWidth': importedSettings['grid_minCardWidth'],
-            'maxCardWidth': importedSettings['grid_maxCardWidth'],
-            'aspectRatio': importedSettings['grid_aspectRatio'],
-            'itemsPerRow': importedSettings['grid_itemsPerRow'],
-            'minItemsPerRow': importedSettings['grid_minItemsPerRow'],
-            'maxItemsPerRow': importedSettings['grid_maxItemsPerRow'],
-            'compactLevel': importedSettings['grid_compactLevel'],
-            'cardGifMode': importedSettings['grid_cardGifMode'],
-            'fileGifMode': importedSettings['grid_fileGifMode'],
-            'r18UnlockMode': importedSettings['grid_r18UnlockMode'],
-          }));
+          widget.onGridSettingsChanged(
+            GridSettings.fromMap({
+              'minCardWidth': importedSettings['grid_minCardWidth'],
+              'maxCardWidth': importedSettings['grid_maxCardWidth'],
+              'aspectRatio': importedSettings['grid_aspectRatio'],
+              'itemsPerRow': importedSettings['grid_itemsPerRow'],
+              'minItemsPerRow': importedSettings['grid_minItemsPerRow'],
+              'maxItemsPerRow': importedSettings['grid_maxItemsPerRow'],
+              'compactLevel': importedSettings['grid_compactLevel'],
+              'cardGifMode': importedSettings['grid_cardGifMode'],
+              'fileGifMode': importedSettings['grid_fileGifMode'],
+              'r18UnlockMode': importedSettings['grid_r18UnlockMode'],
+            }),
+          );
         }
-        widget.onBackgroundChanged(BackgroundSettings.fromMap({
-          'path': importedSettings['bg_path'],
-          'leftOpacity': importedSettings['bg_leftOpacity'],
-          'middleOpacity': importedSettings['bg_middleOpacity'],
-          'rightOpacity': importedSettings['bg_rightOpacity'],
-        }));
+        widget.onBackgroundChanged(
+          BackgroundSettings.fromMap({
+            'path': importedSettings['bg_path'],
+            'leftOpacity': importedSettings['bg_leftOpacity'],
+            'middleOpacity': importedSettings['bg_middleOpacity'],
+            'rightOpacity': importedSettings['bg_rightOpacity'],
+          }),
+        );
         final localeStr = importedSettings['app_locale'] as String?;
         if (localeStr != null) {
-          final locale = AppLocale.values.firstWhere((e) => e.name == localeStr, orElse: () => AppLocale.system);
+          final locale = AppLocale.values.firstWhere(
+            (e) => e.name == localeStr,
+            orElse: () => AppLocale.system,
+          );
           widget.onLocaleChanged(locale);
         }
       }
@@ -1894,7 +2173,9 @@ class _SettingsPageState extends State<SettingsPage>
           if (entry.isFile && entry.name.startsWith('scripts/')) {
             final fileName = entry.name.substring('scripts/'.length);
             if (fileName.isNotEmpty) {
-              await File('$scriptsDirPath/$fileName').writeAsBytes(entry.content);
+              await File(
+                '$scriptsDirPath/$fileName',
+              ).writeAsBytes(entry.content);
             }
           }
         }
@@ -1904,13 +2185,19 @@ class _SettingsPageState extends State<SettingsPage>
       if (mounted) setState(() {});
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.t('dataImported')), duration: const Duration(seconds: 2)),
+          SnackBar(
+            content: Text(Strings.t('dataImported')),
+            duration: const Duration(seconds: 2),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.tn('importFailed', {'error': '$e'})), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(Strings.tn('importFailed', {'error': '$e'})),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -1920,18 +2207,29 @@ class _SettingsPageState extends State<SettingsPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(Strings.t('confirmClear'), style: const TextStyle(fontSize: 13)),
-        content: Text(Strings.t('confirmClearMsg'),
-            style: const TextStyle(fontSize: 12)),
+        title: Text(
+          Strings.t('confirmClear'),
+          style: const TextStyle(fontSize: 13),
+        ),
+        content: Text(
+          Strings.t('confirmClearMsg'),
+          style: const TextStyle(fontSize: 12),
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: Text(Strings.t('confirm'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('confirm'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -1942,13 +2240,19 @@ class _SettingsPageState extends State<SettingsPage>
       await AppDataService.clearAll();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.t('dataCleared')), duration: const Duration(seconds: 2)),
+          SnackBar(
+            content: Text(Strings.t('dataCleared')),
+            duration: const Duration(seconds: 2),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(Strings.tn('clearFailed', {'error': '$e'})), backgroundColor: Colors.red),
+          SnackBar(
+            content: Text(Strings.tn('clearFailed', {'error': '$e'})),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -1982,9 +2286,7 @@ class _ScriptCardState extends State<_ScriptCard> {
           color: cs.brightness == Brightness.dark
               ? cs.surfaceContainerLow
               : Colors.transparent,
-          border: Border.all(
-            color: _hovered ? cs.primary : cs.outlineVariant,
-          ),
+          border: Border.all(color: _hovered ? cs.primary : cs.outlineVariant),
           borderRadius: BorderRadius.circular(8),
         ),
         child: widget.child,
@@ -2060,14 +2362,38 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
             const SizedBox(height: 12),
             Row(
               children: [
-                _rgbField('R', _rCtrl, _rFocus,
-                    (v) => _pickerColor = combine(v, to255(_pickerColor.g), to255(_pickerColor.b))),
+                _rgbField(
+                  'R',
+                  _rCtrl,
+                  _rFocus,
+                  (v) => _pickerColor = combine(
+                    v,
+                    to255(_pickerColor.g),
+                    to255(_pickerColor.b),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                _rgbField('G', _gCtrl, _gFocus,
-                    (v) => _pickerColor = combine(to255(_pickerColor.r), v, to255(_pickerColor.b))),
+                _rgbField(
+                  'G',
+                  _gCtrl,
+                  _gFocus,
+                  (v) => _pickerColor = combine(
+                    to255(_pickerColor.r),
+                    v,
+                    to255(_pickerColor.b),
+                  ),
+                ),
                 const SizedBox(width: 8),
-                _rgbField('B', _bCtrl, _bFocus,
-                    (v) => _pickerColor = combine(to255(_pickerColor.r), to255(_pickerColor.g), v)),
+                _rgbField(
+                  'B',
+                  _bCtrl,
+                  _bFocus,
+                  (v) => _pickerColor = combine(
+                    to255(_pickerColor.r),
+                    to255(_pickerColor.g),
+                    v,
+                  ),
+                ),
               ],
             ),
           ],
@@ -2076,7 +2402,10 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, null),
-          child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context, _pickerColor),
@@ -2097,7 +2426,10 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
         children: [
           SizedBox(
             width: 14,
-            child: Text(label, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+            child: Text(
+              label,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+            ),
           ),
           const SizedBox(width: 6),
           Expanded(
@@ -2111,7 +2443,10 @@ class _ColorPickerDialogState extends State<_ColorPickerDialog> {
                 isDense: true,
                 counterText: '',
                 border: OutlineInputBorder(),
-                contentPadding: EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                contentPadding: EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 8,
+                ),
               ),
               onChanged: (s) {
                 final v = (int.tryParse(s) ?? 0).clamp(0, 255);

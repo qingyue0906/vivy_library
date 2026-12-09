@@ -13,8 +13,21 @@ import '../models/audio_track.dart';
 class AudioTagService {
   /// 受支持的音频扩展名（含 mid/midi 尽力播放）。
   static const audioExts = {
-    'mp3', 'flac', 'wav', 'aac', 'ogg', 'opus', 'm4a', 'm4v',
-    'wma', 'mid', 'midi', 'mp4', 'caf', 'aif', 'aiff',
+    'mp3',
+    'flac',
+    'wav',
+    'aac',
+    'ogg',
+    'opus',
+    'm4a',
+    'm4v',
+    'wma',
+    'mid',
+    'midi',
+    'mp4',
+    'caf',
+    'aif',
+    'aiff',
   };
 
   static bool isAudioFile(String path) =>
@@ -131,7 +144,8 @@ class AudioTagService {
       final maxEdge = _coverThumbEdge;
       final Uint8List out;
       if (decoded.width > maxEdge || decoded.height > maxEdge) {
-        final ratio = maxEdge /
+        final ratio =
+            maxEdge /
             (decoded.width > decoded.height ? decoded.width : decoded.height);
         final r = img.copyResize(
           decoded,

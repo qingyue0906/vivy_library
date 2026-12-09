@@ -47,8 +47,9 @@ class EbookPlaylist {
   }
 
   static void _sortNode(EbookFolderNode node) {
-    node.files
-        .sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    node.files.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     node.children.sort(
       (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
     );

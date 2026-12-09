@@ -49,12 +49,18 @@ class PlayerSettingsPage extends StatelessWidget {
                             behavior: HitTestBehavior.opaque,
                             child: Padding(
                               padding: const EdgeInsets.only(right: 8),
-                              child: Icon(Icons.arrow_back,
-                                  size: 16, color: cs.onSurfaceVariant),
+                              child: Icon(
+                                Icons.arrow_back,
+                                size: 16,
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
                           ),
-                          Icon(Icons.play_circle_outline,
-                              size: 16, color: cs.primary),
+                          Icon(
+                            Icons.play_circle_outline,
+                            size: 16,
+                            color: cs.primary,
+                          ),
                           const SizedBox(width: 6),
                           Text(
                             Strings.t('playerSettings'),
@@ -110,12 +116,18 @@ class PlayerSettingsPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w600)),
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text(desc,
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+              Text(
+                desc,
+                style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+              ),
             ],
           ),
         ),

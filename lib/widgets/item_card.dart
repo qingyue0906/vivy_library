@@ -269,7 +269,10 @@ class _ItemCardState extends State<ItemCard> {
     final masked = _isR18Masked;
     // 马赛克：先按很小的宽度解码，再用最近邻放大成方块。
     final cacheW = masked
-        ? (widget.displayWidth / _r18MosaicBlockSize).round().clamp(10, 64).toInt()
+        ? (widget.displayWidth / _r18MosaicBlockSize)
+              .round()
+              .clamp(10, 64)
+              .toInt()
         : ((widget.displayWidth * 2) ~/ 100 * 100).clamp(100, 800).toInt();
     return GifImage(
       file: File(widget.item.previewPath!),
@@ -291,9 +294,7 @@ class _ItemCardState extends State<ItemCard> {
     final tint = _typeColor(type);
     final iconSize = (widget.displayHeight * 0.4).clamp(20 * c, 52 * c);
     return Container(
-      decoration: BoxDecoration(
-        color: tint.withValues(alpha: 0.12),
-      ),
+      decoration: BoxDecoration(color: tint.withValues(alpha: 0.12)),
       child: Center(
         child: Icon(
           _typeIcon(type),
@@ -385,37 +386,45 @@ class _ItemCardState extends State<ItemCard> {
       final type = widget.effectiveInfo.type.toLowerCase();
       // 与旧徽章一致：类型为空或 default（继承保底）时不显示类型段
       if (type.isNotEmpty && type != 'default') {
-        segs.add(_BadgeSeg(
-          _segTint(_typeColor(type)),
-          Icon(_typeIcon(type), size: 12 * c, color: Colors.white),
-        ));
+        segs.add(
+          _BadgeSeg(
+            _segTint(_typeColor(type)),
+            Icon(_typeIcon(type), size: 12 * c, color: Colors.white),
+          ),
+        );
       }
     }
     final rating = widget.effectiveInfo.contentRating;
     if (rating.isNotEmpty && widget.badges.isEnabled(GridBadge.rating)) {
-      segs.add(_BadgeSeg(
-        _segTint(_ratingColor(rating)),
-        Text(
-          rating,
-          style: TextStyle(
-            fontSize: 10 * c,
-            color: Colors.white,
-            fontWeight: FontWeight.bold,
+      segs.add(
+        _BadgeSeg(
+          _segTint(_ratingColor(rating)),
+          Text(
+            rating,
+            style: TextStyle(
+              fontSize: 10 * c,
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ),
-      ));
+      );
     }
     if (widget.item.info.star && widget.badges.isEnabled(GridBadge.star)) {
-      segs.add(_BadgeSeg(
-        _segTint(Colors.amber),
-        Icon(Icons.star, size: 12 * c, color: Colors.white),
-      ));
+      segs.add(
+        _BadgeSeg(
+          _segTint(Colors.amber),
+          Icon(Icons.star, size: 12 * c, color: Colors.white),
+        ),
+      );
     }
     if (widget.hasSource && widget.badges.isEnabled(GridBadge.source)) {
-      segs.add(_BadgeSeg(
-        _segTint(cs.primary),
-        Icon(Icons.source_outlined, size: 12 * c, color: Colors.white),
-      ));
+      segs.add(
+        _BadgeSeg(
+          _segTint(cs.primary),
+          Icon(Icons.source_outlined, size: 12 * c, color: Colors.white),
+        ),
+      );
     }
     return segs;
   }
@@ -496,30 +505,27 @@ class _ItemCardState extends State<ItemCard> {
 
   /// 紧凑模式：把标题封到预览图内底部，作为半透明渐变条。
   Widget _buildCompactTitle(double c) => Positioned(
-        left: 0,
-        right: 0,
-        bottom: 0,
-        child: Container(
-          padding: EdgeInsets.symmetric(vertical: 2 * c, horizontal: 4 * c),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.bottomCenter,
-              end: Alignment.topCenter,
-              colors: [
-                Colors.black.withValues(alpha: 0.75),
-                Colors.transparent,
-              ],
-            ),
-          ),
-          child: Text(
-            widget.item.info.title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            textAlign: TextAlign.center,
-            style: TextStyle(fontSize: 10 * c, color: Colors.white),
-          ),
+    left: 0,
+    right: 0,
+    bottom: 0,
+    child: Container(
+      padding: EdgeInsets.symmetric(vertical: 2 * c, horizontal: 4 * c),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.bottomCenter,
+          end: Alignment.topCenter,
+          colors: [Colors.black.withValues(alpha: 0.75), Colors.transparent],
         ),
-      );
+      ),
+      child: Text(
+        widget.item.info.title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 10 * c, color: Colors.white),
+      ),
+    ),
+  );
 
   Color _ratingColor(String rating) {
     final r = rating.toUpperCase();
@@ -572,9 +578,7 @@ class _ItemCardState extends State<ItemCard> {
                     borderRadius: BorderRadius.circular(4 * c),
                     child: Stack(
                       fit: StackFit.expand,
-                      children: [
-                        _buildPreviewImage(context, c),
-                      ],
+                      children: [_buildPreviewImage(context, c)],
                     ),
                   ),
                 ),

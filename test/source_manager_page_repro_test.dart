@@ -34,28 +34,24 @@ void main() {
 
     // mock window_manager 的三个方法
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        switch (call.method) {
-          case 'isMaximized':
-            return false;
-          case 'isFullScreen':
-            return false;
-          case 'isMinimized':
-            return false;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          switch (call.method) {
+            case 'isMaximized':
+              return false;
+            case 'isFullScreen':
+              return false;
+            case 'isMinimized':
+              return false;
+          }
+          return null;
+        });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      null,
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), null);
     try {
       tmp.deleteSync(recursive: true);
     } catch (_) {}

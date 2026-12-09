@@ -8,7 +8,13 @@ class VideoMeta {
   final double? fps;
   final Duration? duration;
 
-  const VideoMeta({this.codec, this.width, this.height, this.fps, this.duration});
+  const VideoMeta({
+    this.codec,
+    this.width,
+    this.height,
+    this.fps,
+    this.duration,
+  });
 
   VideoMeta copyWith({
     String? codec,

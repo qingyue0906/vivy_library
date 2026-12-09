@@ -13,8 +13,7 @@ import 'package:vivy_library/widgets/version_history_page.dart';
 
 void main() {
   testWidgets('过往版本页渲染版本列表与详情', (tester) async {
-    final root =
-        Directory.systemTemp.createTempSync('vivy_version_page_');
+    final root = Directory.systemTemp.createTempSync('vivy_version_page_');
     addTearDown(() {
       try {
         root.deleteSync(recursive: true);
@@ -23,31 +22,34 @@ void main() {
     final itemPath = p.join(root.path, 'item');
     Directory(itemPath).createSync(recursive: true);
 
-    final versionDir = Directory(
-        VersionService.versionDirOf(itemPath, 'v1'))
+    final versionDir = Directory(VersionService.versionDirOf(itemPath, 'v1'))
       ..createSync(recursive: true);
-    File(p.join(versionDir.path, VersionService.metaFileName))
-        .writeAsStringSync(
+    File(
+      p.join(versionDir.path, VersionService.metaFileName),
+    ).writeAsStringSync(
       '{"version":1,"id":"v1","name":"第一个版本",'
       '"createdAt":"2026-11-01T12:30:00.000",'
       '"projectName":"item","fileCount":1}',
     );
-    File(p.join(versionDir.path, VersionService.infoFileName))
-        .writeAsStringSync(
+    File(
+      p.join(versionDir.path, VersionService.infoFileName),
+    ).writeAsStringSync(
       '{"title":"项目标题","type":"video","contentrating":"R-18",'
       '"rating":8,"tags":["tag"],"class":["class"]}',
     );
-    File(p.join(versionDir.path, VersionService.filesFileName))
-        .writeAsStringSync(
+    File(
+      p.join(versionDir.path, VersionService.filesFileName),
+    ).writeAsStringSync(
       '{"version":1,"files":[{"path":"video.mp4","size":10,'
       '"modified":"2026-11-01T12:00:00.000","dir":false}]}',
     );
-    final sourceFilesDir =
-        Directory(p.join(versionDir.path, VersionService.sourceFilesDirName))
-          ..createSync(recursive: true);
+    final sourceFilesDir = Directory(
+      p.join(versionDir.path, VersionService.sourceFilesDirName),
+    )..createSync(recursive: true);
     File(p.join(sourceFilesDir.path, 'attach.txt')).writeAsStringSync('a');
-    File(p.join(versionDir.path, VersionService.sourceFileName))
-        .writeAsStringSync(
+    File(
+      p.join(versionDir.path, VersionService.sourceFileName),
+    ).writeAsStringSync(
       '{"version":1,"entries":[{"id":"e1","files":["video.mp4"],'
       '"attachments":["source_files/attach.txt"]}]}',
     );
@@ -64,19 +66,20 @@ void main() {
     );
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        if (call.method == 'isMaximized') return false;
-        if (call.method == 'isFullScreen') return false;
-        if (call.method == 'isMinimized') return false;
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          if (call.method == 'isMaximized') return false;
+          if (call.method == 'isFullScreen') return false;
+          if (call.method == 'isMinimized') return false;
+          return null;
+        });
     addTearDown(() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
-              const MethodChannel('window_manager'), null);
+            const MethodChannel('window_manager'),
+            null,
+          );
     });
 
     await tester.binding.setSurfaceSize(const Size(1200, 800));

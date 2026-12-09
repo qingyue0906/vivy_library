@@ -65,6 +65,7 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
   final ValueNotifier<double> _rightPanelWidth = ValueNotifier(280);
   static const double _minPanelWidth = 120;
   static const double _maxPanelWidth = 400;
+
   /// 主区域分隔手柄宽度，标题栏三段需各自加上它才能与下方栏边界对齐。
   static const double _dragHandleWidth = 5;
 
@@ -86,7 +87,12 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
   bool _createDialogShowing = false;
 
   /// 最近一次"正常窗口"的尺寸与位置（最大化期间不更新，用于退出全屏/重启后恢复）。
-  WindowState _lastNormal = const WindowState(dx: 10, dy: 10, width: 1280, height: 720);
+  WindowState _lastNormal = const WindowState(
+    dx: 10,
+    dy: 10,
+    width: 1280,
+    height: 720,
+  );
 
   @override
   void initState() {
@@ -109,7 +115,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     _initLibrary();
     _state.init();
     _initLayout();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _ensureWindowOnScreen());
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _ensureWindowOnScreen(),
+    );
   }
 
   @override
@@ -135,8 +143,10 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
       final pos = await windowManager.getPosition();
       final size = await windowManager.getSize();
       // 窗口与主屏完全无交集 → 移到默认位置
-      if (pos.dx >= screenW || pos.dy >= screenH ||
-          pos.dx + size.width <= 0 || pos.dy + size.height <= 0) {
+      if (pos.dx >= screenW ||
+          pos.dy >= screenH ||
+          pos.dx + size.width <= 0 ||
+          pos.dy + size.height <= 0) {
         await windowManager.setPosition(const Offset(10, 10));
       }
     } catch (_) {}
@@ -226,7 +236,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
   void onWindowUnmaximize() {
     setState(() => _isMaximized = false);
     // 退出全屏后回到上次正常尺寸，更新并保存
-    _updateLastNormal().then((_) => SettingsService.saveWindowState(_lastNormal));
+    _updateLastNormal().then(
+      (_) => SettingsService.saveWindowState(_lastNormal),
+    );
   }
 
   @override
@@ -258,8 +270,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     final bg = widget.backgroundSettings;
     final hasBg = bg.path != null;
     // 全局拖选会话：设置开启时传入各支持区域，否则为 null（不启用）。
-    final dragSession =
-        widget.gridSettings.dragSelectQuickSwitch ? _dragSession : null;
+    final dragSession = widget.gridSettings.dragSelectQuickSwitch
+        ? _dragSession
+        : null;
     return CompactLevel(
       level: widget.gridSettings.compactLevel,
       child: Scaffold(
@@ -299,96 +312,111 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                       builder: (context, _) => _buildBody(dragSession),
                     ),
                   ),
-                ListenableBuilder(
-                  listenable: _state,
-                  builder: (context, _) {
-                    if (_state.copyProgress < 0) return const SizedBox.shrink();
-                    final cs = Theme.of(context).colorScheme;
-                    return Container(
-                      height: 24,
-                      color: cs.surfaceContainerHigh,
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 160,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 8),
-                              child: LinearProgressIndicator(
-                                value: _state.copyProgress >= 1.0
-                                    ? 1.0
-                                    : _state.copyProgress,
+                  ListenableBuilder(
+                    listenable: _state,
+                    builder: (context, _) {
+                      if (_state.copyProgress < 0)
+                        return const SizedBox.shrink();
+                      final cs = Theme.of(context).colorScheme;
+                      return Container(
+                        height: 24,
+                        color: cs.surfaceContainerHigh,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 160,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                ),
+                                child: LinearProgressIndicator(
+                                  value: _state.copyProgress >= 1.0
+                                      ? 1.0
+                                      : _state.copyProgress,
+                                ),
                               ),
                             ),
-                          ),
-                          Expanded(
-                            child: Text(
-                              _state.copyStatus,
-                              maxLines: 1, overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: _state.copyProgress >= 1.0 ? Colors.green : cs.onSurfaceVariant),
+                            Expanded(
+                              child: Text(
+                                _state.copyStatus,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: _state.copyProgress >= 1.0
+                                      ? Colors.green
+                                      : cs.onSurfaceVariant,
+                                ),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-                // 快照模式常驻警告栏：提示当前为快照预览（只读），右侧返回资源库
-                ListenableBuilder(
-                  listenable: _state,
-                  builder: (context, _) {
-                    final snap = _state.activeSnapshot;
-                    if (!_state.isSnapshotMode || snap == null) {
-                      return const SizedBox.shrink();
-                    }
-                    final cs = Theme.of(context).colorScheme;
-                    final dark = cs.brightness == Brightness.dark;
-                    final bg =
-                        dark ? Colors.amber.shade900 : Colors.amber.shade100;
-                    final fg = dark
-                        ? Colors.amber.shade100
-                        : Colors.amber.shade900;
-                    return Container(
-                      height: 30,
-                      color: bg,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      child: Row(
-                        children: [
-                          Icon(Icons.warning_amber_rounded,
-                              size: 16, color: fg),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              Strings.tn('snapshotModeBanner', {
-                                'name': snap.name,
-                                'time': _formatSnapshotTime(snap.createdAt),
-                              }),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(fontSize: 11, color: fg),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                  // 快照模式常驻警告栏：提示当前为快照预览（只读），右侧返回资源库
+                  ListenableBuilder(
+                    listenable: _state,
+                    builder: (context, _) {
+                      final snap = _state.activeSnapshot;
+                      if (!_state.isSnapshotMode || snap == null) {
+                        return const SizedBox.shrink();
+                      }
+                      final cs = Theme.of(context).colorScheme;
+                      final dark = cs.brightness == Brightness.dark;
+                      final bg = dark
+                          ? Colors.amber.shade900
+                          : Colors.amber.shade100;
+                      final fg = dark
+                          ? Colors.amber.shade100
+                          : Colors.amber.shade900;
+                      return Container(
+                        height: 30,
+                        color: bg,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        child: Row(
+                          children: [
+                            Icon(
+                              Icons.warning_amber_rounded,
+                              size: 16,
+                              color: fg,
                             ),
-                          ),
-                          TextButton(
-                            onPressed: _exitSnapshot,
-                            style: TextButton.styleFrom(
-                              foregroundColor: fg,
-                              padding: const EdgeInsets.symmetric(
-                                  horizontal: 8, vertical: 0),
-                              minimumSize: Size.zero,
-                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                Strings.tn('snapshotModeBanner', {
+                                  'name': snap.name,
+                                  'time': _formatSnapshotTime(snap.createdAt),
+                                }),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontSize: 11, color: fg),
+                              ),
                             ),
-                            child: Text(
-                              Strings.t('backToLibrary'),
-                              style: const TextStyle(fontSize: 11),
+                            TextButton(
+                              onPressed: _exitSnapshot,
+                              style: TextButton.styleFrom(
+                                foregroundColor: fg,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 0,
+                                ),
+                                minimumSize: Size.zero,
+                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              ),
+                              child: Text(
+                                Strings.t('backToLibrary'),
+                                style: const TextStyle(fontSize: 11),
+                              ),
                             ),
-                          ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ],
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
-          ),
           ],
         ),
       ),
@@ -426,7 +454,10 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
       builder: (context, _) {
         // 标题栏三段宽度与下方栏对齐：左段=左栏+左手柄，右段=右栏+右手柄。
         final left = _leftPanelWidth.value + _dragHandleWidth;
-        final right = max(_rightPanelWidth.value + _dragHandleWidth, captionMinWidth * c);
+        final right = max(
+          _rightPanelWidth.value + _dragHandleWidth,
+          captionMinWidth * c,
+        );
         return SizedBox(
           height: 32 * c,
           child: Stack(
@@ -451,7 +482,11 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                           padding: EdgeInsets.only(left: 12 * c, right: 12 * c),
                           child: Row(
                             children: [
-                              Icon(Icons.menu_book, size: 14 * c, color: cs.onSurface),
+                              Icon(
+                                Icons.menu_book,
+                                size: 14 * c,
+                                color: cs.onSurface,
+                              ),
                               SizedBox(width: 6 * c),
                               Text(
                                 'Vivy Library',
@@ -490,7 +525,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                             compactLevel: c,
                           ),
                           _CaptionButton(
-                            icon: _isMaximized ? Icons.crop_square : Icons.crop_16_9,
+                            icon: _isMaximized
+                                ? Icons.crop_square
+                                : Icons.crop_16_9,
                             onTap: () {
                               if (_isMaximized) {
                                 windowManager.unmaximize();
@@ -525,8 +562,10 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     }
     if (_state.error != null) {
       return Center(
-        child: Text(Strings.tn('scanFailed', {'error': '${_state.error}'}),
-            style: const TextStyle(color: Colors.red)),
+        child: Text(
+          Strings.tn('scanFailed', {'error': '${_state.error}'}),
+          style: const TextStyle(color: Colors.red),
+        ),
       );
     }
     if (_state.currentRootPath.isEmpty) {
@@ -669,8 +708,13 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                   if (_createDialogShowing) return;
                   _createDialogShowing = true;
                   _state.setModalDropActive(true);
-                  final first = paths.first.replaceAll('\\', '/').split('/').last;
-                  final title = first.contains('.') ? first.substring(0, first.lastIndexOf('.')) : first;
+                  final first = paths.first
+                      .replaceAll('\\', '/')
+                      .split('/')
+                      .last;
+                  final title = first.contains('.')
+                      ? first.substring(0, first.lastIndexOf('.'))
+                      : first;
                   showDialog(
                     context: context,
                     builder: (_) => CreateItemDialog(
@@ -755,7 +799,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                 onSearchByQuery: (query) {
                   _state.setSearchQuery(query);
                   _searchController.text = query;
-                  _searchController.selection = TextSelection.collapsed(offset: query.length);
+                  _searchController.selection = TextSelection.collapsed(
+                    offset: query.length,
+                  );
                 },
               ),
             );
@@ -775,35 +821,40 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
         behavior: HitTestBehavior.translucent,
         onPanUpdate: (details) => onDrag(details.delta.dx),
         onPanEnd: (_) => onDragEnd?.call(),
-        child: Container(
-          width: _dragHandleWidth,
-          color: Colors.transparent,
-        ),
+        child: Container(width: _dragHandleWidth, color: Colors.transparent),
       ),
     );
   }
 
   void _resizeLeftPanel(double dx) {
-    _leftPanelWidth.value =
-        (_leftPanelWidth.value + dx).clamp(_minPanelWidth, _maxPanelWidth);
+    _leftPanelWidth.value = (_leftPanelWidth.value + dx).clamp(
+      _minPanelWidth,
+      _maxPanelWidth,
+    );
   }
 
   void _resizeRightPanel(double dx) {
-    _rightPanelWidth.value =
-        (_rightPanelWidth.value - dx).clamp(_minPanelWidth, _maxPanelWidth);
+    _rightPanelWidth.value = (_rightPanelWidth.value - dx).clamp(
+      _minPanelWidth,
+      _maxPanelWidth,
+    );
   }
 
   void _resizeFilePanel(double dy) {
-    _filePanelHeight.value =
-        (_filePanelHeight.value - dy).clamp(_minFilePanelHeight, _maxFilePanelHeight);
+    _filePanelHeight.value = (_filePanelHeight.value - dy).clamp(
+      _minFilePanelHeight,
+      _maxFilePanelHeight,
+    );
   }
 
   void _saveLayout() {
-    SettingsService.saveLayout(LayoutState(
-      leftPanelWidth: _leftPanelWidth.value,
-      rightPanelWidth: _rightPanelWidth.value,
-      filePanelHeight: _filePanelHeight.value,
-    ));
+    SettingsService.saveLayout(
+      LayoutState(
+        leftPanelWidth: _leftPanelWidth.value,
+        rightPanelWidth: _rightPanelWidth.value,
+        filePanelHeight: _filePanelHeight.value,
+      ),
+    );
   }
 
   /// 快照模式下受限操作统一拦截：toast 提示并返回 true（已拦截）。
@@ -904,7 +955,8 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
   /// 双击单个压缩包时只索引该包（避免递归扫描整个项目目录）。
   Future<void> _openComicReader(LibraryItem item, {String? startPath}) async {
     if (_snapshotBlocked()) return;
-    final playlist = (startPath != null && ComicPlaylistService.isArchiveFile(startPath))
+    final playlist =
+        (startPath != null && ComicPlaylistService.isArchiveFile(startPath))
         ? await ComicPlaylistService.buildFromArchive(startPath)
         : await ComicPlaylistService.build(item);
     // 预加载阅读偏好以填充同步缓存，避免首帧按默认闪现后跳变。
@@ -978,8 +1030,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     var startIndex = 0;
     if (startPath != null) {
       final norm = startPath.replaceAll('\\', '/').toLowerCase();
-      startIndex = playlist.entries
-          .indexWhere((e) => e.replaceAll('\\', '/').toLowerCase() == norm);
+      startIndex = playlist.entries.indexWhere(
+        (e) => e.replaceAll('\\', '/').toLowerCase() == norm,
+      );
       if (startIndex < 0) startIndex = 0;
     }
     await Navigator.of(context).push(
@@ -1029,8 +1082,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     var startIndex = 0;
     if (startPath != null) {
       final norm = startPath.replaceAll('\\', '/').toLowerCase();
-      startIndex = files
-          .indexWhere((e) => e.replaceAll('\\', '/').toLowerCase() == norm);
+      startIndex = files.indexWhere(
+        (e) => e.replaceAll('\\', '/').toLowerCase() == norm,
+      );
       if (startIndex < 0) startIndex = 0;
     }
     await Navigator.of(context).push(
@@ -1114,7 +1168,9 @@ class _CaptionButtonState extends State<_CaptionButton> {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final hoverBg = widget.isClose ? Colors.red.shade600 : cs.onSurface.withValues(alpha: 0.1);
+    final hoverBg = widget.isClose
+        ? Colors.red.shade600
+        : cs.onSurface.withValues(alpha: 0.1);
     final iconColor = widget.isClose && _hovered
         ? Colors.white
         : (widget.isClose ? Colors.red.shade300 : cs.onSurfaceVariant);
@@ -1128,7 +1184,11 @@ class _CaptionButtonState extends State<_CaptionButton> {
           height: 32 * widget.compactLevel,
           color: _hovered ? hoverBg : Colors.transparent,
           child: Center(
-            child: Icon(widget.icon, size: 12 * widget.compactLevel, color: iconColor),
+            child: Icon(
+              widget.icon,
+              size: 12 * widget.compactLevel,
+              color: iconColor,
+            ),
           ),
         ),
       ),

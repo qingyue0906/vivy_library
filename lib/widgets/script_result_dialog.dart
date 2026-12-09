@@ -13,7 +13,10 @@ class ScriptResultDialog extends StatelessWidget {
     return AlertDialog(
       titlePadding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       contentPadding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-      title: Text('脚本: ${result.scriptName}', style: const TextStyle(fontSize: 14)),
+      title: Text(
+        '脚本: ${result.scriptName}',
+        style: const TextStyle(fontSize: 14),
+      ),
       content: SizedBox(
         width: 500,
         child: SmoothScroll(
@@ -33,7 +36,11 @@ class ScriptResultDialog extends StatelessWidget {
                   ),
                   child: SelectableText(
                     output,
-                    style: TextStyle(fontSize: 12, color: cs.onSurface, fontFamily: 'monospace'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: cs.onSurface,
+                      fontFamily: 'monospace',
+                    ),
                   ),
                 ),
               ],

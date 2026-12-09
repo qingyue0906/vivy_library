@@ -146,7 +146,8 @@ class _GridDisplaySettingsPanelState extends State<GridDisplaySettingsPanel> {
                       Transform.scale(
                         scale: 0.75,
                         child: Switch(
-                          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
                           value: _gs.badges.isEnabled(e.key),
                           onChanged: (v) => _update(
                             _gs.copyWith(badges: _gs.badges.toggle(e.key, v)),

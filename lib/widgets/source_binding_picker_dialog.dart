@@ -46,8 +46,7 @@ class _TreeNode {
   });
 }
 
-class _SourceBindingPickerDialogState
-    extends State<SourceBindingPickerDialog> {
+class _SourceBindingPickerDialogState extends State<SourceBindingPickerDialog> {
   bool _loading = true;
   List<_TreeNode> _roots = const [];
 
@@ -106,7 +105,9 @@ class _SourceBindingPickerDialogState
     final entries = <FileSystemEntity>[];
     try {
       entries.addAll(
-        dir.listSync(followLinks: false).where((e) => e is File || e is Directory),
+        dir
+            .listSync(followLinks: false)
+            .where((e) => e is File || e is Directory),
       );
     } catch (_) {
       return const [];
@@ -125,12 +126,14 @@ class _SourceBindingPickerDialogState
       }
       final rel = relPrefix.isEmpty ? name : '$relPrefix/$name';
       if (e is Directory) {
-        dirs.add(_TreeNode(
-          rel: rel,
-          name: name,
-          isDir: true,
-          children: _scanDir(e.path, rel),
-        ));
+        dirs.add(
+          _TreeNode(
+            rel: rel,
+            name: name,
+            isDir: true,
+            children: _scanDir(e.path, rel),
+          ),
+        );
       } else {
         files.add(_TreeNode(rel: rel, name: name, isDir: false));
       }
@@ -153,7 +156,9 @@ class _SourceBindingPickerDialogState
         _checked.remove(rel);
       } else {
         // 勾一个目录/文件时，清掉它下面已被覆盖的冗余项
-        _checked.removeWhere((c) => c != rel && SourceService.bindingCovers(rel, c));
+        _checked.removeWhere(
+          (c) => c != rel && SourceService.bindingCovers(rel, c),
+        );
         _checked.add(rel);
       }
     });
@@ -179,8 +184,7 @@ class _SourceBindingPickerDialogState
                 children: [
                   Text(
                     Strings.t('srcPickBindingHint'),
-                    style: TextStyle(
-                        fontSize: 11, color: cs.onSurfaceVariant),
+                    style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 8),
                   Expanded(
@@ -189,12 +193,13 @@ class _SourceBindingPickerDialogState
                             child: Text(
                               Strings.t('srcPickBindingEmpty'),
                               style: TextStyle(
-                                  fontSize: 12, color: cs.onSurfaceVariant),
+                                fontSize: 12,
+                                color: cs.onSurfaceVariant,
+                              ),
                             ),
                           )
                         : SmoothScroll(
-                            builder: (context, controller, physics) =>
-                                ListView(
+                            builder: (context, controller, physics) => ListView(
                               controller: controller,
                               physics: physics,
                               padding: EdgeInsets.zero,
@@ -225,16 +230,17 @@ class _SourceBindingPickerDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(Strings.t('cancel'),
-              style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: () {
             final out = _checked.toList()..sort();
             Navigator.pop(context, out);
           },
-          child: Text(Strings.t('ok'),
-              style: const TextStyle(fontSize: 12)),
+          child: Text(Strings.t('ok'), style: const TextStyle(fontSize: 12)),
         ),
       ],
     );
@@ -248,16 +254,23 @@ class _SourceBindingPickerDialogState
         out.addAll(_buildNode(child, depth + 1, cs));
       }
       if (node.children.isEmpty) {
-        out.add(Padding(
-          padding: EdgeInsets.only(left: 22.0 + depth * 14, top: 2, bottom: 2),
-          child: Text(
-            Strings.t('srcEmptyFolder'),
-            style: TextStyle(
+        out.add(
+          Padding(
+            padding: EdgeInsets.only(
+              left: 22.0 + depth * 14,
+              top: 2,
+              bottom: 2,
+            ),
+            child: Text(
+              Strings.t('srcEmptyFolder'),
+              style: TextStyle(
                 fontSize: 10,
                 fontStyle: FontStyle.italic,
-                color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+                color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+              ),
+            ),
           ),
-        ));
+        );
       }
     }
     return out;
@@ -338,8 +351,7 @@ class _SourceBindingPickerDialogState
             if (indirect)
               Text(
                 Strings.t('srcIncludedByParent'),
-                style: TextStyle(
-                    fontSize: 9, color: cs.onSurfaceVariant),
+                style: TextStyle(fontSize: 9, color: cs.onSurfaceVariant),
               ),
           ],
         ),

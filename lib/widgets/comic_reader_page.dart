@@ -133,10 +133,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
 
   void _first() => _setIndex(0);
   void _last() => _setIndex(
-        _layout == ComicLayoutMode.double && _spreads.isNotEmpty
-            ? _spreads.last.first
-            : _entries.length - 1,
-      );
+    _layout == ComicLayoutMode.double && _spreads.isNotEmpty
+        ? _spreads.last.first
+        : _entries.length - 1,
+  );
 
   void _jumpTo(int i) {
     final clamped = i.clamp(0, _entries.length - 1);
@@ -209,8 +209,11 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
       final key = _verticalKeys[index];
       final ctx = key?.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx,
-            duration: const Duration(milliseconds: 300), alignment: 0.0);
+        Scrollable.ensureVisible(
+          ctx,
+          duration: const Duration(milliseconds: 300),
+          alignment: 0.0,
+        );
       }
     });
   }
@@ -221,8 +224,11 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
       final key = _thumbKeys[_currentIndex];
       final ctx = key?.currentContext;
       if (ctx != null) {
-        Scrollable.ensureVisible(ctx,
-            alignment: 0.5, duration: const Duration(milliseconds: 250));
+        Scrollable.ensureVisible(
+          ctx,
+          alignment: 0.5,
+          duration: const Duration(milliseconds: 250),
+        );
       }
     });
   }
@@ -231,7 +237,8 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
   final Map<int, GlobalKey> _thumbKeys = {};
   final Map<int, GlobalKey> _verticalKeys = {};
   GlobalKey _thumbKey(int i) => _thumbKeys.putIfAbsent(i, () => GlobalKey());
-  GlobalKey _verticalKey(int i) => _verticalKeys.putIfAbsent(i, () => GlobalKey());
+  GlobalKey _verticalKey(int i) =>
+      _verticalKeys.putIfAbsent(i, () => GlobalKey());
 
   // ===== 缩略图文件夹/压缩包树 =====
 
@@ -305,17 +312,19 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
         filesOf: (n) => n.files,
       );
       if (leaf != null) {
-        rows.add(_TreeRow.collapsedFile(
-          leaf,
-          depth,
-          collapsedPath(
-            node,
-            childrenOf: (n) => n.children,
-            filesOf: (n) => n.files,
-            nameOf: (n) => n.name,
-            fileNameOf: (f) => f.name,
-          )!,
-        ));
+        rows.add(
+          _TreeRow.collapsedFile(
+            leaf,
+            depth,
+            collapsedPath(
+              node,
+              childrenOf: (n) => n.children,
+              filesOf: (n) => n.files,
+              nameOf: (n) => n.name,
+              fileNameOf: (f) => f.name,
+            )!,
+          ),
+        );
         return;
       }
     }
@@ -360,7 +369,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
             Icon(
               node.isArchive ? Icons.folder_zip : Icons.folder,
               size: 14,
-              color: node.isArchive ? Colors.orange.shade400 : Colors.amber.shade400,
+              color: node.isArchive
+                  ? Colors.orange.shade400
+                  : Colors.amber.shade400,
             ),
             const SizedBox(width: 6),
             Expanded(
@@ -657,8 +668,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
             child: IgnorePointer(
               child: Center(
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 3,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.black.withValues(alpha: 0.55),
                     borderRadius: BorderRadius.circular(12),
@@ -698,8 +711,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
     final rtl = _direction == ComicReadDirection.rtl;
     final spread = _currentSpreadPages;
     final left = _entries[spread[0]];
-    final ComicPage? right =
-        spread.length > 1 ? _entries[spread[1]] : null;
+    final ComicPage? right = spread.length > 1 ? _entries[spread[1]] : null;
     return LayoutBuilder(
       builder: (context, cons) {
         final halfW = cons.maxWidth / 2;
@@ -750,28 +762,28 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
           behavior: HitTestBehavior.translucent,
           onSecondaryTap: _close,
           child: Scrollbar(
-          controller: _verticalScrollController,
-          child: SmoothScroll(
             controller: _verticalScrollController,
-            builder: (context, controller, physics) => ListView.builder(
-              controller: controller,
-              physics: physics,
-              itemCount: _entries.length,
-              itemBuilder: (context, i) {
-                final page = _entries[i];
-                return Container(
-                  key: _verticalKey(i),
-                  alignment: Alignment.center,
-                  child: _ArchiveOrFileImage(
-                    page: page,
-                    width: cons.maxWidth,
-                  ),
-                );
-              },
+            child: SmoothScroll(
+              controller: _verticalScrollController,
+              builder: (context, controller, physics) => ListView.builder(
+                controller: controller,
+                physics: physics,
+                itemCount: _entries.length,
+                itemBuilder: (context, i) {
+                  final page = _entries[i];
+                  return Container(
+                    key: _verticalKey(i),
+                    alignment: Alignment.center,
+                    child: _ArchiveOrFileImage(
+                      page: page,
+                      width: cons.maxWidth,
+                    ),
+                  );
+                },
+              ),
             ),
           ),
-        ),
-      );
+        );
       },
     );
   }
@@ -900,8 +912,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip:
-              _isFullscreen ? Strings.t('exitFullscreen') : Strings.t('fullscreen'),
+          tooltip: _isFullscreen
+              ? Strings.t('exitFullscreen')
+              : Strings.t('fullscreen'),
           onPressed: _toggleFullscreen,
         ),
         IconButton(
@@ -926,8 +939,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
     return Container(
       decoration: BoxDecoration(
         color: overlay ? Colors.black.withValues(alpha: 0.82) : cs.surface,
-        border:
-            overlay ? null : Border(top: BorderSide(color: cs.outlineVariant)),
+        border: overlay
+            ? null
+            : Border(top: BorderSide(color: cs.outlineVariant)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       child: IconButtonTheme(
@@ -954,8 +968,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
               tooltip: _direction == ComicReadDirection.rtl
                   ? Strings.t('nextPage')
                   : Strings.t('prevPage'),
-              onPressed:
-                  _direction == ComicReadDirection.rtl ? _next : _prev,
+              onPressed: _direction == ComicReadDirection.rtl ? _next : _prev,
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right),
@@ -963,8 +976,7 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
               tooltip: _direction == ComicReadDirection.rtl
                   ? Strings.t('prevPage')
                   : Strings.t('nextPage'),
-              onPressed:
-                  _direction == ComicReadDirection.rtl ? _prev : _next,
+              onPressed: _direction == ComicReadDirection.rtl ? _prev : _next,
             ),
             IconButton(
               icon: const Icon(Icons.last_page),
@@ -980,9 +992,11 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
             const Spacer(),
             _layoutButton(iconColor),
             IconButton(
-              icon: Icon(_direction == ComicReadDirection.rtl
-                  ? Icons.format_textdirection_r_to_l
-                  : Icons.format_textdirection_l_to_r),
+              icon: Icon(
+                _direction == ComicReadDirection.rtl
+                    ? Icons.format_textdirection_r_to_l
+                    : Icons.format_textdirection_l_to_r,
+              ),
               color: isVertical ? iconColor.withValues(alpha: 0.4) : iconColor,
               tooltip: _direction == ComicReadDirection.rtl
                   ? Strings.t('directionRTL')
@@ -997,9 +1011,9 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
               onPressed: _togglePageNumber,
             ),
             IconButton(
-              icon: Icon(_showThumbs
-                  ? Icons.view_sidebar
-                  : Icons.view_sidebar_outlined),
+              icon: Icon(
+                _showThumbs ? Icons.view_sidebar : Icons.view_sidebar_outlined,
+              ),
               color: iconColor,
               tooltip: Strings.t('pageList'),
               onPressed: _toggleThumbs,
@@ -1026,18 +1040,30 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
       initialValue: _layout,
       onSelected: _setLayout,
       itemBuilder: (ctx) => [
-        _layoutItem(ComicLayoutMode.single, Icons.crop_portrait,
-            Strings.t('layoutSingle')),
         _layoutItem(
-            ComicLayoutMode.double, Icons.menu_book, Strings.t('layoutDouble')),
-        _layoutItem(ComicLayoutMode.vertical, Icons.view_day,
-            Strings.t('layoutVertical')),
+          ComicLayoutMode.single,
+          Icons.crop_portrait,
+          Strings.t('layoutSingle'),
+        ),
+        _layoutItem(
+          ComicLayoutMode.double,
+          Icons.menu_book,
+          Strings.t('layoutDouble'),
+        ),
+        _layoutItem(
+          ComicLayoutMode.vertical,
+          Icons.view_day,
+          Strings.t('layoutVertical'),
+        ),
       ],
     );
   }
 
   PopupMenuItem<ComicLayoutMode> _layoutItem(
-      ComicLayoutMode m, IconData icon, String label) {
+    ComicLayoutMode m,
+    IconData icon,
+    String label,
+  ) {
     return PopupMenuItem<ComicLayoutMode>(
       value: m,
       child: Row(
@@ -1045,7 +1071,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
           Icon(icon, size: 16),
           const SizedBox(width: 8),
           Text(label),
-          if (m == _layout) ...[const SizedBox(width: 8), const Icon(Icons.check, size: 14)],
+          if (m == _layout) ...[
+            const SizedBox(width: 8),
+            const Icon(Icons.check, size: 14),
+          ],
         ],
       ),
     );
@@ -1072,14 +1101,20 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
         _fitItem(ComicFitMode.width, Icons.swap_horiz, Strings.t('fitWidth')),
         _fitItem(ComicFitMode.height, Icons.swap_vert, Strings.t('fitHeight')),
         _fitItem(ComicFitMode.page, Icons.fit_screen, Strings.t('fitPage')),
-        _fitItem(ComicFitMode.original, Icons.crop_original,
-            Strings.t('fitOriginal')),
+        _fitItem(
+          ComicFitMode.original,
+          Icons.crop_original,
+          Strings.t('fitOriginal'),
+        ),
       ],
     );
   }
 
   PopupMenuItem<ComicFitMode> _fitItem(
-      ComicFitMode f, IconData icon, String label) {
+    ComicFitMode f,
+    IconData icon,
+    String label,
+  ) {
     return PopupMenuItem<ComicFitMode>(
       value: f,
       child: Row(
@@ -1087,7 +1122,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
           Icon(icon, size: 16),
           const SizedBox(width: 8),
           Text(label),
-          if (f == _fit) ...[const SizedBox(width: 8), const Icon(Icons.check, size: 14)],
+          if (f == _fit) ...[
+            const SizedBox(width: 8),
+            const Icon(Icons.check, size: 14),
+          ],
         ],
       ),
     );
@@ -1127,7 +1165,10 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
                 ? Center(
                     child: Text(
                       Strings.t('pageListEmpty'),
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   )
                 : Scrollbar(
@@ -1148,9 +1189,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
                               return _treeHeaderRow(cs, row.node!, row.depth);
                             }
                             final index = _pageIndexById[row.page!.id]!;
-                            return _thumbItem(cs, index,
-                                indent: row.depth * 14.0,
-                                displayName: row.displayName);
+                            return _thumbItem(
+                              cs,
+                              index,
+                              indent: row.depth * 14.0,
+                              displayName: row.displayName,
+                            );
                           },
                         );
                       },
@@ -1162,8 +1206,12 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
     );
   }
 
-  Widget _thumbItem(ColorScheme cs, int index,
-      {double indent = 0, String? displayName}) {
+  Widget _thumbItem(
+    ColorScheme cs,
+    int index, {
+    double indent = 0,
+    String? displayName,
+  }) {
     final page = _entries[index];
     final isCurrent = _layout == ComicLayoutMode.double
         ? _currentSpreadPages.contains(index)
@@ -1175,79 +1223,81 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
         message: displayName ?? page.name,
         waitDuration: const Duration(milliseconds: 500),
         child: Container(
-        padding: EdgeInsets.only(
-          left: 8 + indent,
-          right: 8,
-          top: 5,
-          bottom: 5,
-        ),
-        decoration: isCurrent
-            ? BoxDecoration(
-                border: Border(left: BorderSide(color: cs.primary, width: 3)),
-                color: cs.primary.withValues(alpha: 0.16),
-              )
-            : null,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            SizedBox(
-              width: 40,
-              child: Text(
-                '${index + 1}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isCurrent ? cs.primary : cs.onSurfaceVariant,
-                  fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
+          padding: EdgeInsets.only(
+            left: 8 + indent,
+            right: 8,
+            top: 5,
+            bottom: 5,
+          ),
+          decoration: isCurrent
+              ? BoxDecoration(
+                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
+                  color: cs.primary.withValues(alpha: 0.16),
+                )
+              : null,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              SizedBox(
+                width: 40,
+                child: Text(
+                  '${index + 1}',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isCurrent ? cs.primary : cs.onSurfaceVariant,
+                    fontWeight: isCurrent ? FontWeight.w600 : FontWeight.normal,
+                  ),
                 ),
               ),
-            ),
-            Container(
-              width: 54,
-              height: 72,
-              decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest,
-                borderRadius: BorderRadius.circular(4),
+              Container(
+                width: 54,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: _ArchiveOrFileImage(
+                  page: page,
+                  fit: BoxFit.cover,
+                  cacheWidth: 120,
+                ),
               ),
-              clipBehavior: Clip.antiAlias,
-              child: _ArchiveOrFileImage(
-                page: page,
-                fit: BoxFit.cover,
-                cacheWidth: 120,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    displayName != null
-                        ? ellipsizePathMiddle(displayName)
-                        : page.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: isCurrent ? cs.primary : cs.onSurface,
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      displayName != null
+                          ? ellipsizePathMiddle(displayName)
+                          : page.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: isCurrent ? cs.primary : cs.onSurface,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    page.isArchived ? '${Strings.t('layoutDouble')[0]}· ${page.sizeText}' : page.sizeText,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: cs.onSurfaceVariant,
+                    const SizedBox(height: 2),
+                    Text(
+                      page.isArchived
+                          ? '${Strings.t('layoutDouble')[0]}· ${page.sizeText}'
+                          : page.sizeText,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
-        ),
+            ],
+          ),
         ),
       ),
     );
@@ -1263,16 +1313,11 @@ class _TreeRow {
   /// 折叠文件行的显示名（「文件夹/zip/图片名」）；普通文件行为 null。
   final String? displayName;
 
-  _TreeRow.header(this.node, this.depth)
-      : page = null,
-        displayName = null;
+  _TreeRow.header(this.node, this.depth) : page = null, displayName = null;
 
-  _TreeRow.file(this.page, this.depth)
-      : node = null,
-        displayName = null;
+  _TreeRow.file(this.page, this.depth) : node = null, displayName = null;
 
-  _TreeRow.collapsedFile(this.page, this.depth, this.displayName)
-      : node = null;
+  _TreeRow.collapsedFile(this.page, this.depth, this.displayName) : node = null;
 }
 
 /// 直接图片或压缩包内图片的统一显示：直接图用 [Image.file]，压缩包内条目

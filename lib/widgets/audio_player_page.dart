@@ -38,8 +38,7 @@ class AudioPlayerPage extends StatefulWidget {
   State<AudioPlayerPage> createState() => _AudioPlayerPageState();
 }
 
-class _AudioPlayerPageState extends State<AudioPlayerPage>
-    with WindowListener {
+class _AudioPlayerPageState extends State<AudioPlayerPage> with WindowListener {
   late final FvpPlayer player;
 
   late int _currentIndex;
@@ -140,8 +139,9 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
     if (widget.initialPlaylistWidth != null) {
       _playlistWidth = widget.initialPlaylistWidth!;
     } else {
-      SettingsService.loadAudioPlaylistWidth()
-          .then((v) => setState(() => _playlistWidth = v));
+      SettingsService.loadAudioPlaylistWidth().then(
+        (v) => setState(() => _playlistWidth = v),
+      );
     }
     windowManager.isMaximized().then((v) => setState(() => _isMaximized = v));
     () async {
@@ -248,8 +248,8 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
 
   AudioEntry? get _currentEntry =>
       (_currentIndex >= 0 && _currentIndex < widget.playlist.entries.length)
-          ? widget.playlist.entries[_currentIndex]
-          : null;
+      ? widget.playlist.entries[_currentIndex]
+      : null;
 
   void _refreshCurrentMetaFromState() {
     final entry = _currentEntry;
@@ -257,8 +257,7 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
     AudioMetadataService.setActivePath(entry.path);
     final dur = player.state.duration;
     if (dur > Duration.zero) {
-      entry.setMeta((entry.meta ?? const AudioMeta())
-          .copyWith(duration: dur));
+      entry.setMeta((entry.meta ?? const AudioMeta()).copyWith(duration: dur));
       // 当前曲目时长已由播放器内核回填，登记进跨页面缓存，
       // 重开本曲目时直接命中，无需再次离屏探测。
       AudioMetadataService.putCache(entry.path, entry.meta);
@@ -292,7 +291,10 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
       e.setMeta(merged);
       // 高清原图不进跨页面缓存（防止全部曲目常驻高清字节 → 内存回升）；
       // 缓存只留 128px 缩略图供列表/重开回灌，重开本曲目时直接命中。
-      AudioMetadataService.putCache(entry.path, merged.copyWith(coverFullBytes: null));
+      AudioMetadataService.putCache(
+        entry.path,
+        merged.copyWith(coverFullBytes: null),
+      );
       _onEntryChanged(); // 重新解析歌词（若标签含内嵌歌词）
       if (mounted) setState(() {});
     });
@@ -331,7 +333,8 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
   }
 
   void _onCompleted() {
-    final justOpened = _lastOpenAt != null &&
+    final justOpened =
+        _lastOpenAt != null &&
         DateTime.now().difference(_lastOpenAt!) <
             const Duration(milliseconds: 1500);
     if (justOpened || player.state.position < const Duration(seconds: 1)) {
@@ -418,7 +421,8 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
   }
 
   void _cycleRepeat() {
-    _repeat = _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
+    _repeat =
+        _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
     SettingsService.saveAudioRepeatMode(_repeat.index);
     setState(() {});
   }
@@ -694,13 +698,15 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
   Widget _buildStage(ColorScheme cs) {
     final current = _currentEntry;
     final cover = current?.meta?.coverFullBytes ?? current?.meta?.coverBytes;
-    final title =
-        current?.displayTitle ?? Strings.t('unknownTitle');
+    final title = current?.displayTitle ?? Strings.t('unknownTitle');
     final artist = current?.displayArtist ?? '';
     final album = current?.meta?.album ?? '';
-    final isMidi = current != null &&
-        const {'mid', 'midi'}.contains(
-            current.path.toLowerCase().split('.').last);
+    final isMidi =
+        current != null &&
+        const {
+          'mid',
+          'midi',
+        }.contains(current.path.toLowerCase().split('.').last);
 
     return GestureDetector(
       onSecondaryTap: _close,
@@ -709,110 +715,112 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              cs.primary.withValues(alpha: 0.18),
-              cs.surface,
-            ],
+            colors: [cs.primary.withValues(alpha: 0.18), cs.surface],
           ),
         ),
         child: Row(
-        children: [
-          // 封面 + 元信息块
-          Container(
-            width: 340,
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                GestureDetector(
-                  onTap: () {
-                    _togglePlay();
-                    _revealOnTap();
-                  },
-                  child: Container(
-                    width: 280,
-                    height: 280,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(16),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.35),
-                          blurRadius: 24,
-                          offset: const Offset(0, 8),
-                        ),
-                      ],
-                    ),
-                    clipBehavior: Clip.antiAlias,
-                    child: cover != null
-                        ? Image.memory(cover, fit: BoxFit.cover)
-                        : Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topLeft,
-                                end: Alignment.bottomRight,
-                                colors: [
-                                  cs.primary.withValues(alpha: 0.45),
-                                  cs.surfaceContainerHighest,
-                                ],
+          children: [
+            // 封面 + 元信息块
+            Container(
+              width: 340,
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      _togglePlay();
+                      _revealOnTap();
+                    },
+                    child: Container(
+                      width: 280,
+                      height: 280,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.35),
+                            blurRadius: 24,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: cover != null
+                          ? Image.memory(cover, fit: BoxFit.cover)
+                          : Container(
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topLeft,
+                                  end: Alignment.bottomRight,
+                                  colors: [
+                                    cs.primary.withValues(alpha: 0.45),
+                                    cs.surfaceContainerHighest,
+                                  ],
+                                ),
+                              ),
+                              child: Icon(
+                                Icons.album,
+                                size: 96,
+                                color: cs.onSurface.withValues(alpha: 0.5),
                               ),
                             ),
-                            child: Icon(
-                              Icons.album,
-                              size: 96,
-                              color: cs.onSurface.withValues(alpha: 0.5),
-                            ),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  title,
-                  style: const TextStyle(
-                      fontSize: 18, fontWeight: FontWeight.w600),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  [
-                    if (artist.isNotEmpty) artist,
-                    if (album.isNotEmpty) album,
-                  ].join('  ·  '),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: cs.onSurface.withValues(alpha: 0.7),
-                    fontWeight: FontWeight.w500,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                ),
-                if (isMidi)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 12),
-                    child: Text(
-                      Strings.t('midiNoSound'),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      textAlign: TextAlign.center,
                     ),
                   ),
-              ],
-            ),
-          ),
-          // 歌词面板
-          if (_showLyrics)
-            Expanded(
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                child: _buildLyrics(cs),
+                  const SizedBox(height: 20),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    [
+                      if (artist.isNotEmpty) artist,
+                      if (album.isNotEmpty) album,
+                    ].join('  ·  '),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: cs.onSurface.withValues(alpha: 0.7),
+                      fontWeight: FontWeight.w500,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                  if (isMidi)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        Strings.t('midiNoSound'),
+                        style: TextStyle(
+                          fontSize: 11,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                ],
               ),
             ),
-        ],
-      ),
+            // 歌词面板
+            if (_showLyrics)
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 8,
+                  ),
+                  child: _buildLyrics(cs),
+                ),
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -957,7 +965,9 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: _isFullscreen ? Strings.t('exitFullscreen') : Strings.t('fullscreen'),
+          tooltip: _isFullscreen
+              ? Strings.t('exitFullscreen')
+              : Strings.t('fullscreen'),
           onPressed: _toggleFullscreen,
         ),
         IconButton(
@@ -1063,7 +1073,9 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
                 _buildSpeedButton(iconColor),
                 _buildRepeatButton(iconColor),
                 IconButton(
-                  icon: Icon(_showLyrics ? Icons.lyrics : Icons.lyrics_outlined),
+                  icon: Icon(
+                    _showLyrics ? Icons.lyrics : Icons.lyrics_outlined,
+                  ),
                   color: _showLyrics ? cs.primary : iconColor,
                   tooltip: Strings.t('showLyrics'),
                   onPressed: _toggleLyrics,
@@ -1081,9 +1093,11 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
                   onPressed: _openLocalFile,
                 ),
                 IconButton(
-                  icon: Icon(_showPlaylist
-                      ? Icons.playlist_add_check
-                      : Icons.playlist_play),
+                  icon: Icon(
+                    _showPlaylist
+                        ? Icons.playlist_add_check
+                        : Icons.playlist_play,
+                  ),
                   color: iconColor,
                   tooltip: Strings.t('playlist'),
                   onPressed: () {
@@ -1108,7 +1122,9 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          icon: Icon(_muted || _volume == 0 ? Icons.volume_off : Icons.volume_up),
+          icon: Icon(
+            _muted || _volume == 0 ? Icons.volume_off : Icons.volume_up,
+          ),
           color: iconColor,
           tooltip: Strings.t('mute'),
           onPressed: _toggleMute,
@@ -1239,7 +1255,10 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
                 ? Center(
                     child: Text(
                       Strings.t('playListEmpty'),
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   )
                 : NotificationListener<ScrollNotification>(
@@ -1254,35 +1273,38 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
                         controller: _playlistScrollController,
                         builder: (context, controller, physics) =>
                             ListView.builder(
-                          controller: controller,
-                          physics: physics,
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          itemCount: _visibleItems().length,
-                          itemBuilder: (context, index) {
-                            final item = _visibleItems()[index];
-                            if (item.isFolder) {
-                              return _buildFolderItem(
-                                item.folder!,
-                                cs,
-                                item.depth,
-                                item.hasKids,
-                                item.expanded,
-                              );
-                            }
-                            final f = item.file!;
-                            final gi = _entryIndex[f.path] ?? -1;
-                            final isCurrent = gi == _currentIndex && f.isAudio;
-                            return _FileLeaf(
-                              key: ValueKey(f.path),
-                              entry: f,
-                              cs: cs,
-                              depth: item.depth,
-                              isCurrent: isCurrent,
-                              displayName: item.displayName,
-                              onTap: f.isAudio ? () => _playIndex(gi) : null,
-                            );
-                          },
-                        ),
+                              controller: controller,
+                              physics: physics,
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              itemCount: _visibleItems().length,
+                              itemBuilder: (context, index) {
+                                final item = _visibleItems()[index];
+                                if (item.isFolder) {
+                                  return _buildFolderItem(
+                                    item.folder!,
+                                    cs,
+                                    item.depth,
+                                    item.hasKids,
+                                    item.expanded,
+                                  );
+                                }
+                                final f = item.file!;
+                                final gi = _entryIndex[f.path] ?? -1;
+                                final isCurrent =
+                                    gi == _currentIndex && f.isAudio;
+                                return _FileLeaf(
+                                  key: ValueKey(f.path),
+                                  entry: f,
+                                  cs: cs,
+                                  depth: item.depth,
+                                  isCurrent: isCurrent,
+                                  displayName: item.displayName,
+                                  onTap: f.isAudio
+                                      ? () => _playIndex(gi)
+                                      : null,
+                                );
+                              },
+                            ),
                       ),
                     ),
                   ),
@@ -1305,20 +1327,22 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
   }
 
   void _applySort() {
-    final playingPath = (_currentIndex >= 0 &&
-            _currentIndex < widget.playlist.entries.length)
+    final playingPath =
+        (_currentIndex >= 0 && _currentIndex < widget.playlist.entries.length)
         ? widget.playlist.entries[_currentIndex].path
         : null;
-    widget.playlist.entries.sort((a, b) => comparePlaylistEntries(
-          nameA: a.name,
-          sizeA: a.sizeInBytes,
-          dateA: a.modifiedTime,
-          nameB: b.name,
-          sizeB: b.sizeInBytes,
-          dateB: b.modifiedTime,
-          field: _sortField,
-          order: _sortOrder,
-        ));
+    widget.playlist.entries.sort(
+      (a, b) => comparePlaylistEntries(
+        nameA: a.name,
+        sizeA: a.sizeInBytes,
+        dateA: a.modifiedTime,
+        nameB: b.name,
+        sizeB: b.sizeInBytes,
+        dateB: b.modifiedTime,
+        field: _sortField,
+        order: _sortOrder,
+      ),
+    );
     for (final root in widget.playlist.tree) {
       _sortTree(root);
     }
@@ -1331,17 +1355,21 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
   }
 
   void _sortTree(AudioFolderNode node) {
-    node.files.sort((a, b) => comparePlaylistEntries(
-          nameA: a.name,
-          sizeA: a.sizeInBytes,
-          dateA: a.modifiedTime,
-          nameB: b.name,
-          sizeB: b.sizeInBytes,
-          dateB: b.modifiedTime,
-          field: _sortField,
-          order: _sortOrder,
-        ));
-    node.children.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    node.files.sort(
+      (a, b) => comparePlaylistEntries(
+        nameA: a.name,
+        sizeA: a.sizeInBytes,
+        dateA: a.modifiedTime,
+        nameB: b.name,
+        sizeB: b.sizeInBytes,
+        dateB: b.modifiedTime,
+        field: _sortField,
+        order: _sortOrder,
+      ),
+    );
+    node.children.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     for (final c in node.children) {
       _sortTree(c);
     }
@@ -1422,13 +1450,13 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
       key: ValueKey('folder:${node.path}'),
       onTap: hasKids
           ? () => setState(() {
-                if (expanded) {
-                  _expanded.remove(node.path);
-                } else {
-                  _expanded.add(node.path);
-                }
-                _flatDirty = true;
-              })
+              if (expanded) {
+                _expanded.remove(node.path);
+              } else {
+                _expanded.add(node.path);
+              }
+              _flatDirty = true;
+            })
           : null,
       child: Container(
         padding: EdgeInsets.only(
@@ -1482,17 +1510,19 @@ class _AudioPlayerPageState extends State<AudioPlayerPage>
           filesOf: (n) => n.files,
         );
         if (leaf != null) {
-          list.add(_FlatItem.collapsedFile(
-            leaf,
-            depth,
-            collapsedPath(
-              node,
-              childrenOf: (n) => n.children,
-              filesOf: (n) => n.files,
-              nameOf: (n) => n.name,
-              fileNameOf: (f) => f.name,
-            )!,
-          ));
+          list.add(
+            _FlatItem.collapsedFile(
+              leaf,
+              depth,
+              collapsedPath(
+                node,
+                childrenOf: (n) => n.children,
+                filesOf: (n) => n.files,
+                nameOf: (n) => n.name,
+                fileNameOf: (f) => f.name,
+              )!,
+            ),
+          );
           return;
         }
       }
@@ -1592,22 +1622,22 @@ class _FlatItem {
   final String? displayName;
 
   _FlatItem.folder(this.folder, this.depth, this.expanded, this.hasKids)
-      : isFolder = true,
-        file = null,
-        displayName = null;
+    : isFolder = true,
+      file = null,
+      displayName = null;
 
   _FlatItem.file(this.file, this.depth)
-      : isFolder = false,
-        folder = null,
-        expanded = false,
-        hasKids = false,
-        displayName = null;
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false,
+      displayName = null;
 
   _FlatItem.collapsedFile(this.file, this.depth, this.displayName)
-      : isFolder = false,
-        folder = null,
-        expanded = false,
-        hasKids = false;
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false;
 }
 
 /// 播放列表中的单个文件叶（音频可点击播放；非音频灰显）。
@@ -1681,82 +1711,89 @@ class _FileLeafState extends State<_FileLeaf> {
       child: InkWell(
         onTap: widget.onTap,
         child: Container(
-        decoration: isCurrent
-            ? BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: cs.primary, width: 3),
-                ),
-                color: cs.primary.withValues(alpha: 0.16),
-              )
-            : null,
-        padding: EdgeInsets.only(
-          left: 8.0 + widget.depth * 14 + 14,
-          right: 8,
-          top: 6,
-          bottom: 6,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (cover != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(4),
-                child: Image.memory(
-                  cover,
-                  width: 32,
-                  height: 32,
-                  fit: BoxFit.cover,
-                  cacheWidth: 64,
-                  cacheHeight: 64,
-                  errorBuilder: (_, _, _) => _audioFileIcon(cs, playable, isCurrent),
-                ),
-              )
-            else
-              _audioFileIcon(cs, playable, isCurrent, size: 32),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    displayName != null
-                        ? ellipsizePathMiddle(displayName)
-                        : f.displayTitle,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: playable
-                          ? (isCurrent ? cs.primary : cs.onSurface)
-                          : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                    overflow: TextOverflow.ellipsis,
+          decoration: isCurrent
+              ? BoxDecoration(
+                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
+                  color: cs.primary.withValues(alpha: 0.16),
+                )
+              : null,
+          padding: EdgeInsets.only(
+            left: 8.0 + widget.depth * 14 + 14,
+            right: 8,
+            top: 6,
+            bottom: 6,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (cover != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: Image.memory(
+                    cover,
+                    width: 32,
+                    height: 32,
+                    fit: BoxFit.cover,
+                    cacheWidth: 64,
+                    cacheHeight: 64,
+                    errorBuilder: (_, _, _) =>
+                        _audioFileIcon(cs, playable, isCurrent),
                   ),
-                  const SizedBox(height: 3),
-                  if (f.displayArtist.isNotEmpty)
+                )
+              else
+                _audioFileIcon(cs, playable, isCurrent, size: 32),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      f.displayArtist,
+                      displayName != null
+                          ? ellipsizePathMiddle(displayName)
+                          : f.displayTitle,
                       style: TextStyle(
-                          fontSize: 10, color: cs.onSurfaceVariant),
+                        fontSize: 12,
+                        color: playable
+                            ? (isCurrent ? cs.primary : cs.onSurface)
+                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
                       overflow: TextOverflow.ellipsis,
                     ),
-                  const SizedBox(height: 1),
-                  Text(
-                    '${f.formatText} · ${f.meta?.durationText ?? '--:--'} · ${f.sizeText}',
-                    style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 1),
-                  Text(
-                    f.dateText,
-                    style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                    const SizedBox(height: 3),
+                    if (f.displayArtist.isNotEmpty)
+                      Text(
+                        f.displayArtist,
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    const SizedBox(height: 1),
+                    Text(
+                      '${f.formatText} · ${f.meta?.durationText ?? '--:--'} · ${f.sizeText}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      f.dateText,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: cs.onSurfaceVariant,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
               ),
-            ),
-            if (isCurrent)
-              const Icon(Icons.volume_up, size: 14, color: Colors.blue),
-          ],
-        ),
+              if (isCurrent)
+                const Icon(Icons.volume_up, size: 14, color: Colors.blue),
+            ],
+          ),
         ),
       ),
     );
@@ -1764,7 +1801,12 @@ class _FileLeafState extends State<_FileLeaf> {
 }
 
 /// 文件叶的占位图标：音频文件用 [Icons.audio_file]，非音频灰显。
-Widget _audioFileIcon(ColorScheme cs, bool playable, bool isCurrent, {double size = 32}) {
+Widget _audioFileIcon(
+  ColorScheme cs,
+  bool playable,
+  bool isCurrent, {
+  double size = 32,
+}) {
   return Icon(
     playable ? Icons.audio_file : Icons.insert_drive_file,
     size: size * 0.7,
@@ -1797,12 +1839,7 @@ class _ResizeHandleState extends State<_ResizeHandle> {
         cursor: SystemMouseCursors.resizeLeftRight,
         child: SizedBox(
           width: 5,
-          child: Center(
-            child: Container(
-              width: 1,
-              color: cs.outlineVariant,
-            ),
-          ),
+          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
         ),
       ),
     );
@@ -1851,8 +1888,9 @@ class _ProgressSliderState extends State<_ProgressSlider> {
   @override
   Widget build(BuildContext context) {
     final duration = _duration;
-    final position =
-        _dragging ? Duration(seconds: _dragValue.round()) : _position;
+    final position = _dragging
+        ? Duration(seconds: _dragValue.round())
+        : _position;
     final max = duration.inSeconds.toDouble();
     final value = max > 0
         ? position.inSeconds.toDouble().clamp(0, max).toDouble()

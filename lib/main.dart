@@ -32,8 +32,10 @@ void _installDebugErrorLogger() {
         _debugLogSink?.writeln('=== ${DateTime.now()} ===');
         _debugLogSink?.writeln(details.exception);
         _debugLogSink?.writeln(details.stack);
-        _debugLogSink?.writeln('--- library: ${details.library} '
-            'context: ${details.context} ---');
+        _debugLogSink?.writeln(
+          '--- library: ${details.library} '
+          'context: ${details.context} ---',
+        );
       } catch (_) {}
       if (original != null) {
         original(details);
@@ -61,12 +63,11 @@ void main() async {
   // pdfrx 在任何 pdfrx 控件/引擎 API 使用前初始化 PDFium native assets（Windows 需开发者模式）。
   await pdfrxFlutterInitialize();
 
-
   // 全局预设硬件解码器（兜底）：让未显式 setVideoDecoders 的离屏探测（如元数据扫描）
   // 也走硬件解码；正常播放在每次 open 时会显式前置 setVideoDecoders，会覆盖此全局预设。
-  fvp.registerWith(options: {
-    'video.decoders': FvpPlayer.defaultHardwareDecoders,
-  });
+  fvp.registerWith(
+    options: {'video.decoders': FvpPlayer.defaultHardwareDecoders},
+  );
 
   final savedTheme = await SettingsService.loadThemeMode();
   final savedAccent = await SettingsService.loadAccentColor();
@@ -80,7 +81,9 @@ void main() async {
     final dx = (saved.dx < -100 || saved.dx > 10000) ? 10.0 : saved.dx;
     final dy = (saved.dy < -100 || saved.dy > 10000) ? 10.0 : saved.dy;
     final w = (saved.width < 200 || saved.width > 10000) ? 1280.0 : saved.width;
-    final h = (saved.height < 200 || saved.height > 10000) ? 720.0 : saved.height;
+    final h = (saved.height < 200 || saved.height > 10000)
+        ? 720.0
+        : saved.height;
     windowManager.addListener(_WindowStateListener());
 
     // 以正常窗口尺寸打开；全屏（最大化）状态改由 ShellPage 在首帧后再切换，
@@ -95,9 +98,15 @@ void main() async {
 
   final scriptService = ScriptService();
   await scriptService.init();
-    runApp(ExcludeSemantics(
-    child: VivyApp(initialThemeMode: savedTheme, initialAccentColor: savedAccent, scriptService: scriptService),
-  ));
+  runApp(
+    ExcludeSemantics(
+      child: VivyApp(
+        initialThemeMode: savedTheme,
+        initialAccentColor: savedAccent,
+        scriptService: scriptService,
+      ),
+    ),
+  );
 
   // fvp 注册时会把 libmdk 日志设为 "all"，解码/打开媒体时产生大量原生→Dart 日志
   // 投递，偶发 "postCObject error"（fvp 源码记为无害死日志）。延迟到 fvp 初始化后
@@ -119,7 +128,12 @@ class VivyApp extends StatefulWidget {
   final Color? initialAccentColor;
   final ScriptService scriptService;
 
-  const VivyApp({super.key, required this.initialThemeMode, this.initialAccentColor, required this.scriptService});
+  const VivyApp({
+    super.key,
+    required this.initialThemeMode,
+    this.initialAccentColor,
+    required this.scriptService,
+  });
 
   @override
   State<VivyApp> createState() => _VivyAppState();
@@ -197,12 +211,12 @@ class _VivyAppState extends State<VivyApp> {
 
   /// 亮色主题：默认 seed 为 deepPurple，设置强调色后改用强调色。
   ThemeData _lightTheme(Color? accent) => ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: accent ?? Colors.deepPurple,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-      );
+    colorScheme: ColorScheme.fromSeed(
+      seedColor: accent ?? Colors.deepPurple,
+      brightness: Brightness.light,
+    ),
+    useMaterial3: true,
+  );
 
   /// 暗色主题：默认保留 VS Code 配色（primary=蓝）。
   /// 一旦设置强调色，用强调色生成主色调，再覆盖回 VS Code 的 surface 系列，
@@ -228,7 +242,10 @@ class _VivyAppState extends State<VivyApp> {
         scaffoldBackgroundColor: _vscodeDarkSurface,
       );
     }
-    final base = ColorScheme.fromSeed(seedColor: accent, brightness: Brightness.dark);
+    final base = ColorScheme.fromSeed(
+      seedColor: accent,
+      brightness: Brightness.dark,
+    );
     return ThemeData(
       useMaterial3: true,
       colorScheme: base.copyWith(

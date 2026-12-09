@@ -119,8 +119,9 @@ void main() {
     expect(find.text('返回上一级'), findsWidgets);
   }
 
-  testWidgets('根因固化：LayoutBuilder 放进 SliverFillRemaining 会被索取 intrinsic 而抛错',
-      (tester) async {
+  testWidgets('根因固化：LayoutBuilder 放进 SliverFillRemaining 会被索取 intrinsic 而抛错', (
+    tester,
+  ) async {
     // 直接捕获渲染库报出的错误文案（默认 onError 会把测试标记为失败，
     // 这里主动接管以便断言具体原因）
     final errors = <String>[];
@@ -152,7 +153,8 @@ void main() {
     expect(
       errors.any((e) => e.contains('intrinsic')),
       isTrue,
-      reason: 'SliverFillRemaining.performLayout 会对子节点索取固有高度，'
+      reason:
+          'SliverFillRemaining.performLayout 会对子节点索取固有高度，'
           '而 LayoutBuilder 不支持 intrinsic —— 空态内容里不能出现 LayoutBuilder',
     );
   });
@@ -168,8 +170,9 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('详情面板"文件"标签页（空态从 SliverToBoxAdapter 切到 SliverFillRemaining）',
-      (tester) async {
+  testWidgets('详情面板"文件"标签页（空态从 SliverToBoxAdapter 切到 SliverFillRemaining）', (
+    tester,
+  ) async {
     final tabEmpty = ValueNotifier<bool>(false);
     addTearDown(tabEmpty.dispose);
 

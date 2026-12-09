@@ -159,8 +159,10 @@ class EdgeHtmlServer {
   String _renderMarkdown(File file, String theme) {
     var text = utf8.decode(file.readAsBytesSync(), allowMalformed: true);
     if (text.startsWith('\uFEFF')) text = text.substring(1);
-    final body = md.markdownToHtml(text,
-        extensionSet: md.ExtensionSet.gitHubFlavored);
+    final body = md.markdownToHtml(
+      text,
+      extensionSet: md.ExtensionSet.gitHubFlavored,
+    );
     final dark = theme != 'light';
     return '''
 <!DOCTYPE html>

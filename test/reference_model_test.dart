@@ -22,9 +22,7 @@ void main() {
     });
 
     test('toJson 只写 references', () {
-      final json = ItemInfo.defaults('x')
-          .copyWith(references: ['u1'])
-          .toJson();
+      final json = ItemInfo.defaults('x').copyWith(references: ['u1']).toJson();
       expect(json['references'], ['u1']);
       expect(json.containsKey('goto'), isFalse);
     });

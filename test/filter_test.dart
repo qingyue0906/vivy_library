@@ -45,10 +45,7 @@ void main() {
     });
 
     test('空集合 = 类型维度全部隐藏', () {
-      final f = ItemFilter(
-        types: const {},
-        ratings: ItemFilter.all().ratings,
-      );
+      final f = ItemFilter(types: const {}, ratings: ItemFilter.all().ratings);
       expect(f.matchesType('video'), isFalse);
       expect(f.matchesType('default'), isFalse);
       expect(f.matches('video', 'G'), isFalse);
@@ -65,10 +62,7 @@ void main() {
 
   group('ItemFilter 分级维度', () {
     test('预设分级精确匹配勾选项', () {
-      final f = ItemFilter(
-        types: ItemFilter.all().types,
-        ratings: {'G'},
-      );
+      final f = ItemFilter(types: ItemFilter.all().types, ratings: {'G'});
       expect(f.matchesRating('G'), isTrue);
       expect(f.matchesRating('PG-13'), isFalse);
       expect(f.matchesRating('R-18'), isFalse);
@@ -90,10 +84,7 @@ void main() {
     });
 
     test('空集合 = 分级维度全部隐藏', () {
-      final f = ItemFilter(
-        types: ItemFilter.all().types,
-        ratings: const {},
-      );
+      final f = ItemFilter(types: ItemFilter.all().types, ratings: const {});
       expect(f.matchesRating('G'), isFalse);
       expect(f.matches('video', 'G'), isFalse);
     });
@@ -101,10 +92,7 @@ void main() {
 
   group('ItemFilter 交集与持久化编码', () {
     test('两维度都命中才显示', () {
-      final f = ItemFilter(
-        types: {'video'},
-        ratings: {'R-18'},
-      );
+      final f = ItemFilter(types: {'video'}, ratings: {'R-18'});
       expect(f.matches('video', 'R-18'), isTrue);
       expect(f.matches('video', 'G'), isFalse);
       expect(f.matches('comic', 'R-18'), isFalse);

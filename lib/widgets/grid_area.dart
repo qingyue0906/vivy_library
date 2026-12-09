@@ -38,12 +38,8 @@ class _FlatEntry<T> {
   final String? headerLabel;
   final bool isHeader;
 
-  _FlatEntry.card(this.entry)
-      : isHeader = false,
-        headerLabel = null;
-  _FlatEntry.header(this.headerLabel)
-      : isHeader = true,
-        entry = null;
+  _FlatEntry.card(this.entry) : isHeader = false, headerLabel = null;
+  _FlatEntry.header(this.headerLabel) : isHeader = true, entry = null;
 }
 
 /// 单 section 内统一用一个 SliverGrid 排版：每个分组的首个单元是占满整行的
@@ -173,8 +169,9 @@ class _SectionGridLayout extends SliverGridLayout {
         for (var c = 1; c < crossAxisCount; c++) {
           if (colHeights[c] < colHeights[col]) col = c;
         }
-        final extent =
-            perChildExtents != null ? perChildExtents![i] : mainAxisExtent;
+        final extent = perChildExtents != null
+            ? perChildExtents![i]
+            : mainAxisExtent;
         _starts[i] = colHeights[col];
         _extents[i] = extent;
         _crossOffsets[i] = col * colStride;
@@ -342,7 +339,7 @@ class GridArea extends StatefulWidget {
     this.middleOpacity = 1.0,
     this.onCreateItem,
     this.onFileDrop,
-    required     this.onOpenVideoPlayer,
+    required this.onOpenVideoPlayer,
     required this.onOpenAudioPlayer,
     required this.onOpenComicReader,
     required this.onOpenEbookReader,
@@ -430,6 +427,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 
   /// 逐帧插值系数（每帧向 target 靠近 28%），约 300ms 收敛。
   static const double _extentLerpK = 0.28;
+
   /// 宽高比收敛阈值：与目标差小于此值即视为到位（约 <0.4px 高度差）。
   static const double _aspectEpsilon = 0.004;
 
@@ -504,7 +502,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 
     // 依据可见性驱动面板进出场动画（带状态守卫，build 重复调用时为 no-op）。
     // 同一进度 v 同时驱动「内容让位高度」与「面板位移」，二者完全同步。
-    final visible = state.fileBrowserVisible &&
+    final visible =
+        state.fileBrowserVisible &&
         state.selectedItem != null &&
         widget.gridSettings.showBottomFilePanel;
     if (visible) {
@@ -556,8 +555,9 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
                               ),
                             )
                           : Padding(
-                              padding: EdgeInsets.all(8 * c)
-                                  .copyWith(bottom: 8 * c + reserved),
+                              padding: EdgeInsets.all(
+                                8 * c,
+                              ).copyWith(bottom: 8 * c + reserved),
                               child: _buildGrid(context, c),
                             ),
                     ),
@@ -599,45 +599,46 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
                                 gifMode: gridSettings.fileGifMode,
                                 onPlayProject: () =>
                                     widget.onOpenVideoPlayer(_panelItem!),
-                                onPlayVideoFile: (path) => widget.onOpenVideoPlayer(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                onPlayVideoFile: (path) =>
+                                    widget.onOpenVideoPlayer(
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                                 onPlayAudioProject: () =>
                                     widget.onOpenAudioPlayer(_panelItem!),
                                 onPlayAudioFile: (path) =>
                                     widget.onOpenAudioPlayer(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                                 onReadProject: () =>
                                     widget.onOpenComicReader(_panelItem!),
                                 onReadImageFile: (path) =>
                                     widget.onOpenComicReader(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                                 onReadEbookProject: () =>
                                     widget.onOpenEbookReader(_panelItem!),
                                 onReadEbookFile: (path) =>
                                     widget.onOpenEbookReader(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                                 onBrowseHtmlProject: () =>
                                     widget.onOpenEdgeHtml(_panelItem!),
                                 onBrowseHtmlFile: (path) =>
                                     widget.onOpenEdgeHtml(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                                 onBrowseMarkdownProject: () =>
                                     widget.onOpenMarkdown(_panelItem!),
                                 onBrowseMarkdownFile: (path) =>
                                     widget.onOpenMarkdown(
-                                  _panelItem!,
-                                  startPath: path,
-                                ),
+                                      _panelItem!,
+                                      startPath: path,
+                                    ),
                               ),
                             ],
                           ),
@@ -710,8 +711,9 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
         }
 
         final imgHeight = cardWidth / aspectRatio;
-        final itemMainAxisExtent =
-            hasCaption ? (imgHeight + 38 * c) : imgHeight;
+        final itemMainAxisExtent = hasCaption
+            ? (imgHeight + 38 * c)
+            : imgHeight;
         final folderMainAxisExtent = cardWidth / aspectRatio * 0.5 + 50 * c;
         final fileMainAxisExtent = cardWidth / aspectRatio * 0.5 + 46 * c;
 
@@ -754,7 +756,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 
         // Determine whether to reuse cached delegates.
         // 动画进行中需每帧用最新 displayAspect 重建 item delegate，故强制 miss。
-        final delegateHit = cacheEnabled &&
+        final delegateHit =
+            cacheEnabled &&
             !_extentAnimating &&
             delegateKey == _cachedDelegateKey &&
             _cachedFolderDelegate != null;
@@ -780,16 +783,16 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
           // header rows rendered by _SectionGridDelegate).
           // 动画期间每帧走这里：扁平列表数据未变时可复用缓存，仅重建
           // delegate 闭包（其捕获的 displayAspect 每帧更新），避免重复 flatten。
-          gSubDirsUsed = (delegateKey == _cachedDelegateKey &&
-                  _cachedFolderFlat != null)
+          gSubDirsUsed =
+              (delegateKey == _cachedDelegateKey && _cachedFolderFlat != null)
               ? _cachedFolderFlat!
               : _flatten(gSubDirs);
-          gItemsUsed = (delegateKey == _cachedDelegateKey &&
-                  _cachedItemFlat != null)
+          gItemsUsed =
+              (delegateKey == _cachedDelegateKey && _cachedItemFlat != null)
               ? _cachedItemFlat!
               : _flatten(gItems);
-          gFilesUsed = (delegateKey == _cachedDelegateKey &&
-                  _cachedFileFlat != null)
+          gFilesUsed =
+              (delegateKey == _cachedDelegateKey && _cachedFileFlat != null)
               ? _cachedFileFlat!
               : _flatten(gFiles);
 
@@ -799,19 +802,14 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
             cs,
             (node) => _folderCard(node, cardWidth),
           );
-          itemDelegate = _buildFlatDelegate(
-            gItemsUsed,
-            c,
-            cs,
-            (item) {
-              final aspect = adaptive
-                  ? _displayAspectFor(item.previewPath, aspectRatio)
-                  : aspectRatio;
-              final ih = cardWidth / aspect;
-              if (adaptive) _requestAspectResolution(item.previewPath);
-              return _itemCard(item, cardWidth, ih, mode, badges);
-            },
-          );
+          itemDelegate = _buildFlatDelegate(gItemsUsed, c, cs, (item) {
+            final aspect = adaptive
+                ? _displayAspectFor(item.previewPath, aspectRatio)
+                : aspectRatio;
+            final ih = cardWidth / aspect;
+            if (adaptive) _requestAspectResolution(item.previewPath);
+            return _itemCard(item, cardWidth, ih, mode, badges);
+          });
           fileDelegate = _buildFlatDelegate(
             gFilesUsed,
             c,
@@ -951,21 +949,21 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
         final content = GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: () => state.clearSelection(),
-            child: SmoothScroll(
-              builder: (context, controller, physics) {
-                _scrollCtrl = controller;
-                return CustomScrollView(
-                  controller: controller,
-                  physics: physics,
-              // 不显式设置 cacheExtent，使用默认(≈0)：分组模式网格已被拆成
-              // 数十个稀疏 SliverGrid，扩大缓存窗口会让视口边界跨越多分组，
-              // 面板重排时边界附近的 GifImage 反复挂载/卸载造成掉帧。
-              // 屏幕外动图的 CPU 限流已由 GifImage 的 TickerMode 冻结承担，
-              // 无需再用 cacheExtent 限流。
-                  slivers: slivers,
-                );
-              },
-            ),
+          child: SmoothScroll(
+            builder: (context, controller, physics) {
+              _scrollCtrl = controller;
+              return CustomScrollView(
+                controller: controller,
+                physics: physics,
+                // 不显式设置 cacheExtent，使用默认(≈0)：分组模式网格已被拆成
+                // 数十个稀疏 SliverGrid，扩大缓存窗口会让视口边界跨越多分组，
+                // 面板重排时边界附近的 GifImage 反复挂载/卸载造成掉帧。
+                // 屏幕外动图的 CPU 限流已由 GifImage 的 TickerMode 冻结承担，
+                // 无需再用 cacheExtent 限流。
+                slivers: slivers,
+              );
+            },
+          ),
         );
         if (cacheEnabled) {
           _cachedScrollContent = content;
@@ -1067,8 +1065,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
         displayMode: mode,
         badges: badges,
         // 来源徽章：关掉开关时短路，连 existsSync 都不做
-        hasSource: badges.isEnabled(GridBadge.source) &&
-            state.itemHasSource(item),
+        hasSource:
+            badges.isEnabled(GridBadge.source) && state.itemHasSource(item),
         isSelected: state.isItemSelected(item.path),
         r18UnlockMode: gridSettings.r18UnlockMode,
         r18Revealed: info.isR18 && state.isR18Revealed(item.path),
@@ -1103,44 +1101,44 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
   }
 
   Widget _folderCard(CategoryNode node, double cardWidth) => DragSelectItem(
-        active: widget.dragSelect,
-        onSelect: () => state.setSelectedFolder(node),
-        child: FolderCard(
-          key: GlobalObjectKey(node.path),
-          node: node,
-          displayWidth: cardWidth,
-          displayMode: gridSettings.displayMode,
-          isSelected: state.isFolderSelected(node.path),
-          onTap: () => state.setSelectedFolder(node),
-          onDoubleTap: () => state.setSelectedCategory(node.path),
-          onCtrlTap: () => state.toggleFolderSelection(node),
-          onShiftTap: () => state.selectFolderRange(node, subDirs),
-          onRightClick: (globalPos) =>
-              _showFolderContextMenu(context, node, globalPos),
-        ),
-      );
+    active: widget.dragSelect,
+    onSelect: () => state.setSelectedFolder(node),
+    child: FolderCard(
+      key: GlobalObjectKey(node.path),
+      node: node,
+      displayWidth: cardWidth,
+      displayMode: gridSettings.displayMode,
+      isSelected: state.isFolderSelected(node.path),
+      onTap: () => state.setSelectedFolder(node),
+      onDoubleTap: () => state.setSelectedCategory(node.path),
+      onCtrlTap: () => state.toggleFolderSelection(node),
+      onShiftTap: () => state.selectFolderRange(node, subDirs),
+      onRightClick: (globalPos) =>
+          _showFolderContextMenu(context, node, globalPos),
+    ),
+  );
 
   Widget _fileCard(DirectFile file, double cardWidth) => DragSelectItem(
-        active: widget.dragSelect,
-        onSelect: () => state.setSelectedFile(file),
-        child: FileCard(
-          key: GlobalObjectKey(file.path),
-          file: file,
-          displayWidth: cardWidth,
-          displayMode: gridSettings.displayMode,
-          isSelected: state.selectedFile?.path == file.path,
-          onTap: () => state.setSelectedFile(file),
-          onDoubleTap: () {
-            if (state.isSnapshotMode) {
-              _snapshotToast();
-              return;
-            }
-            _openFile(file.path);
-          },
-          onRightClick: (globalPos) =>
-              _showFileContextMenu(context, file, globalPos),
-        ),
-      );
+    active: widget.dragSelect,
+    onSelect: () => state.setSelectedFile(file),
+    child: FileCard(
+      key: GlobalObjectKey(file.path),
+      file: file,
+      displayWidth: cardWidth,
+      displayMode: gridSettings.displayMode,
+      isSelected: state.selectedFile?.path == file.path,
+      onTap: () => state.setSelectedFile(file),
+      onDoubleTap: () {
+        if (state.isSnapshotMode) {
+          _snapshotToast();
+          return;
+        }
+        _openFile(file.path);
+      },
+      onRightClick: (globalPos) =>
+          _showFileContextMenu(context, file, globalPos),
+    ),
+  );
 
   /// 自适应模式：解析预览图真实宽高比。
   ///
@@ -1187,26 +1185,28 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 
     // 兜底：包不支持的格式或解析失败，走小尺寸解码（仍计入同一并发上限）。
     final image = ResizeImage(FileImage(File(path)), width: _aspectProbeWidth);
-    image.resolve(const ImageConfiguration()).addListener(
-      ImageStreamListener(
-        (info, _) {
-          _resolvingAspects.remove(path);
-          _activeAspectResolves--;
-          final w = info.image.width.toDouble();
-          final h = info.image.height.toDouble();
-          if (w > 0 && h > 0) {
-            _previewAspectRatios[path] = w / h;
-            _startExtentAnim();
-          }
-          _drainAspectQueue();
-        },
-        onError: (Object error, StackTrace? stack) {
-          _resolvingAspects.remove(path);
-          _activeAspectResolves--;
-          _drainAspectQueue();
-        },
-      ),
-    );
+    image
+        .resolve(const ImageConfiguration())
+        .addListener(
+          ImageStreamListener(
+            (info, _) {
+              _resolvingAspects.remove(path);
+              _activeAspectResolves--;
+              final w = info.image.width.toDouble();
+              final h = info.image.height.toDouble();
+              if (w > 0 && h > 0) {
+                _previewAspectRatios[path] = w / h;
+                _startExtentAnim();
+              }
+              _drainAspectQueue();
+            },
+            onError: (Object error, StackTrace? stack) {
+              _resolvingAspects.remove(path);
+              _activeAspectResolves--;
+              _drainAspectQueue();
+            },
+          ),
+        );
   }
 
   /// 从排队队列里取出待解析路径，按 [_maxConcurrentAspectResolves] 的并发
@@ -1324,7 +1324,10 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
     final params = _itemLayoutParams;
     final ctrl = _scrollCtrl;
     final oldLayout = _lastItemLayout;
-    if (params == null || ctrl == null || !ctrl.hasClients || oldLayout == null) {
+    if (params == null ||
+        ctrl == null ||
+        !ctrl.hasClients ||
+        oldLayout == null) {
       return;
     }
     final newLayout = _buildItemLayoutFromParams(params);
@@ -1333,11 +1336,14 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
     // item 段在滚动视图中的起始偏移：folder 段高度恒定，故动画期间不变。
     final itemSectionTop = renderObj.constraints.scrollOffset;
     final localOffset = ctrl.offset - itemSectionTop;
-    final delta = _heightAbove(newLayout, localOffset) -
+    final delta =
+        _heightAbove(newLayout, localOffset) -
         _heightAbove(oldLayout, localOffset);
     if (delta.abs() <= 0.1) return;
-    final target =
-        (ctrl.offset + delta).clamp(0.0, ctrl.position.maxScrollExtent);
+    final target = (ctrl.offset + delta).clamp(
+      0.0,
+      ctrl.position.maxScrollExtent,
+    );
     if ((target - ctrl.offset).abs() > 0.1) ctrl.jumpTo(target);
   }
 
@@ -1422,8 +1428,10 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
   }
 
   /// 收集扁平列表中所有分组标题项的下标，供 [_SectionGridDelegate] 排版整行标题。
-  Set<int> _headerIndices<T>(List<_FlatEntry<T>> flat) =>
-      {for (var i = 0; i < flat.length; i++) if (flat[i].isHeader) i};
+  Set<int> _headerIndices<T>(List<_FlatEntry<T>> flat) => {
+    for (var i = 0; i < flat.length; i++)
+      if (flat[i].isHeader) i,
+  };
 
   /// Builds ONE SliverChildBuilderDelegate spanning the whole section. Cards
   /// are matched by their GlobalObjectKey so elements are reused across
@@ -1756,7 +1764,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
     final now = DateTime.now();
     String two(int v) => v.toString().padLeft(2, '0');
     final defaultName = Strings.tn('versionDefaultName', {
-      'time': '${now.year}-${two(now.month)}-${two(now.day)} '
+      'time':
+          '${now.year}-${two(now.month)}-${two(now.day)} '
           '${two(now.hour)}:${two(now.minute)}',
     });
     final result = await showDialog<({String name, String note})>(
@@ -1800,9 +1809,11 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text(success
-            ? Strings.tn('versionCreated', {'name': result.name})
-            : Strings.tn('versionCreateFailed', {'error': '$error'})),
+        content: Text(
+          success
+              ? Strings.tn('versionCreated', {'name': result.name})
+              : Strings.tn('versionCreateFailed', {'error': '$error'}),
+        ),
         backgroundColor: success ? null : Colors.red,
         duration: const Duration(seconds: 2),
       ),
@@ -2058,13 +2069,17 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
 class _DropHighlight extends StatefulWidget {
   final Widget child;
   final void Function(List<String> paths)? onFilesDropped;
+
   /// 高亮边框底部需排除的高度（如底部文件面板占据的区域）。
   final double bottomInset;
+
   /// 需排除其命中区域的内层 widget key（拖入该区域时本层不触发）。
   final GlobalKey? excludeKey;
+
   /// 是否有带自身 DropTarget 的模态对话框（如创建项目对话框）打开。
   /// 打开时本层不显示高亮、也不接收拖放，避免与模态层叠加误亮/误复制。
   final bool modalDropActive;
+
   /// 快照模式等只读场景：完全禁用拖放（不注册 DropTarget、无高亮）。
   final bool disabled;
 
@@ -2088,8 +2103,7 @@ class _DropHighlightState extends State<_DropHighlight> {
   /// DropTarget 处理，本层应跳过：既不重复复制，也不让本层高亮跟着亮起。
   bool _isExcluded(Offset globalPosition) {
     final key = widget.excludeKey;
-    final renderBox =
-        key?.currentContext?.findRenderObject() as RenderBox?;
+    final renderBox = key?.currentContext?.findRenderObject() as RenderBox?;
     if (renderBox == null) return false;
     final rect = renderBox.localToGlobal(Offset.zero) & renderBox.size;
     return rect.contains(globalPosition);
@@ -2157,5 +2171,3 @@ class _DropHighlightState extends State<_DropHighlight> {
     );
   }
 }
-
-

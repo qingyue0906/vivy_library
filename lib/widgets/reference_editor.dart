@@ -104,8 +104,7 @@ class _ReferenceEditorState extends State<ReferenceEditor> {
               final item = widget.state.itemByUuid(uuid);
               final broken = item == null;
               final color = broken ? cs.error : cs.primary;
-              final shortUuid =
-                  uuid.length > 8 ? uuid.substring(0, 8) : uuid;
+              final shortUuid = uuid.length > 8 ? uuid.substring(0, 8) : uuid;
               return InputChip(
                 label: Text(
                   broken
@@ -134,11 +133,15 @@ class _ReferenceEditorState extends State<ReferenceEditor> {
             OutlinedButton.icon(
               onPressed: _openPicker,
               icon: const Icon(Icons.add_link, size: 14),
-              label: Text(Strings.t('addReference'),
-                  style: const TextStyle(fontSize: 11)),
+              label: Text(
+                Strings.t('addReference'),
+                style: const TextStyle(fontSize: 11),
+              ),
               style: OutlinedButton.styleFrom(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
+                ),
                 minimumSize: Size.zero,
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
@@ -155,8 +158,10 @@ class _ReferenceEditorState extends State<ReferenceEditor> {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: Strings.t('manualUuidHint'),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(6),
                   ),
@@ -169,8 +174,7 @@ class _ReferenceEditorState extends State<ReferenceEditor> {
               tooltip: Strings.t('addReference'),
               icon: const Icon(Icons.add_circle_outline, size: 18),
               padding: const EdgeInsets.all(4),
-              constraints:
-                  const BoxConstraints(minWidth: 28, minHeight: 28),
+              constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
               onPressed: _addManual,
             ),
           ],

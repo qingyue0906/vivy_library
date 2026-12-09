@@ -46,43 +46,40 @@ void main() {
     // 注意：这里必须走同步写盘。SourceService.save() 是 async，
     // 而 setUp 是同步的；不等它写完页面就 _reload()，会读到空 bundle
     // （表现为页面显示"暂无来源记录"，测试直接失败）。
-    final entry = SourceEntry.create(files: const ['a.mp4'])
-        .copyWith(
-          platformUrl: kPlatformUrl,
-          downloadUrl: kDownloadUrl,
-          processing: '二次压制，压缩密码 1234，参考 $kPlatformUrl 说明',
-        );
+    final entry = SourceEntry.create(files: const ['a.mp4']).copyWith(
+      platformUrl: kPlatformUrl,
+      downloadUrl: kDownloadUrl,
+      processing: '二次压制，压缩密码 1234，参考 $kPlatformUrl 说明',
+    );
     final dir = Directory(SourceService.sourceDirOf(root.path))
       ..createSync(recursive: true);
-    Directory('${dir.path}${Platform.pathSeparator}files')
-        .createSync(recursive: true);
+    Directory(
+      '${dir.path}${Platform.pathSeparator}files',
+    ).createSync(recursive: true);
     File(SourceService.jsonPathOf(root.path)).writeAsStringSync(
-      const JsonEncoder.withIndent('  ')
-          .convert(SourceBundle(version: 1, entries: [entry]).toJson()),
+      const JsonEncoder.withIndent(
+        '  ',
+      ).convert(SourceBundle(version: 1, entries: [entry]).toJson()),
       encoding: utf8,
     );
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        switch (call.method) {
-          case 'isMaximized':
-          case 'isFullScreen':
-          case 'isMinimized':
-            return false;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          switch (call.method) {
+            case 'isMaximized':
+            case 'isFullScreen':
+            case 'isMinimized':
+              return false;
+          }
+          return null;
+        });
   });
 
   tearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      null,
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), null);
     try {
       tmp.deleteSync(recursive: true);
     } catch (_) {}
@@ -169,8 +166,7 @@ void main() {
     );
     await settle(tester);
 
-    final linkTexts =
-        linksOf(tester).map((s) => s.text ?? '').toList();
+    final linkTexts = linksOf(tester).map((s) => s.text ?? '').toList();
     expect(linkTexts, isNotEmpty, reason: '一个链接都没识别到');
 
     for (final t in linkTexts) {

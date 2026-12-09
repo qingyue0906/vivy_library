@@ -15,12 +15,14 @@ Future<void> quitApp() async {
     if (!await windowManager.isMaximized()) {
       final pos = await windowManager.getPosition();
       final size = await windowManager.getSize();
-      await SettingsService.saveWindowState(WindowState(
-        dx: pos.dx,
-        dy: pos.dy,
-        width: size.width,
-        height: size.height,
-      ));
+      await SettingsService.saveWindowState(
+        WindowState(
+          dx: pos.dx,
+          dy: pos.dy,
+          width: size.width,
+          height: size.height,
+        ),
+      );
     }
   }
   exit(0);

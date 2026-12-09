@@ -3,11 +3,16 @@ enum AppLocale { system, zhHans, zhHant, en, ja }
 extension AppLocaleX on AppLocale {
   String get displayName {
     switch (this) {
-      case AppLocale.system: return Strings.t('followSystem');
-      case AppLocale.zhHans: return '中文(简体)';
-      case AppLocale.zhHant: return '中文(繁體)';
-      case AppLocale.en: return 'English';
-      case AppLocale.ja: return '日本語';
+      case AppLocale.system:
+        return Strings.t('followSystem');
+      case AppLocale.zhHans:
+        return '中文(简体)';
+      case AppLocale.zhHant:
+        return '中文(繁體)';
+      case AppLocale.en:
+        return 'English';
+      case AppLocale.ja:
+        return '日本語';
     }
   }
 }
@@ -19,7 +24,10 @@ class Strings {
   /// --dart-define=APP_VERSION=BuildyyMMdd 注入；未注入时为空。
   static const String buildVersion = String.fromEnvironment('APP_VERSION');
 
-  static void setLocale(AppLocale locale) { _locale = locale; }
+  static void setLocale(AppLocale locale) {
+    _locale = locale;
+  }
+
   static AppLocale get currentLocale => _locale;
 
   static String _key(String k, [Map<String, String>? args]) {
@@ -169,7 +177,8 @@ class Strings {
     'scriptDeleteMsg': {
       AppLocale.zhHans: '确定要删除脚本 "{name}" 吗？脚本文件也会被删除。',
       AppLocale.zhHant: '確定要刪除腳本 "{name}" 嗎？腳本檔案也會被刪除。',
-      AppLocale.en: 'Are you sure you want to delete "{name}"? The script file will also be deleted.',
+      AppLocale.en:
+          'Are you sure you want to delete "{name}"? The script file will also be deleted.',
       AppLocale.ja: 'スクリプト "{name}" を削除してもよろしいですか？スクリプトファイルも削除されます。',
     },
     'scriptExported': {
@@ -355,13 +364,15 @@ class Strings {
     'exportDataDesc': {
       AppLocale.zhHans: '将设置、脚本元数据及脚本文件打包为 zip 压缩包',
       AppLocale.zhHant: '將設定、腳本元資料及腳本檔案打包為 zip 壓縮檔',
-      AppLocale.en: 'Pack settings, script metadata and script files into a zip archive',
+      AppLocale.en:
+          'Pack settings, script metadata and script files into a zip archive',
       AppLocale.ja: '設定・スクリプトメタデータ・スクリプトファイルを zip にまとめます',
     },
     'importDataDesc': {
       AppLocale.zhHans: '从 zip 压缩包恢复设置与脚本（将覆盖当前数据）',
       AppLocale.zhHant: '從 zip 壓縮檔還原設定與腳本（將覆蓋目前資料）',
-      AppLocale.en: 'Restore settings and scripts from a zip archive (overwrites current data)',
+      AppLocale.en:
+          'Restore settings and scripts from a zip archive (overwrites current data)',
       AppLocale.ja: 'zip から設定とスクリプトを復元します（現在のデータを上書き）',
     },
     'clearDataDesc': {
@@ -403,7 +414,8 @@ class Strings {
     'accentColorDesc': {
       AppLocale.zhHans: '选择应用主色调，将影响按钮、开关与选中态等',
       AppLocale.zhHant: '選擇應用主色調，將影響按鈕、開關與選中態等',
-      AppLocale.en: 'Choose the app primary accent color. Affects buttons, switches and selected states.',
+      AppLocale.en:
+          'Choose the app primary accent color. Affects buttons, switches and selected states.',
       AppLocale.ja: 'アプリのメインカラーを選択します。ボタンやスイッチ、選択状態などに反映されます',
     },
     'accentDefault': {
@@ -541,7 +553,8 @@ class Strings {
     'showBottomFilePanelHint': {
       AppLocale.zhHans: '关闭后，选中项目的文件将显示在右侧"文件"标签页中',
       AppLocale.zhHant: '關閉後，選中項目的檔案將顯示在右側「檔案」標籤頁中',
-      AppLocale.en: 'When off, files of the selected item appear in the Files tab on the right',
+      AppLocale.en:
+          'When off, files of the selected item appear in the Files tab on the right',
       AppLocale.ja: 'オフにすると、選択項目のファイルが右側の「ファイル」タブに表示されます',
     },
     'keepDetailTabOnSelection': {
@@ -553,7 +566,8 @@ class Strings {
     'keepDetailTabOnSelectionHint': {
       AppLocale.zhHans: '开启后，切换选中卡片不会重置右侧面板当前标签页',
       AppLocale.zhHant: '開啟後，切換選中卡片不會重置右側面板目前標籤頁',
-      AppLocale.en: 'When on, switching selected cards does not reset the right panel tab',
+      AppLocale.en:
+          'When on, switching selected cards does not reset the right panel tab',
       AppLocale.ja: 'オンにすると、選択カードを切り替えても右側パネルのタブはリセットされません',
     },
     'dragSelectQuickSwitch': {
@@ -565,7 +579,8 @@ class Strings {
     'dragSelectQuickSwitchHint': {
       AppLocale.zhHans: '开启后，按住并滑动即可连续切换左侧文件夹树、顶部分类、右侧标签页与网格卡片的选中项',
       AppLocale.zhHant: '開啟後，按住並滑動即可連續切換左側資料夾樹、頂部分類、右側標籤頁與網格卡片的選中項',
-      AppLocale.en: 'When on, press and drag to switch selection across the folder tree, class chips, tabs and grid cards',
+      AppLocale.en:
+          'When on, press and drag to switch selection across the folder tree, class chips, tabs and grid cards',
       AppLocale.ja: 'オンにすると、押したままドラッグしてツリー・分類チップ・タブ・グリッドカードの選択を切り替えられます',
     },
     'gridDisplaySettings': {
@@ -864,7 +879,8 @@ class Strings {
     'confirmClearMsg': {
       AppLocale.zhHans: '确定要清空所有数据吗？此操作不可撤销。',
       AppLocale.zhHant: '確定要清空所有資料嗎？此操作不可撤銷。',
-      AppLocale.en: 'Are you sure you want to clear all data? This cannot be undone.',
+      AppLocale.en:
+          'Are you sure you want to clear all data? This cannot be undone.',
       AppLocale.ja: 'すべてのデータをクリアしますか？この操作は元に戻せません。',
     },
     'cancel': {
@@ -906,7 +922,8 @@ class Strings {
     'languageDesc': {
       AppLocale.zhHans: '选择应用界面语言，更改后立即生效',
       AppLocale.zhHant: '選擇應用程式界面語言，更改後立即生效',
-      AppLocale.en: 'Select the application interface language. Changes take effect immediately.',
+      AppLocale.en:
+          'Select the application interface language. Changes take effect immediately.',
       AppLocale.ja: 'アプリケーションの言語を選択します。変更はすぐに反映されます。',
     },
     'systemDefault': {
@@ -1675,10 +1692,8 @@ class Strings {
       AppLocale.ja: '単一ファイルのフォルダーを折りたたむ',
     },
     'collapseSingleFileFoldersHint': {
-      AppLocale.zhHans:
-          '播放列表中仅含一个文件的文件夹折叠为「文件夹/文件」条目，支持多层嵌套（如 文件夹1/文件夹2/文件）',
-      AppLocale.zhHant:
-          '播放清單中僅含一個檔案的資料夾摺疊為「資料夾/檔案」條目，支援多層巢狀（如 資料夾1/資料夾2/檔案）',
+      AppLocale.zhHans: '播放列表中仅含一个文件的文件夹折叠为「文件夹/文件」条目，支持多层嵌套（如 文件夹1/文件夹2/文件）',
+      AppLocale.zhHant: '播放清單中僅含一個檔案的資料夾摺疊為「資料夾/檔案」條目，支援多層巢狀（如 資料夾1/資料夾2/檔案）',
       AppLocale.en:
           'Folders containing a single file are collapsed into one "folder/file" entry in playlists, supporting multi-level nesting (e.g. folder1/folder2/file)',
       AppLocale.ja:
@@ -1978,7 +1993,6 @@ class Strings {
       AppLocale.en: 'No description',
       AppLocale.ja: '説明なし',
     },
-
 
     // ======== create_item_dialog / image_cropper ========
     'create': {
@@ -2299,7 +2313,8 @@ class Strings {
     'useExternalAudioDesc': {
       AppLocale.zhHans: '视频无音轨时自动用同名音频文件配音；有音轨时可在音轨菜单中切换',
       AppLocale.zhHant: '影片無音軌時自動用同名音訊檔配音；有音軌時可在音軌選單中切換',
-      AppLocale.en: 'Auto-use same-name audio file when the video has no audio track; switchable in the audio menu when it does',
+      AppLocale.en:
+          'Auto-use same-name audio file when the video has no audio track; switchable in the audio menu when it does',
       AppLocale.ja: '映像に音声トラックがない場合は同名音声ファイルを自動使用；ある場合は音声メニューで切替',
     },
     'minimize': {
@@ -2424,7 +2439,6 @@ class Strings {
       AppLocale.en: 'Cannot play this file (unsupported format)',
       AppLocale.ja: 'このファイルを再生できません（非対応フォーマット）',
     },
-
 
     // ======== 图片/漫画阅读器 ========
     'comicReader': {
@@ -2861,7 +2875,8 @@ class Strings {
     'snapshotEnumerating': {
       AppLocale.zhHans: '正在采集文件清单…（大库需要一会儿）',
       AppLocale.zhHant: '正在採集檔案清單…（大庫需要一會兒）',
-      AppLocale.en: 'Collecting file list… (may take a while for large libraries)',
+      AppLocale.en:
+          'Collecting file list… (may take a while for large libraries)',
       AppLocale.ja: 'ファイル一覧を収集中…（大きなライブラリでは時間がかかります）',
     },
     'snapshotNoNestedData': {
@@ -2896,7 +2911,8 @@ class Strings {
     'snapshotModeBanner': {
       AppLocale.zhHans: '正在查看快照：{name}（创建于 {time}）——快照仅供预览，不具备资源库功能',
       AppLocale.zhHant: '正在檢視快照：{name}（建立於 {time}）——快照僅供預覽，不具備資源庫功能',
-      AppLocale.en: 'Viewing snapshot: {name} (created {time}) — preview only, no library features',
+      AppLocale.en:
+          'Viewing snapshot: {name} (created {time}) — preview only, no library features',
       AppLocale.ja: 'スナップショットを表示中：{name}（作成 {time}）— プレビューのみ、ライブラリ機能はありません',
     },
     'backToLibrary': {
@@ -3100,8 +3116,7 @@ class Strings {
       AppLocale.zhHant: '確定刪除附件檔案「{name}」嗎？引用它的來源條目會同步移除引用。',
       AppLocale.en:
           'Delete attachment file "{name}"? References in source entries will be removed as well.',
-      AppLocale.ja:
-          '添付ファイル「{name}」を削除しますか？参照するソース項目からも参照が削除されます。',
+      AppLocale.ja: '添付ファイル「{name}」を削除しますか？参照するソース項目からも参照が削除されます。',
     },
     'srcDeleteAttachmentFailed': {
       AppLocale.zhHans: '附件删除失败',
@@ -3150,8 +3165,7 @@ class Strings {
       AppLocale.zhHant: '勾選專案內的檔案或資料夾。選中資料夾即代表包含其全部子檔案。',
       AppLocale.en:
           'Check files or folders in this item. Selecting a folder covers all files inside it.',
-      AppLocale.ja:
-          '項目内のファイル/フォルダにチェック。フォルダを選ぶと配下の全ファイルを含みます。',
+      AppLocale.ja: '項目内のファイル/フォルダにチェック。フォルダを選ぶと配下の全ファイルを含みます。',
     },
     'srcPickBindingEmpty': {
       AppLocale.zhHans: '项目内没有可选的文件',
@@ -3194,8 +3208,7 @@ class Strings {
       AppLocale.zhHant: '直鏈、網盤分享連結與提取碼等，可多行',
       AppLocale.en:
           'Direct link, cloud share link & extraction code, etc. (multi-line)',
-      AppLocale.ja:
-          '直リンク、クラウド共有リンクとパスコードなど（複数行可）',
+      AppLocale.ja: '直リンク、クラウド共有リンクとパスコードなど（複数行可）',
     },
     'srcProcessingHint': {
       AppLocale.zhHans: '压缩包密码、二次压制说明等',
@@ -3235,13 +3248,13 @@ class Strings {
       AppLocale.ja: '既存の添付を選択',
     },
     'srcPickAttachmentHint': {
-      AppLocale.zhHans:
-          '勾选已存放在 .source/files/ 中的附件；引用已有附件不会再复制一份。',
-      AppLocale.zhHant:
-          '勾選已存放在 .source/files/ 中的附件；引用已有附件不會再複製一份。',
-      AppLocale.en: 'Check attachments already stored in .source/files/. '
+      AppLocale.zhHans: '勾选已存放在 .source/files/ 中的附件；引用已有附件不会再复制一份。',
+      AppLocale.zhHant: '勾選已存放在 .source/files/ 中的附件；引用已有附件不會再複製一份。',
+      AppLocale.en:
+          'Check attachments already stored in .source/files/. '
           'Picking an existing one does not copy it again.',
-      AppLocale.ja: 'すでに .source/files/ にある添付を選択します。'
+      AppLocale.ja:
+          'すでに .source/files/ にある添付を選択します。'
           '既存を選んでも再コピーされません。',
     },
     'srcPickAttachmentEmpty': {

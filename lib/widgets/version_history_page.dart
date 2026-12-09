@@ -152,10 +152,8 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
     }
   }
 
-  Future<void> _openSourceFileRel(
-      ItemVersionData data, String rel) async {
-    final match =
-        data.sourceFiles.where((f) => f.path == rel).firstOrNull;
+  Future<void> _openSourceFileRel(ItemVersionData data, String rel) async {
+    final match = data.sourceFiles.where((f) => f.path == rel).firstOrNull;
     if (match == null) {
       _toast(Strings.t('srcAttachmentMissing'), error: true);
       return;
@@ -166,7 +164,8 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
   /// 单击选中、双击用默认程序打开（手判双击，避免单击延迟）。
   void _handleSourceTap(ItemVersionData data, VersionFileEntry file) {
     final now = DateTime.now();
-    final isDouble = _lastSourceTapPath == file.path &&
+    final isDouble =
+        _lastSourceTapPath == file.path &&
         _lastSourceTapTime != null &&
         now.difference(_lastSourceTapTime!).inMilliseconds < 300;
     _lastSourceTapTime = isDouble ? null : now;
@@ -227,9 +226,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
         body: Column(
           children: [
             _buildToolbar(c, cs),
-            Expanded(
-              child: _exitOnBlankRightClick(_buildBody(c, cs)),
-            ),
+            Expanded(child: _exitOnBlankRightClick(_buildBody(c, cs))),
           ],
         ),
       ),
@@ -289,8 +286,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 SizedBox(width: 6 * c),
-                Icon(Icons.history,
-                    size: 14 * c, color: cs.onSurfaceVariant),
+                Icon(Icons.history, size: 14 * c, color: cs.onSurfaceVariant),
                 SizedBox(width: 6 * c),
                 Expanded(
                   child: DragToMoveArea(
@@ -301,8 +297,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                         ' · ${Strings.t('versionHistory')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12 * c, color: cs.onSurface),
+                        style: TextStyle(fontSize: 12 * c, color: cs.onSurface),
                       ),
                     ),
                   ),
@@ -364,8 +359,11 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
           hoverColor: cs.onSurface.withValues(alpha: 0.08),
           child: Padding(
             padding: EdgeInsets.all(padding * c),
-            child: Icon(icon, size: iconSize * c,
-                color: color ?? cs.onSurfaceVariant),
+            child: Icon(
+              icon,
+              size: iconSize * c,
+              color: color ?? cs.onSurfaceVariant,
+            ),
           ),
         ),
       ),
@@ -385,8 +383,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               padding: EdgeInsets.only(bottom: 8 * c),
               child: Row(
                 children: [
-                  Icon(Icons.history,
-                      size: 13 * c, color: cs.onSurfaceVariant),
+                  Icon(Icons.history, size: 13 * c, color: cs.onSurfaceVariant),
                   SizedBox(width: 6 * c),
                   Expanded(
                     child: Text(
@@ -439,7 +436,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                       Text(
                         _formatDate(meta.createdAt),
                         style: TextStyle(
-                            fontSize: 10 * c, color: cs.onSurfaceVariant),
+                          fontSize: 10 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                       if (meta.note.trim().isNotEmpty) ...[
                         SizedBox(height: 3 * c),
@@ -448,7 +447,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                              fontSize: 10 * c, color: cs.onSurfaceVariant),
+                            fontSize: 10 * c,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ],
                       SizedBox(height: 3 * c),
@@ -457,7 +458,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                           'n': '${meta.fileCount}',
                         }),
                         style: TextStyle(
-                            fontSize: 10 * c, color: cs.onSurfaceVariant),
+                          fontSize: 10 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -560,7 +563,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                       child: Text(
                         Strings.t('versionNoPreview'),
                         style: TextStyle(
-                            fontSize: 12 * c, color: cs.onSurfaceVariant),
+                          fontSize: 12 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     )
                   : Image.file(
@@ -570,8 +575,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                         child: Text(
                           Strings.t('versionNoPreview'),
                           style: TextStyle(
-                              fontSize: 12 * c,
-                              color: cs.onSurfaceVariant),
+                            fontSize: 12 * c,
+                            color: cs.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ),
@@ -599,18 +605,12 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               cs,
             ),
             _infoRow(Strings.t('creator'), info.creator ?? '', c, cs),
-            _infoRow(
-              Strings.t('classLabel'),
-              info.classes.join('、'),
-              c,
-              cs,
-            ),
+            _infoRow(Strings.t('classLabel'), info.classes.join('、'), c, cs),
             if (info.description.trim().isNotEmpty) ...[
               SizedBox(height: 10 * c),
               Text(
                 Strings.t('description'),
-                style: TextStyle(
-                    fontSize: 11 * c, color: cs.onSurfaceVariant),
+                style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
               ),
               SizedBox(height: 3 * c),
               SelectableText(
@@ -622,8 +622,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               SizedBox(height: 10 * c),
               Text(
                 Strings.t('tags'),
-                style: TextStyle(
-                    fontSize: 11 * c, color: cs.onSurfaceVariant),
+                style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
               ),
               SizedBox(height: 4 * c),
               Wrap(
@@ -633,15 +632,16 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                   for (final tag in info.tags)
                     Container(
                       padding: EdgeInsets.symmetric(
-                          horizontal: 6 * c, vertical: 2 * c),
+                        horizontal: 6 * c,
+                        vertical: 2 * c,
+                      ),
                       decoration: BoxDecoration(
                         color: cs.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(4 * c),
                       ),
                       child: Text(
                         tag,
-                        style: TextStyle(
-                            fontSize: 10 * c, color: cs.onSurface),
+                        style: TextStyle(fontSize: 10 * c, color: cs.onSurface),
                       ),
                     ),
                 ],
@@ -651,8 +651,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               SizedBox(height: 10 * c),
               Text(
                 Strings.t('subprojects'),
-                style: TextStyle(
-                    fontSize: 11 * c, color: cs.onSurfaceVariant),
+                style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
               ),
               SizedBox(height: 4 * c),
               Wrap(
@@ -662,15 +661,16 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                   for (final sub in data.subprojects)
                     Container(
                       padding: EdgeInsets.symmetric(
-                          horizontal: 6 * c, vertical: 2 * c),
+                        horizontal: 6 * c,
+                        vertical: 2 * c,
+                      ),
                       decoration: BoxDecoration(
                         color: cs.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(4 * c),
                       ),
                       child: Text(
                         sub.title,
-                        style: TextStyle(
-                            fontSize: 10 * c, color: cs.onSurface),
+                        style: TextStyle(fontSize: 10 * c, color: cs.onSurface),
                       ),
                     ),
                 ],
@@ -682,7 +682,9 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                     'n': '${SubprojectService.defaultLimit}',
                   }),
                   style: TextStyle(
-                      fontSize: 10 * c, color: cs.onSurfaceVariant),
+                    fontSize: 10 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
               ],
             ],
@@ -692,15 +694,17 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               style: TextStyle(fontSize: 12 * c, color: cs.onSurfaceVariant),
             ),
           SizedBox(height: 14 * c),
-          _metaRow(Strings.t('versionCreatedAt'),
-              _formatDate(data.meta.createdAt), c, cs),
+          _metaRow(
+            Strings.t('versionCreatedAt'),
+            _formatDate(data.meta.createdAt),
+            c,
+            cs,
+          ),
           if (data.meta.note.trim().isNotEmpty)
             _metaRow(Strings.t('srcNote'), data.meta.note, c, cs),
           _metaRow(
             Strings.t('versionFiles'),
-            Strings.tn('versionFileCount', {
-              'n': '${data.meta.fileCount}',
-            }),
+            Strings.tn('versionFileCount', {'n': '${data.meta.fileCount}'}),
             c,
             cs,
           ),
@@ -709,8 +713,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
     );
   }
 
-  Widget _infoRow(
-      String label, String value, double c, ColorScheme cs) {
+  Widget _infoRow(String label, String value, double c, ColorScheme cs) {
     if (value.trim().isEmpty) return const SizedBox.shrink();
     return Padding(
       padding: EdgeInsets.only(bottom: 4 * c),
@@ -721,8 +724,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
             width: 72 * c,
             child: Text(
               label,
-              style:
-                  TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+              style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
             ),
           ),
           Expanded(
@@ -736,8 +738,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
     );
   }
 
-  Widget _metaRow(
-      String label, String value, double c, ColorScheme cs) {
+  Widget _metaRow(String label, String value, double c, ColorScheme cs) {
     return Padding(
       padding: EdgeInsets.only(bottom: 4 * c),
       child: Row(
@@ -746,8 +747,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
             width: 72 * c,
             child: Text(
               label,
-              style:
-                  TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+              style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
             ),
           ),
           Expanded(
@@ -780,16 +780,20 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
             SizedBox(height: 14 * c),
             Row(
               children: [
-                Icon(Icons.attach_file,
-                    size: 13 * c, color: cs.onSurfaceVariant),
+                Icon(
+                  Icons.attach_file,
+                  size: 13 * c,
+                  color: cs.onSurfaceVariant,
+                ),
                 SizedBox(width: 6 * c),
                 Text(
                   '${Strings.t('srcAttachmentsTitle')} '
                   '(${data.sourceFiles.length})',
                   style: TextStyle(
-                      fontSize: 12 * c,
-                      fontWeight: FontWeight.w600,
-                      color: cs.onSurface),
+                    fontSize: 12 * c,
+                    fontWeight: FontWeight.w600,
+                    color: cs.onSurface,
+                  ),
                 ),
               ],
             ),
@@ -828,8 +832,13 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
     final absPath = _sourceAbsPath(data, f.path);
     final isSelected = _selectedSourceFile == f.path;
     final lower = name.toLowerCase();
-    final isImage = const ['.jpg', '.jpeg', '.png', '.gif', '.webp']
-        .any((ext) => lower.endsWith(ext));
+    final isImage = const [
+      '.jpg',
+      '.jpeg',
+      '.png',
+      '.gif',
+      '.webp',
+    ].any((ext) => lower.endsWith(ext));
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       // 只挂 onTap，手判双击：注册 onDoubleTap 会让单击延迟到双击判定超时。
@@ -905,10 +914,13 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
   }
 
   Widget _sourceEntryCard(
-      SourceEntry entry, ItemVersionData data, double c, ColorScheme cs) {
+    SourceEntry entry,
+    ItemVersionData data,
+    double c,
+    ColorScheme cs,
+  ) {
     final sourcePaths = data.sourceFiles.map((f) => f.path).toSet();
-    final referenced =
-        entry.attachments.where(sourcePaths.contains).toList();
+    final referenced = entry.attachments.where(sourcePaths.contains).toList();
     return Container(
       padding: EdgeInsets.all(10 * c),
       decoration: BoxDecoration(
@@ -922,11 +934,21 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
           if (entry.files.isNotEmpty)
             _sourceLine('versionFiles', entry.files.join('、'), c, cs),
           if (entry.platformUrl.trim().isNotEmpty)
-            _sourceLine('srcPlatform', entry.platformUrl, c, cs,
-                selectable: true),
+            _sourceLine(
+              'srcPlatform',
+              entry.platformUrl,
+              c,
+              cs,
+              selectable: true,
+            ),
           if (entry.downloadUrl.trim().isNotEmpty)
-            _sourceLine('srcDownload', entry.downloadUrl, c, cs,
-                selectable: true),
+            _sourceLine(
+              'srcDownload',
+              entry.downloadUrl,
+              c,
+              cs,
+              selectable: true,
+            ),
           if (entry.processing.trim().isNotEmpty)
             _sourceLine('srcProcessing', entry.processing, c, cs),
           if (entry.note.trim().isNotEmpty)
@@ -940,10 +962,12 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                 for (final rel in referenced)
                   ActionChip(
                     visualDensity: VisualDensity.compact,
-                    materialTapTargetSize:
-                        MaterialTapTargetSize.shrinkWrap,
-                    avatar: Icon(Icons.attach_file,
-                        size: 12 * c, color: cs.onSurfaceVariant),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    avatar: Icon(
+                      Icons.attach_file,
+                      size: 12 * c,
+                      color: cs.onSurfaceVariant,
+                    ),
                     label: Text(
                       rel.split('/').last,
                       style: TextStyle(fontSize: 10 * c),
@@ -985,8 +1009,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
             width: 65 * c,
             child: Text(
               Strings.t(labelKey),
-              style:
-                  TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant),
+              style: TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant),
             ),
           ),
           Expanded(child: text),
@@ -1005,8 +1028,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
       itemBuilder: (context, index) {
         final f = data.files[index];
         return Container(
-          padding: EdgeInsets.symmetric(
-              horizontal: 8 * c, vertical: 6 * c),
+          padding: EdgeInsets.symmetric(horizontal: 8 * c, vertical: 6 * c),
           decoration: BoxDecoration(
             border: Border(
               bottom: BorderSide(color: cs.outlineVariant, width: 0.5),
@@ -1033,13 +1055,14 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                 Text(
                   _formatSize(f.sizeInBytes),
                   style: TextStyle(
-                      fontSize: 10 * c, color: cs.onSurfaceVariant),
+                    fontSize: 10 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
               SizedBox(width: 12 * c),
               Text(
                 _formatDate(f.modifiedTime),
-                style: TextStyle(
-                    fontSize: 10 * c, color: cs.onSurfaceVariant),
+                style: TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant),
               ),
             ],
           ),
@@ -1053,9 +1076,11 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.history,
-              size: 40,
-              color: cs.onSurfaceVariant.withValues(alpha: 0.4)),
+          Icon(
+            Icons.history,
+            size: 40,
+            color: cs.onSurfaceVariant.withValues(alpha: 0.4),
+          ),
           const SizedBox(height: 10),
           Text(
             text,

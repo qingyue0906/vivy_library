@@ -93,8 +93,12 @@ class VideoPlaylistService {
   }
 
   static void _sortNode(VideoFolderNode node) {
-    node.files.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    node.children.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    node.files.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+    node.children.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     for (final c in node.children) {
       _sortNode(c);
     }

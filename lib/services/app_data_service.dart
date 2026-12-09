@@ -62,11 +62,9 @@ class AppDataService {
         }
       }
       // 回退：直接覆盖写
-      await File(targetPath).writeAsString(
-        content,
-        encoding: utf8,
-        flush: true,
-      );
+      await File(
+        targetPath,
+      ).writeAsString(content, encoding: utf8, flush: true);
     } finally {
       completer.complete();
     }

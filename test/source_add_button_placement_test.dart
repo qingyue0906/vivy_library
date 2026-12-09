@@ -34,18 +34,17 @@ void main() {
     File('${root.path}${Platform.pathSeparator}a.mp4').writeAsStringSync('x');
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        switch (call.method) {
-          case 'isMaximized':
-          case 'isFullScreen':
-          case 'isMinimized':
-            return false;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          switch (call.method) {
+            case 'isMaximized':
+            case 'isFullScreen':
+            case 'isMinimized':
+              return false;
+          }
+          return null;
+        });
   });
 
   tearDown(() {
@@ -81,8 +80,7 @@ void main() {
     final buttons = find.byType(OutlinedButton);
     for (var i = 0; i < buttons.evaluate().length; i++) {
       final dy = tester.getCenter(buttons.at(i)).dy;
-      expect(dy, greaterThan(30),
-          reason: '标题栏（高 36）里仍有一个按钮，y=$dy');
+      expect(dy, greaterThan(30), reason: '标题栏（高 36）里仍有一个按钮，y=$dy');
     }
   }
 
@@ -111,8 +109,7 @@ void main() {
     // 位置：左栏宽 420（padding 12），按钮应贴在右半边
     final p = tester.getCenter(headerBtn);
     expect(p.dy, greaterThan(30), reason: '按钮跑到标题栏区域了（y=${p.dy}）');
-    expect(p.dx, greaterThan(210),
-        reason: '按钮不在左栏右半边（x=${p.dx}）');
+    expect(p.dx, greaterThan(210), reason: '按钮不在左栏右半边（x=${p.dx}）');
     expect(p.dx, lessThan(420), reason: '按钮跑到右栏去了（x=${p.dx}）');
 
     expectNoButtonInTitleBar(tester);
@@ -136,8 +133,11 @@ void main() {
 
     // 对话框标题文案（srcAddTitle）与按钮文案（srcAdd）在中文下同为「添加来源」，
     // 按文案找会命中 3 个，所以按对话框类型断言。
-    expect(find.byType(SourceEditDialog), findsOneWidget,
-        reason: '点标题行按钮没打开添加来源对话框');
+    expect(
+      find.byType(SourceEditDialog),
+      findsOneWidget,
+      reason: '点标题行按钮没打开添加来源对话框',
+    );
     expect(tester.takeException(), isNull);
   });
 

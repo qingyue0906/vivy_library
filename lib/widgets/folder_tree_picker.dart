@@ -54,8 +54,14 @@ class _FolderTreePickerState extends State<FolderTreePicker> {
     );
   }
 
-  Widget _buildNode(BuildContext context, CategoryNode node, int depth,
-      {String? label, bool isLast = true, int parentLastChain = 0}) {
+  Widget _buildNode(
+    BuildContext context,
+    CategoryNode node,
+    int depth, {
+    String? label,
+    bool isLast = true,
+    int parentLastChain = 0,
+  }) {
     final hasSubDirs = node.subDirs.isNotEmpty;
     final isExpanded = _expanded.contains(node.path);
     final isSelected = widget.selectedPath == node.path;
@@ -93,10 +99,15 @@ class _FolderTreePickerState extends State<FolderTreePicker> {
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ...node.subDirs.asMap().entries.map((e) => _buildNode(
-                    context, e.value, depth + 1,
+                ...node.subDirs.asMap().entries.map(
+                  (e) => _buildNode(
+                    context,
+                    e.value,
+                    depth + 1,
                     isLast: e.key == node.subDirs.length - 1,
-                    parentLastChain: lastChain)),
+                    parentLastChain: lastChain,
+                  ),
+                ),
               ],
             ),
           ),

@@ -38,22 +38,22 @@ void main() {
     // 页面就会渲染出「暂无附件」空态，后面的断言全部假通过。
     final filesDir = Directory(SourceService.filesDirOf(root.path))
       ..createSync(recursive: true);
-    File('${filesDir.path}${Platform.pathSeparator}note.txt')
-        .writeAsStringSync('hello');
+    File(
+      '${filesDir.path}${Platform.pathSeparator}note.txt',
+    ).writeAsStringSync('hello');
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        switch (call.method) {
-          case 'isMaximized':
-          case 'isFullScreen':
-          case 'isMinimized':
-            return false;
-        }
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          switch (call.method) {
+            case 'isMaximized':
+            case 'isFullScreen':
+            case 'isMinimized':
+              return false;
+          }
+          return null;
+        });
   });
 
   tearDown(() {
@@ -102,8 +102,11 @@ void main() {
   testWidgets('Esc 退出来源管理页', (tester) async {
     await pumpPage(tester);
     expect(find.byType(SourceManagerPage), findsOneWidget);
-    expect(find.text('note.txt'), findsOneWidget,
-        reason: '页面没渲染出附件磁贴，说明还停在加载态或空态');
+    expect(
+      find.text('note.txt'),
+      findsOneWidget,
+      reason: '页面没渲染出附件磁贴，说明还停在加载态或空态',
+    );
     expect(tester.takeException(), isNull);
 
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
@@ -144,9 +147,11 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
 
-    expect(find.text(Strings.t('open')), findsOneWidget,
-        reason: '磁贴右键菜单没弹出');
-    expect(find.byType(SourceManagerPage), findsOneWidget,
-        reason: '右键磁贴把整页也关掉了（退出手势抢了内层菜单）');
+    expect(find.text(Strings.t('open')), findsOneWidget, reason: '磁贴右键菜单没弹出');
+    expect(
+      find.byType(SourceManagerPage),
+      findsOneWidget,
+      reason: '右键磁贴把整页也关掉了（退出手势抢了内层菜单）',
+    );
   });
 }

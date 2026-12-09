@@ -8,8 +8,9 @@ import 'package:vivy_library/services/settings_service.dart';
 import 'package:vivy_library/widgets/gif_image.dart';
 
 void main() {
-  testWidgets('GifImage static mode renders the first frame at target width',
-      (tester) async {
+  testWidgets('GifImage static mode renders the first frame at target width', (
+    tester,
+  ) async {
     final dir = await tester.runAsync(
       () => Directory.systemTemp.createTemp('vivy_gif_freeze_test'),
     );
@@ -24,9 +25,7 @@ void main() {
     first.addFrame(second);
 
     final file = File('${dir!.path}/anim.gif');
-    await tester.runAsync(
-      () => file.writeAsBytes(img.encodeGif(first)),
-    );
+    await tester.runAsync(() => file.writeAsBytes(img.encodeGif(first)));
 
     await tester.pumpWidget(
       MaterialApp(

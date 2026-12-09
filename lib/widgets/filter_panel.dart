@@ -64,12 +64,14 @@ class _FilterPanelState extends State<FilterPanel> {
             children: [
               _buildSectionHeader(
                 Strings.t('ratingSection'),
-                onSelectAll: () => _update(_filter.copyWith(
-                  ratings: {
-                    ...ItemFilter.presetRatings,
-                    ItemFilter.otherSentinel,
-                  },
-                )),
+                onSelectAll: () => _update(
+                  _filter.copyWith(
+                    ratings: {
+                      ...ItemFilter.presetRatings,
+                      ItemFilter.otherSentinel,
+                    },
+                  ),
+                ),
                 onClear: () => _update(_filter.copyWith(ratings: const {})),
               ),
               SizedBox(height: 6 * c),
@@ -81,29 +83,40 @@ class _FilterPanelState extends State<FilterPanel> {
                     _buildChip(
                       label: r,
                       selected: _filter.ratings.contains(r),
-                      onTap: (v) => _update(_filter.copyWith(
-                        ratings: _toggle(_filter.ratings, r, v),
-                      )),
+                      onTap: (v) => _update(
+                        _filter.copyWith(
+                          ratings: _toggle(_filter.ratings, r, v),
+                        ),
+                      ),
                     ),
                   _buildChip(
                     label: Strings.t('otherOption'),
-                    selected: _filter.ratings.contains(ItemFilter.otherSentinel),
-                    onTap: (v) => _update(_filter.copyWith(
-                      ratings: _toggle(
-                          _filter.ratings, ItemFilter.otherSentinel, v),
-                    )),
+                    selected: _filter.ratings.contains(
+                      ItemFilter.otherSentinel,
+                    ),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        ratings: _toggle(
+                          _filter.ratings,
+                          ItemFilter.otherSentinel,
+                          v,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
               SizedBox(height: 14 * c),
               _buildSectionHeader(
                 Strings.t('typeSection'),
-                onSelectAll: () => _update(_filter.copyWith(
-                  types: {
-                    ...ItemFilter.presetTypes,
-                    ItemFilter.otherSentinel,
-                  },
-                )),
+                onSelectAll: () => _update(
+                  _filter.copyWith(
+                    types: {
+                      ...ItemFilter.presetTypes,
+                      ItemFilter.otherSentinel,
+                    },
+                  ),
+                ),
                 onClear: () => _update(_filter.copyWith(types: const {})),
               ),
               SizedBox(height: 6 * c),
@@ -117,17 +130,22 @@ class _FilterPanelState extends State<FilterPanel> {
                       icon: typeIcon(t),
                       iconColor: typeColor(t),
                       selected: _filter.types.contains(t),
-                      onTap: (v) => _update(_filter.copyWith(
-                        types: _toggle(_filter.types, t, v),
-                      )),
+                      onTap: (v) => _update(
+                        _filter.copyWith(types: _toggle(_filter.types, t, v)),
+                      ),
                     ),
                   _buildChip(
                     label: Strings.t('otherOption'),
                     selected: _filter.types.contains(ItemFilter.otherSentinel),
-                    onTap: (v) => _update(_filter.copyWith(
-                      types: _toggle(
-                          _filter.types, ItemFilter.otherSentinel, v),
-                    )),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        types: _toggle(
+                          _filter.types,
+                          ItemFilter.otherSentinel,
+                          v,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -136,8 +154,9 @@ class _FilterPanelState extends State<FilterPanel> {
               // 「来源信息」磁贴、卡片来源徽章同一判定口径）。
               _buildSectionHeader(
                 Strings.t('sourceSection'),
-                onSelectAll: () =>
-                    _update(_filter.copyWith(sources: ItemFilter.presetSources)),
+                onSelectAll: () => _update(
+                  _filter.copyWith(sources: ItemFilter.presetSources),
+                ),
                 onClear: () => _update(_filter.copyWith(sources: const {})),
               ),
               SizedBox(height: 6 * c),
@@ -149,16 +168,24 @@ class _FilterPanelState extends State<FilterPanel> {
                     label: Strings.t('filterHasSource'),
                     icon: Icons.source_outlined,
                     selected: _filter.sources.contains(ItemFilter.srcHas),
-                    onTap: (v) => _update(_filter.copyWith(
-                      sources: _toggle(_filter.sources, ItemFilter.srcHas, v),
-                    )),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        sources: _toggle(_filter.sources, ItemFilter.srcHas, v),
+                      ),
+                    ),
                   ),
                   _buildChip(
                     label: Strings.t('filterNoSource'),
                     selected: _filter.sources.contains(ItemFilter.srcNone),
-                    onTap: (v) => _update(_filter.copyWith(
-                      sources: _toggle(_filter.sources, ItemFilter.srcNone, v),
-                    )),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        sources: _toggle(
+                          _filter.sources,
+                          ItemFilter.srcNone,
+                          v,
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -180,17 +207,21 @@ class _FilterPanelState extends State<FilterPanel> {
                     icon: Icons.star,
                     iconColor: Colors.amber,
                     selected: _filter.stars.contains(ItemFilter.starOn),
-                    onTap: (v) => _update(_filter.copyWith(
-                      stars: _toggle(_filter.stars, ItemFilter.starOn, v),
-                    )),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        stars: _toggle(_filter.stars, ItemFilter.starOn, v),
+                      ),
+                    ),
                   ),
                   _buildChip(
                     label: Strings.t('filterUnstarred'),
                     icon: Icons.star_border,
                     selected: _filter.stars.contains(ItemFilter.starOff),
-                    onTap: (v) => _update(_filter.copyWith(
-                      stars: _toggle(_filter.stars, ItemFilter.starOff, v),
-                    )),
+                    onTap: (v) => _update(
+                      _filter.copyWith(
+                        stars: _toggle(_filter.stars, ItemFilter.starOff, v),
+                      ),
+                    ),
                   ),
                 ],
               ),
@@ -233,7 +264,9 @@ class _FilterPanelState extends State<FilterPanel> {
           child: Text(
             Strings.t('selectAll'),
             style: TextStyle(
-                fontSize: 11 * CompactLevel.of(context), color: cs.primary),
+              fontSize: 11 * CompactLevel.of(context),
+              color: cs.primary,
+            ),
           ),
         ),
         TextButton(
@@ -246,7 +279,9 @@ class _FilterPanelState extends State<FilterPanel> {
           child: Text(
             Strings.t('clearAll'),
             style: TextStyle(
-                fontSize: 11 * CompactLevel.of(context), color: cs.primary),
+              fontSize: 11 * CompactLevel.of(context),
+              color: cs.primary,
+            ),
           ),
         ),
       ],
@@ -272,7 +307,11 @@ class _FilterPanelState extends State<FilterPanel> {
       ),
       avatar: icon == null
           ? null
-          : Icon(icon, size: 14 * c, color: selected ? cs.onPrimary : iconColor),
+          : Icon(
+              icon,
+              size: 14 * c,
+              color: selected ? cs.onPrimary : iconColor,
+            ),
       selected: selected,
       selectedColor: cs.primary,
       checkmarkColor: cs.onPrimary,

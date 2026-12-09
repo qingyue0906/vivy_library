@@ -62,12 +62,20 @@ class TopBar extends StatelessWidget {
         decoration: InputDecoration(
           hintText: Strings.t('searchHint'),
           hintStyle: TextStyle(color: cs.onSurfaceVariant, fontSize: 11 * c),
-          prefixIcon: Icon(Icons.search, size: 12 * c, color: cs.onSurfaceVariant),
+          prefixIcon: Icon(
+            Icons.search,
+            size: 12 * c,
+            color: cs.onSurfaceVariant,
+          ),
           isDense: true,
           filled: true,
-          fillColor: cs.brightness == Brightness.light ? Colors.white : cs.surfaceContainer,
-          contentPadding:
-              EdgeInsets.symmetric(horizontal: 6 * c, vertical: 2 * c),
+          fillColor: cs.brightness == Brightness.light
+              ? Colors.white
+              : cs.surfaceContainer,
+          contentPadding: EdgeInsets.symmetric(
+            horizontal: 6 * c,
+            vertical: 2 * c,
+          ),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(12 * c),
             borderSide: BorderSide(color: cs.outlineVariant, width: 1),
@@ -78,13 +86,20 @@ class TopBar extends StatelessWidget {
           ),
           suffixIcon: state.searchQuery.isNotEmpty
               ? IconButton(
-                  icon: Icon(Icons.clear, size: 12 * c, color: cs.onSurfaceVariant),
+                  icon: Icon(
+                    Icons.clear,
+                    size: 12 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
                   onPressed: () {
                     state.setSearchQuery('');
                     searchController.clear();
                   },
                   padding: EdgeInsets.zero,
-                  constraints: BoxConstraints(minWidth: 18 * c, minHeight: 18 * c),
+                  constraints: BoxConstraints(
+                    minWidth: 18 * c,
+                    minHeight: 18 * c,
+                  ),
                 )
               : null,
         ),
@@ -106,77 +121,87 @@ class TopBar extends StatelessWidget {
         type: MaterialType.transparency,
         borderRadius: BorderRadius.circular(4 * c),
         child: PopupMenuButton<String>(
-        tooltip: Strings.t('sortMethod'),
-        initialValue: state.sortField.name,
-        onSelected: (val) {
-          final f = SortField.values.firstWhere((e) => e.name == val);
-          state.setSortField(f);
-        },
-        offset: const Offset(0, 24),
-        color: cs.surface,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(4),
-          side: BorderSide(color: cs.outlineVariant, width: 0.5),
-        ),
-        constraints: BoxConstraints(minWidth: 60 * c, maxWidth: 130 * c),
-        itemBuilder: (_) => [
-          for (final e in labels.entries)
+          tooltip: Strings.t('sortMethod'),
+          initialValue: state.sortField.name,
+          onSelected: (val) {
+            final f = SortField.values.firstWhere((e) => e.name == val);
+            state.setSortField(f);
+          },
+          offset: const Offset(0, 24),
+          color: cs.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(4),
+            side: BorderSide(color: cs.outlineVariant, width: 0.5),
+          ),
+          constraints: BoxConstraints(minWidth: 60 * c, maxWidth: 130 * c),
+          itemBuilder: (_) => [
+            for (final e in labels.entries)
+              PopupMenuItem<String>(
+                value: e.key.name,
+                height: 22 * c,
+                child: Text(
+                  e.value,
+                  style: TextStyle(
+                    fontSize: 10 * c,
+                    color: e.key == state.sortField ? cs.primary : cs.onSurface,
+                    fontWeight: e.key == state.sortField
+                        ? FontWeight.w600
+                        : FontWeight.normal,
+                  ),
+                ),
+              ),
+            PopupMenuDivider(height: 1),
             PopupMenuItem<String>(
-              value: e.key.name,
               height: 22 * c,
-              child: Text(
-                e.value,
-                style: TextStyle(
-                  fontSize: 10 * c,
-                  color: e.key == state.sortField ? cs.primary : cs.onSurface,
-                  fontWeight: e.key == state.sortField ? FontWeight.w600 : FontWeight.normal,
+              padding: EdgeInsets.zero,
+              child: StatefulBuilder(
+                builder: (ctx, setMenuState) => Row(
+                  children: [
+                    const SizedBox(width: 12),
+                    Text(
+                      Strings.t('grouping'),
+                      style: TextStyle(fontSize: 10 * c, color: cs.onSurface),
+                    ),
+                    const Spacer(),
+                    SizedBox(
+                      height: 18 * c,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Switch(
+                          value: state.groupingEnabled,
+                          onChanged: (v) {
+                            state.setGroupingEnabled(v);
+                            setMenuState(() {});
+                          },
+                          materialTapTargetSize:
+                              MaterialTapTargetSize.shrinkWrap,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                  ],
                 ),
               ),
             ),
-            PopupMenuDivider(height: 1),
-            PopupMenuItem<String>(
-            height: 22 * c,
-            padding: EdgeInsets.zero,
-            child: StatefulBuilder(
-              builder: (ctx, setMenuState) => Row(
-                children: [
-                  const SizedBox(width: 12),
-                  Text(Strings.t('grouping'), style: TextStyle(fontSize: 10 * c, color: cs.onSurface)),
-                  const Spacer(),
-                  SizedBox(
-                    height: 18 * c,
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Switch(
-                        value: state.groupingEnabled,
-                        onChanged: (v) {
-                          state.setGroupingEnabled(v);
-                          setMenuState(() {});
-                        },
-                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                ],
-              ),
+          ],
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 4 * c),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  labels[state.sortField] ?? '',
+                  style: TextStyle(fontSize: 10 * c, color: cs.onSurface),
+                ),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 14 * c,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
             ),
           ),
-        ],
-        child: Padding(
-          padding: EdgeInsets.symmetric(horizontal: 4 * c),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                labels[state.sortField] ?? '',
-                style: TextStyle(fontSize: 10 * c, color: cs.onSurface),
-              ),
-              Icon(Icons.arrow_drop_down, size: 14 * c, color: cs.onSurfaceVariant),
-            ],
-          ),
         ),
-      ),
       ),
     );
   }

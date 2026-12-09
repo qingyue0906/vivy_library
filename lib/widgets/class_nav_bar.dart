@@ -20,50 +20,65 @@ class ClassNavBar extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
 
     return GestureDetector(
-      onSecondaryTapUp: (details) => _showSourceMenu(context, details.globalPosition),
+      onSecondaryTapUp: (details) =>
+          _showSourceMenu(context, details.globalPosition),
       child: Container(
-      constraints: BoxConstraints(maxHeight: 60 * c),
-      padding: EdgeInsets.fromLTRB(8 * c, 6 * c, 8 * c, 2 * c),
-      color: Colors.transparent,
-      width: double.infinity,
-      child: SmoothScroll(
-        scrollSpeed: 0.5,
-        builder: (context, controller, physics) => SingleChildScrollView(
-          controller: controller,
-          physics: physics,
-          child: Align(
-            alignment: Alignment.topLeft,
-            child: Wrap(
-              alignment: WrapAlignment.start,
-              spacing: 4 * c,
-              runSpacing: 4 * c,
-              children: options
-                  .map((entry) => _buildChip(entry.key, entry.value, cs, c))
-                  .toList(),
+        constraints: BoxConstraints(maxHeight: 60 * c),
+        padding: EdgeInsets.fromLTRB(8 * c, 6 * c, 8 * c, 2 * c),
+        color: Colors.transparent,
+        width: double.infinity,
+        child: SmoothScroll(
+          scrollSpeed: 0.5,
+          builder: (context, controller, physics) => SingleChildScrollView(
+            controller: controller,
+            physics: physics,
+            child: Align(
+              alignment: Alignment.topLeft,
+              child: Wrap(
+                alignment: WrapAlignment.start,
+                spacing: 4 * c,
+                runSpacing: 4 * c,
+                children: options
+                    .map((entry) => _buildChip(entry.key, entry.value, cs, c))
+                    .toList(),
+              ),
             ),
           ),
         ),
       ),
-    ),
     );
   }
 
   void _showSourceMenu(BuildContext context, Offset globalPos) {
     showMenu<String>(
       context: context,
-      position: RelativeRect.fromLTRB(globalPos.dx, globalPos.dy, globalPos.dx + 1, globalPos.dy + 1),
+      position: RelativeRect.fromLTRB(
+        globalPos.dx,
+        globalPos.dy,
+        globalPos.dx + 1,
+        globalPos.dy + 1,
+      ),
       items: [
         for (final source in ClassSource.values)
           PopupMenuItem(
             value: source.name,
             height: 28,
-            child: Row(children: [
-              if (state.classSource == source) ...[
-                Icon(Icons.check, size: 14, color: Theme.of(context).colorScheme.primary),
-                const SizedBox(width: 6),
+            child: Row(
+              children: [
+                if (state.classSource == source) ...[
+                  Icon(
+                    Icons.check,
+                    size: 14,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
+                  const SizedBox(width: 6),
+                ],
+                Text(
+                  _sourceLabel(source),
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
-              Text(_sourceLabel(source), style: const TextStyle(fontSize: 12)),
-            ]),
+            ),
           ),
       ],
     ).then((value) {
@@ -75,13 +90,20 @@ class ClassNavBar extends StatelessWidget {
 
   String _sourceLabel(ClassSource source) {
     switch (source) {
-      case ClassSource.creator: return Strings.t('classSourceCreator');
-      case ClassSource.type: return Strings.t('classSourceType');
-      case ClassSource.contentrating: return Strings.t('classSourceContentrating');
-      case ClassSource.rating: return Strings.t('classSourceRating');
-      case ClassSource.class_: return Strings.t('classSourceClass');
-      case ClassSource.tags: return Strings.t('classSourceTags');
-      case ClassSource.folder: return Strings.t('classSourceFolder');
+      case ClassSource.creator:
+        return Strings.t('classSourceCreator');
+      case ClassSource.type:
+        return Strings.t('classSourceType');
+      case ClassSource.contentrating:
+        return Strings.t('classSourceContentrating');
+      case ClassSource.rating:
+        return Strings.t('classSourceRating');
+      case ClassSource.class_:
+        return Strings.t('classSourceClass');
+      case ClassSource.tags:
+        return Strings.t('classSourceTags');
+      case ClassSource.folder:
+        return Strings.t('classSourceFolder');
     }
   }
 
@@ -94,7 +116,9 @@ class ClassNavBar extends StatelessWidget {
     };
     final chipBg = isSelected
         ? cs.primary
-        : (cs.brightness == Brightness.light ? Colors.white : cs.surfaceContainer);
+        : (cs.brightness == Brightness.light
+              ? Colors.white
+              : cs.surfaceContainer);
 
     return DragSelectItem(
       active: dragSelect,

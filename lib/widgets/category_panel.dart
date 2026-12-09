@@ -43,55 +43,82 @@ class _CategoryPanelState extends State<CategoryPanel> {
       color: cs.surfaceContainerLow.withValues(alpha: widget.backgroundOpacity),
       child: SmoothScroll(
         builder: (context, controller, physics) => ListView(
-            controller: controller,
-            physics: physics,
-            padding: EdgeInsets.fromLTRB(0, 2 * c, 0, 4 * c),
-            children: [
-              // Part 1: 全部项目 + 根目录
-              _buildItem(context,
-                  label: Strings.t('allItems'), value: null, depth: 0, node: null,
-                  icon: Icons.apps),
-              _buildItem(context,
-                  label: Strings.t('rootDir'), value: widget.root.path, depth: 0, node: widget.root,
-                  icon: Icons.folder_open),
-              Divider(height: 1 * c, thickness: 1, color: cs.outlineVariant),
-              // Part 2: 根级直接文件夹展开树
-              ...widget.root.subDirs.asMap().entries.map((e) => _buildNode(
-                  context, e.value, 0,
-                  isLast: e.key == widget.root.subDirs.length - 1,
-                  parentLastChain: 0)),
-            ],
-          ),
+          controller: controller,
+          physics: physics,
+          padding: EdgeInsets.fromLTRB(0, 2 * c, 0, 4 * c),
+          children: [
+            // Part 1: 全部项目 + 根目录
+            _buildItem(
+              context,
+              label: Strings.t('allItems'),
+              value: null,
+              depth: 0,
+              node: null,
+              icon: Icons.apps,
+            ),
+            _buildItem(
+              context,
+              label: Strings.t('rootDir'),
+              value: widget.root.path,
+              depth: 0,
+              node: widget.root,
+              icon: Icons.folder_open,
+            ),
+            Divider(height: 1 * c, thickness: 1, color: cs.outlineVariant),
+            // Part 2: 根级直接文件夹展开树
+            ...widget.root.subDirs.asMap().entries.map(
+              (e) => _buildNode(
+                context,
+                e.value,
+                0,
+                isLast: e.key == widget.root.subDirs.length - 1,
+                parentLastChain: 0,
+              ),
+            ),
+          ],
         ),
+      ),
     );
   }
 
-  Widget _buildNode(BuildContext context, CategoryNode node, int depth,
-      {required bool isLast, required int parentLastChain}) {
+  Widget _buildNode(
+    BuildContext context,
+    CategoryNode node,
+    int depth, {
+    required bool isLast,
+    required int parentLastChain,
+  }) {
     final hasSubDirs = node.subDirs.isNotEmpty;
     final isExpanded = widget.expandedPaths.contains(node.path);
     final lastChain = isLast ? parentLastChain + 1 : 0;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _buildItem(context,
-            label: node.name,
-            value: node.path,
-            depth: depth,
-            node: node,
-            hasSubDirs: hasSubDirs,
-            isExpanded: isExpanded,
-            lastChain: lastChain),
+        _buildItem(
+          context,
+          label: node.name,
+          value: node.path,
+          depth: depth,
+          node: node,
+          hasSubDirs: hasSubDirs,
+          isExpanded: isExpanded,
+          lastChain: lastChain,
+        ),
         if (hasSubDirs)
           ExpandableChildren(
             expanded: isExpanded,
             builder: (context) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ...node.subDirs.asMap().entries.map((e) => _buildNode(
-                    context, e.value, depth + 1,
+                ...node.subDirs.asMap().entries.map(
+                  (e) => _buildNode(
+                    context,
+                    e.value,
+                    depth + 1,
                     isLast: e.key == node.subDirs.length - 1,
-                    parentLastChain: lastChain)),
+                    parentLastChain: lastChain,
+                  ),
+                ),
               ],
             ),
           ),
@@ -113,9 +140,7 @@ class _CategoryPanelState extends State<CategoryPanel> {
     final isSelected = widget.selectedCategoryPath == value;
     return TreeRow(
       label: label,
-      icon: hasSubDirs
-          ? (isExpanded ? Icons.folder_open : Icons.folder)
-          : icon,
+      icon: hasSubDirs ? (isExpanded ? Icons.folder_open : Icons.folder) : icon,
       isSelected: isSelected,
       hasSubDirs: hasSubDirs,
       isExpanded: isExpanded,

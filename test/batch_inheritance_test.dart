@@ -22,28 +22,32 @@ void main() {
 
       parentPath = p.join(root.path, 'Parent');
       await Directory(parentPath).create(recursive: true);
-      await File(p.join(parentPath, 'info.json')).writeAsString(jsonEncode({
-        'define': 'dir',
-        'title': 'Parent',
-        'description': 'parent',
-        'type': 'video',
-        'contentrating': 'R-18',
-        'rating': 8,
-        'class': ['C'],
-        'tags': ['P'],
-      }));
+      await File(p.join(parentPath, 'info.json')).writeAsString(
+        jsonEncode({
+          'define': 'dir',
+          'title': 'Parent',
+          'description': 'parent',
+          'type': 'video',
+          'contentrating': 'R-18',
+          'rating': 8,
+          'class': ['C'],
+          'tags': ['P'],
+        }),
+      );
 
       subDirPath = p.join(parentPath, 'SubDir');
       await Directory(subDirPath).create(recursive: true);
-      await File(p.join(subDirPath, 'info.json')).writeAsString(jsonEncode({
-        'define': 'dir',
-        'title': 'SubDir',
-        'type': 'comic',
-        'contentrating': 'G',
-        'rating': 5,
-        'class': ['D'],
-        'tags': ['S'],
-      }));
+      await File(p.join(subDirPath, 'info.json')).writeAsString(
+        jsonEncode({
+          'define': 'dir',
+          'title': 'SubDir',
+          'type': 'comic',
+          'contentrating': 'G',
+          'rating': 5,
+          'class': ['D'],
+          'tags': ['S'],
+        }),
+      );
 
       noInfoItemPath = p.join(parentPath, 'NoInfoItem');
       await Directory(noInfoItemPath).create(recursive: true);
@@ -51,15 +55,17 @@ void main() {
 
       ownTypeItemPath = p.join(parentPath, 'OwnTypeItem');
       await Directory(ownTypeItemPath).create(recursive: true);
-      await File(p.join(ownTypeItemPath, 'info.json')).writeAsString(jsonEncode({
-        'define': 'item',
-        'title': 'OwnTypeItem',
-        'type': 'music',
-        'contentrating': '',
-        'rating': 0,
-        'class': <String>[],
-        'tags': <String>[],
-      }));
+      await File(p.join(ownTypeItemPath, 'info.json')).writeAsString(
+        jsonEncode({
+          'define': 'item',
+          'title': 'OwnTypeItem',
+          'type': 'music',
+          'contentrating': '',
+          'rating': 0,
+          'class': <String>[],
+          'tags': <String>[],
+        }),
+      );
       await File(p.join(ownTypeItemPath, 'b.txt')).writeAsString('b');
 
       state = LibraryState();
@@ -79,10 +85,7 @@ void main() {
       expect(before.tags, ['P']);
       expect(before.classes, ['C']);
 
-      await state.batchEditItems(
-        itemPaths: [noInfoItemPath],
-        type: 'music',
-      );
+      await state.batchEditItems(itemPaths: [noInfoItemPath], type: 'music');
 
       final after = state.effectiveInfo(itemByFolder('NoInfoItem'));
       expect(after.type, 'music');
@@ -129,10 +132,7 @@ void main() {
     });
 
     test('批量评分会写入并保留其他继承字段', () async {
-      await state.batchEditItems(
-        itemPaths: [noInfoItemPath],
-        rating: 3,
-      );
+      await state.batchEditItems(itemPaths: [noInfoItemPath], rating: 3);
 
       final eff = state.effectiveInfo(itemByFolder('NoInfoItem'));
       expect(eff.rating, 3);
@@ -175,9 +175,9 @@ void main() {
       expect(node?.info?.rating, 7);
       expect(node?.info?.tags, containsAll(['S', 'T']));
 
-      final saved = jsonDecode(
-        await File(p.join(subDirPath, 'info.json')).readAsString(),
-      ) as Map<String, dynamic>;
+      final saved =
+          jsonDecode(await File(p.join(subDirPath, 'info.json')).readAsString())
+              as Map<String, dynamic>;
       expect(saved['rating'], 7);
       expect(saved['tags'], containsAll(['S', 'T']));
     });

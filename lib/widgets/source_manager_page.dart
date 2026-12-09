@@ -177,14 +177,16 @@ class _SourceManagerPageState extends State<SourceManagerPage>
         if (a is! Map<String, dynamic>) continue;
         final name = (a['name'] as String?) ?? '';
         if (name.isEmpty) continue;
-        list.add(_Attachment(
-          rel: '${SourceService.filesDirName}/$name',
-          absPath: null,
-          sizeInBytes: (a['size'] as num?)?.toInt() ?? 0,
-          modifiedTime:
-              DateTime.tryParse(a['modified'] as String? ?? '') ??
-                  DateTime.fromMillisecondsSinceEpoch(0),
-        ));
+        list.add(
+          _Attachment(
+            rel: '${SourceService.filesDirName}/$name',
+            absPath: null,
+            sizeInBytes: (a['size'] as num?)?.toInt() ?? 0,
+            modifiedTime:
+                DateTime.tryParse(a['modified'] as String? ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0),
+          ),
+        );
       }
       list.sort((a, b) => a.rel.compareTo(b.rel));
       if (!mounted) return;
@@ -212,20 +214,22 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     if (!await dir.exists()) return [];
     final out = <_Attachment>[];
     try {
-      await for (final e
-          in dir.list(recursive: true, followLinks: false)) {
+      await for (final e in dir.list(recursive: true, followLinks: false)) {
         if (e is! File) continue;
         try {
           final stat = await e.stat();
           final rel =
               '${SourceService.filesDirName}/'
-              '${e.path.substring(dir.path.length + 1)}'.replaceAll('\\', '/');
-          out.add(_Attachment(
-            rel: rel,
-            absPath: e.path,
-            sizeInBytes: stat.size,
-            modifiedTime: stat.modified,
-          ));
+                      '${e.path.substring(dir.path.length + 1)}'
+                  .replaceAll('\\', '/');
+          out.add(
+            _Attachment(
+              rel: rel,
+              absPath: e.path,
+              sizeInBytes: stat.size,
+              modifiedTime: stat.modified,
+            ),
+          );
         } catch (_) {}
       }
     } catch (_) {}
@@ -280,14 +284,15 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                                   child: _buildEntriesPane(c, cs),
                                 ),
                                 VerticalDivider(
-                                    width: 1, color: cs.outlineVariant),
+                                  width: 1,
+                                  color: cs.outlineVariant,
+                                ),
                                 Expanded(child: _buildAttachmentsPane(c, cs)),
                               ],
                             );
                           }
                           return SmoothScroll(
-                            builder: (context, controller, physics) =>
-                                ListView(
+                            builder: (context, controller, physics) => ListView(
                               controller: controller,
                               physics: physics,
                               children: [
@@ -296,23 +301,27 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                                 //  一致的 12，宽度上与附件区对齐）。
                                 Padding(
                                   padding: const EdgeInsets.fromLTRB(
-                                      12, 12, 12, 0),
+                                    12,
+                                    12,
+                                    12,
+                                    0,
+                                  ),
                                   child: _buildEntriesHeader(c, cs),
                                 ),
                                 _buildEntriesList(c, cs, shrink: true),
                                 Divider(color: cs.outlineVariant),
                                 // 窄屏：附件区只是长列表里的一段，
                                 // 因此投放区只包这一段（宽屏那条路径包整个右栏）。
-                                 Padding(
-                                   padding: const EdgeInsets.all(12),
-                                   child: _attachmentDropZone(
-                                     cs,
-                                     // 与宽屏一致：点附件区空白取消选中。
-                                     _clearSelectionOnBlankTap(
-                                       _buildAttachmentsList(c, cs),
-                                     ),
-                                   ),
-                                 ),
+                                Padding(
+                                  padding: const EdgeInsets.all(12),
+                                  child: _attachmentDropZone(
+                                    cs,
+                                    // 与宽屏一致：点附件区空白取消选中。
+                                    _clearSelectionOnBlankTap(
+                                      _buildAttachmentsList(c, cs),
+                                    ),
+                                  ),
+                                ),
                               ],
                             ),
                           );
@@ -390,8 +399,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 SizedBox(width: 6 * c),
-                Icon(Icons.source_outlined,
-                    size: 14 * c, color: cs.onSurfaceVariant),
+                Icon(
+                  Icons.source_outlined,
+                  size: 14 * c,
+                  color: cs.onSurfaceVariant,
+                ),
                 SizedBox(width: 6 * c),
                 Expanded(
                   child: DragToMoveArea(
@@ -401,8 +413,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                         '${widget.item.info.title} · ${Strings.t('srcManagerTitle')}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12 * c, color: cs.onSurface),
+                        style: TextStyle(fontSize: 12 * c, color: cs.onSurface),
                       ),
                     ),
                   ),
@@ -412,7 +423,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                     padding: EdgeInsets.only(right: 8 * c),
                     child: Container(
                       padding: EdgeInsets.symmetric(
-                          horizontal: 6 * c, vertical: 2 * c),
+                        horizontal: 6 * c,
+                        vertical: 2 * c,
+                      ),
                       decoration: BoxDecoration(
                         color: cs.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(4 * c),
@@ -420,7 +433,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                       child: Text(
                         Strings.t('srcManagerReadOnly'),
                         style: TextStyle(
-                            fontSize: 10 * c, color: cs.onSurfaceVariant),
+                          fontSize: 10 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     ),
                   ),
@@ -520,8 +535,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       padding: EdgeInsets.only(bottom: 8 * c),
       child: Row(
         children: [
-          Icon(Icons.source_outlined,
-              size: 13 * c, color: cs.onSurfaceVariant),
+          Icon(Icons.source_outlined, size: 13 * c, color: cs.onSurfaceVariant),
           SizedBox(width: 6 * c),
           // 用 Expanded 而不是 Text + Spacer：栏宽被拖窄时标题可省略号收缩，
           // 不会把右侧按钮挤到溢出。
@@ -531,9 +545,10 @@ class _SourceManagerPageState extends State<SourceManagerPage>
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                  fontSize: 12 * c,
-                  fontWeight: FontWeight.w500,
-                  color: cs.onSurface),
+                fontSize: 12 * c,
+                fontWeight: FontWeight.w500,
+                color: cs.onSurface,
+              ),
             ),
           ),
           if (!_readOnly)
@@ -598,8 +613,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
             borderRadius: BorderRadius.circular(4 * c),
             child: Padding(
               padding: EdgeInsets.all(2 * c),
-              child: Icon(Icons.close,
-                  size: 13 * c, color: cs.onSurfaceVariant),
+              child: Icon(
+                Icons.close,
+                size: 13 * c,
+                color: cs.onSurfaceVariant,
+              ),
             ),
           ),
         ],
@@ -615,34 +633,38 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       child: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(Icons.source_outlined,
-              size: 40 * c, color: cs.onSurfaceVariant.withValues(alpha: 0.4)),
-          SizedBox(height: 10 * c),
-          Text(
-            Strings.t('srcNoEntries'),
-            style: TextStyle(
-                fontSize: 12 * c, color: cs.onSurfaceVariant),
-          ),
-          if (!_readOnly) ...[
-            SizedBox(height: 12 * c),
-            FilledButton.tonalIcon(
-              onPressed: _addEntry,
-              icon: Icon(Icons.add, size: 14 * c),
-              label: Text(Strings.t('srcAdd'),
-                  style: TextStyle(fontSize: 12 * c)),
+          children: [
+            Icon(
+              Icons.source_outlined,
+              size: 40 * c,
+              color: cs.onSurfaceVariant.withValues(alpha: 0.4),
             ),
+            SizedBox(height: 10 * c),
+            Text(
+              Strings.t('srcNoEntries'),
+              style: TextStyle(fontSize: 12 * c, color: cs.onSurfaceVariant),
+            ),
+            if (!_readOnly) ...[
+              SizedBox(height: 12 * c),
+              FilledButton.tonalIcon(
+                onPressed: _addEntry,
+                icon: Icon(Icons.add, size: 14 * c),
+                label: Text(
+                  Strings.t('srcAdd'),
+                  style: TextStyle(fontSize: 12 * c),
+                ),
+              ),
+            ],
           ],
-        ],
         ),
       ),
     );
   }
 
   Widget _buildEntryCard(SourceEntry entry, double c, ColorScheme cs) {
-    final referenced = entry.attachments
-        .toSet()
-        .intersection(_attachments.map((a) => a.rel).toSet());
+    final referenced = entry.attachments.toSet().intersection(
+      _attachments.map((a) => a.rel).toSet(),
+    );
     return Container(
       padding: EdgeInsets.all(10 * c),
       decoration: BoxDecoration(
@@ -656,9 +678,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: _buildEntryFiles(entry, c, cs),
-              ),
+              Expanded(child: _buildEntryFiles(entry, c, cs)),
               if (!_readOnly) ...[
                 SizedBox(width: 4 * c),
                 _entryAction(
@@ -721,18 +741,19 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                 for (final rel in referenced)
                   ActionChip(
                     visualDensity: VisualDensity.compact,
-                    materialTapTargetSize:
-                        MaterialTapTargetSize.shrinkWrap,
-                    avatar: Icon(Icons.attach_file,
-                        size: 12 * c, color: cs.onSurfaceVariant),
+                    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    avatar: Icon(
+                      Icons.attach_file,
+                      size: 12 * c,
+                      color: cs.onSurfaceVariant,
+                    ),
                     label: Text(
                       rel.split('/').last,
                       style: TextStyle(fontSize: 10 * c),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
-                    onPressed: () =>
-                        _openAttachmentRel(rel),
+                    onPressed: () => _openAttachmentRel(rel),
                   ),
               ],
             ),
@@ -747,8 +768,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       return Text(
         Strings.t('srcNoFileChip'),
         style: TextStyle(
-            fontSize: 10 * c,
-            color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+          fontSize: 10 * c,
+          color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+        ),
       );
     }
     return Wrap(
@@ -757,8 +779,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       children: [
         for (final f in entry.files)
           Container(
-            padding:
-                EdgeInsets.symmetric(horizontal: 6 * c, vertical: 2 * c),
+            padding: EdgeInsets.symmetric(horizontal: 6 * c, vertical: 2 * c),
             decoration: BoxDecoration(
               color: cs.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(4 * c),
@@ -768,9 +789,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
               children: [
                 // 关联项可能是文件夹（代表包含其全部子文件），加图标区分。
                 if (_bindingIsDir(f)) ...[
-                  Icon(Icons.folder,
-                      size: 10 * c,
-                      color: cs.primary.withValues(alpha: 0.8)),
+                  Icon(
+                    Icons.folder,
+                    size: 10 * c,
+                    color: cs.primary.withValues(alpha: 0.8),
+                  ),
                   SizedBox(width: 3 * c),
                 ],
                 // Wrap 的 chips 宽度无界，Text 不能直接 Flexible
@@ -780,7 +803,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                   child: Text(
                     f,
                     style: TextStyle(
-                        fontSize: 10 * c, color: cs.onSurfaceVariant),
+                      fontSize: 10 * c,
+                      color: cs.onSurfaceVariant,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -828,12 +853,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
               children: [
                 Text(
                   label,
-                  style: TextStyle(
-                      fontSize: 9 * c, color: cs.onSurfaceVariant),
+                  style: TextStyle(fontSize: 9 * c, color: cs.onSurfaceVariant),
                 ),
-                SelectionArea(
-                  child: _buildUrlText(c, cs, value),
-                ),
+                SelectionArea(child: _buildUrlText(c, cs, value)),
               ],
             ),
           ),
@@ -969,9 +991,10 @@ class _SourceManagerPageState extends State<SourceManagerPage>
           Text(
             '${Strings.t('srcAttachmentsTitle')} (${_attachments.length})',
             style: TextStyle(
-                fontSize: 12 * c,
-                fontWeight: FontWeight.w500,
-                color: cs.onSurface),
+              fontSize: 12 * c,
+              fontWeight: FontWeight.w500,
+              color: cs.onSurface,
+            ),
           ),
           const Spacer(),
           if (!_readOnly)
@@ -1008,7 +1031,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                   Strings.t('srcNoAttachments'),
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                      fontSize: 12 * c, color: cs.onSurfaceVariant),
+                    fontSize: 12 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -1039,9 +1064,15 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   Widget _buildAttachmentTile(_Attachment a, double c, ColorScheme cs) {
     final name = a.rel.split('/').last;
     final isSelected = _selectedAttachment == a.rel;
-    final isImage = a.absPath != null &&
-        const ['.jpg', '.jpeg', '.png', '.gif', '.webp']
-            .any((ext) => name.toLowerCase().endsWith(ext));
+    final isImage =
+        a.absPath != null &&
+        const [
+          '.jpg',
+          '.jpeg',
+          '.png',
+          '.gif',
+          '.webp',
+        ].any((ext) => name.toLowerCase().endsWith(ext));
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       // 单击与双击都只挂 onTap：一旦注册了 onDoubleTap，Flutter 为区分
@@ -1128,7 +1159,8 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   /// "双击 B"而直接打开。
   void _handleTileTap(_Attachment a) {
     final now = DateTime.now();
-    final isDouble = _lastTileTapRel == a.rel &&
+    final isDouble =
+        _lastTileTapRel == a.rel &&
         _lastTileTapTime != null &&
         now.difference(_lastTileTapTime!).inMilliseconds < 300;
     _lastTileTapTime = isDouble ? null : now;
@@ -1172,8 +1204,10 @@ class _SourceManagerPageState extends State<SourceManagerPage>
             children: [
               const Icon(Icons.folder_open, size: 14),
               const SizedBox(width: 8),
-              Text(Strings.t('showInExplorer'),
-                  style: const TextStyle(fontSize: 12)),
+              Text(
+                Strings.t('showInExplorer'),
+                style: const TextStyle(fontSize: 12),
+              ),
             ],
           ),
         ),
@@ -1182,8 +1216,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
           height: 32,
           child: Row(
             children: [
-              Icon(Icons.delete_outline,
-                  size: 14, color: Colors.red.shade400),
+              Icon(Icons.delete_outline, size: 14, color: Colors.red.shade400),
               const SizedBox(width: 8),
               Text(
                 Strings.t('srcDeleteAttachment'),
@@ -1214,8 +1247,10 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   /// 广播给**所有**已注册的 DropTarget —— 不摘掉的话，往对话框里拖文件会
   /// 同时被背后这层接管，表现为"还没点保存，文件已经进了 files/"，保存时
   /// 再导入一遍就多出一个 ` (1)` 副本。
-  Future<SourceEntry?> _showEditDialog(SourceEntry entry,
-      {required bool isNew}) async {
+  Future<SourceEntry?> _showEditDialog(
+    SourceEntry entry, {
+    required bool isNew,
+  }) async {
     setState(() => _dialogOpen = true);
     try {
       return await showDialog<SourceEntry>(
@@ -1241,9 +1276,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       _toast(Strings.t('srcEmptySkipped'));
       return;
     }
-    await _persist(
-      _bundle.copyWith(entries: [..._bundle.entries, edited]),
-    );
+    await _persist(_bundle.copyWith(entries: [..._bundle.entries, edited]));
   }
 
   Future<void> _editEntry(SourceEntry entry) async {
@@ -1260,8 +1293,10 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(Strings.t('srcDeleteConfirmTitle'),
-            style: const TextStyle(fontSize: 14)),
+        title: Text(
+          Strings.t('srcDeleteConfirmTitle'),
+          style: const TextStyle(fontSize: 14),
+        ),
         content: Text(
           Strings.t('srcDeleteConfirm'),
           style: const TextStyle(fontSize: 12),
@@ -1269,21 +1304,27 @@ class _SourceManagerPageState extends State<SourceManagerPage>
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(Strings.t('cancel'),
-                style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(Strings.t('delete'),
-                style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('delete'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
     );
     if (confirmed != true || !mounted) return;
-    await _persist(_bundle.copyWith(
-      entries: _bundle.entries.where((e) => e.id != entry.id).toList(),
-    ));
+    await _persist(
+      _bundle.copyWith(
+        entries: _bundle.entries.where((e) => e.id != entry.id).toList(),
+      ),
+    );
   }
 
   // ====================== 附件操作 ======================
@@ -1312,23 +1353,30 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(Strings.t('srcDeleteAttachmentConfirmTitle'),
-            style: const TextStyle(fontSize: 14)),
+        title: Text(
+          Strings.t('srcDeleteAttachmentConfirmTitle'),
+          style: const TextStyle(fontSize: 14),
+        ),
         content: Text(
-          Strings.tn('srcDeleteAttachmentConfirm',
-              {'name': a.rel.split('/').last}),
+          Strings.tn('srcDeleteAttachmentConfirm', {
+            'name': a.rel.split('/').last,
+          }),
           style: const TextStyle(fontSize: 12),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(Strings.t('cancel'),
-                style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(Strings.t('delete'),
-                style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('delete'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -1341,13 +1389,16 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     }
     // 同步移除所有条目对该附件的引用。
     final entries = _bundle.entries
-        .map((e) => e.copyWith(
-              attachments:
-                  e.attachments.where((r) => r != a.rel).toList(),
-            ))
+        .map(
+          (e) => e.copyWith(
+            attachments: e.attachments.where((r) => r != a.rel).toList(),
+          ),
+        )
         .toList();
     await SourceService.save(
-        widget.item.path, _bundle.copyWith(entries: entries));
+      widget.item.path,
+      _bundle.copyWith(entries: entries),
+    );
     await _reload();
   }
 
@@ -1377,8 +1428,9 @@ class _SourceManagerPageState extends State<SourceManagerPage>
           name.endsWith('.mht')) {
         final files = await _collectWebFiles();
         if (files.isEmpty) return;
-        var index =
-            files.indexWhere((f) => f.toLowerCase().endsWith(abs.toLowerCase()));
+        var index = files.indexWhere(
+          (f) => f.toLowerCase().endsWith(abs.toLowerCase()),
+        );
         if (index < 0) index = 0;
         if (!mounted) return;
         await Navigator.of(context).push(
@@ -1397,7 +1449,8 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       // 图片 / 压缩包 → 内置漫画阅读器（仅索引附件目录）
       if (ComicPlaylistService.isReadableFile(abs)) {
         final playlist = await ComicPlaylistService.buildFromPath(
-            SourceService.filesDirOf(widget.item.path));
+          SourceService.filesDirOf(widget.item.path),
+        );
         if (!mounted) return;
         if (playlist.entries.isEmpty) return;
         final norm = abs.replaceAll('\\', '/').toLowerCase();
@@ -1428,11 +1481,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       // 视频 → 内置播放器
       if (_isVideoFile(abs)) {
         final playlist = await VideoPlaylistService.buildFromPath(
-            SourceService.filesDirOf(widget.item.path));
+          SourceService.filesDirOf(widget.item.path),
+        );
         if (!mounted) return;
         if (playlist.entries.isEmpty) return;
-        var index = playlist.entries
-            .indexWhere((e) => e.path == abs);
+        var index = playlist.entries.indexWhere((e) => e.path == abs);
         if (index < 0) index = 0;
         final width = await SettingsService.loadPlayerPlaylistWidth();
         if (!mounted) return;
@@ -1452,11 +1505,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       // 音频 → 内置播放器
       if (AudioTagService.isAudioFile(abs)) {
         final playlist = await AudioPlaylistService.buildFromPath(
-            SourceService.filesDirOf(widget.item.path));
+          SourceService.filesDirOf(widget.item.path),
+        );
         if (!mounted) return;
         if (playlist.entries.isEmpty) return;
-        var index =
-            playlist.entries.indexWhere((e) => e.path == abs);
+        var index = playlist.entries.indexWhere((e) => e.path == abs);
         if (index < 0) index = 0;
         final width = await SettingsService.loadAudioPlaylistWidth();
         if (!mounted) return;
@@ -1476,12 +1529,14 @@ class _SourceManagerPageState extends State<SourceManagerPage>
       // txt/epub/pdf/md → 内置电子书阅读器
       if (EbookService.isReadableFile(abs)) {
         final playlist = await EbookPlaylistService.buildFromPath(
-            SourceService.filesDirOf(widget.item.path));
+          SourceService.filesDirOf(widget.item.path),
+        );
         if (!mounted) return;
         if (playlist.entries.isEmpty) return;
         final norm = abs.replaceAll('\\', '/').toLowerCase();
         var index = playlist.entries.indexWhere(
-            (e) => e.replaceAll('\\', '/').toLowerCase() == norm);
+          (e) => e.replaceAll('\\', '/').toLowerCase() == norm,
+        );
         if (index < 0) index = 0;
         await Navigator.of(context).push(
           MaterialPageRoute(
@@ -1536,7 +1591,14 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   static bool _isVideoFile(String path) {
     final ext = path.toLowerCase().split('.').last;
     return const {
-      'mp4', 'mkv', 'avi', 'mov', 'wmv', 'flv', 'webm', 'm4v',
+      'mp4',
+      'mkv',
+      'avi',
+      'mov',
+      'wmv',
+      'flv',
+      'webm',
+      'm4v',
     }.contains(ext);
   }
 
@@ -1556,15 +1618,17 @@ class _SourceManagerPageState extends State<SourceManagerPage>
         spans.add(TextSpan(text: text.substring(lastEnd, match.start)));
       }
       final url = match.group(0)!;
-      spans.add(TextSpan(
-        text: url,
-        style: TextStyle(
-          color: cs.primary,
-          decoration: TextDecoration.underline,
-          decorationColor: cs.primary.withValues(alpha: 0.5),
+      spans.add(
+        TextSpan(
+          text: url,
+          style: TextStyle(
+            color: cs.primary,
+            decoration: TextDecoration.underline,
+            decorationColor: cs.primary.withValues(alpha: 0.5),
+          ),
+          recognizer: TapGestureRecognizer()..onTap = () => _openUrl(url),
         ),
-        recognizer: TapGestureRecognizer()..onTap = () => _openUrl(url),
-      ));
+      );
       lastEnd = match.end;
     }
 

@@ -101,18 +101,16 @@ class EbookService {
     final text = _decode(bytes);
     final chunks = _splitMd(text);
     final mdDir = p.dirname(path);
-    final chapters = chunks
-        .map((c) {
-          final body = c.body;
-          final raw = md.markdownToHtml(body);
-          final inlined = _inlineImages(raw, mdDir: mdDir);
-          return EbookChapter(
-            title: c.title,
-            html: inlined,
-            text: _stripTags(inlined),
-          );
-        })
-        .toList();
+    final chapters = chunks.map((c) {
+      final body = c.body;
+      final raw = md.markdownToHtml(body);
+      final inlined = _inlineImages(raw, mdDir: mdDir);
+      return EbookChapter(
+        title: c.title,
+        html: inlined,
+        text: _stripTags(inlined),
+      );
+    }).toList();
     return EbookBook(path: path, name: name, format: 'md', chapters: chapters);
   }
 
@@ -144,8 +142,9 @@ class EbookService {
 
     final container = archive.findFile('META-INF/container.xml');
     if (container == null) throw Exception('invalid epub: no container.xml');
-    final containerXml =
-        XmlDocument.parse(_utf8(container.content as List<int>));
+    final containerXml = XmlDocument.parse(
+      _utf8(container.content as List<int>),
+    );
     final rootPath = containerXml
         .findAllElements('rootfile')
         .firstOrNull
@@ -184,14 +183,19 @@ class EbookService {
       final doc = _utf8(entry.content as List<int>);
       final body = _extractBody(doc);
       final title = _firstHeading(doc) ?? p.basename(item.href);
-      final inlined = _inlineImages(body,
-          archive: archive, baseDir: p.dirname(full));
-      chapters.add(EbookChapter(
-        title: title,
-        html: inlined,
-        text: _stripTags(inlined),
+      final inlined = _inlineImages(
+        body,
+        archive: archive,
         baseDir: p.dirname(full),
-      ));
+      );
+      chapters.add(
+        EbookChapter(
+          title: title,
+          html: inlined,
+          text: _stripTags(inlined),
+          baseDir: p.dirname(full),
+        ),
+      );
     }
     if (chapters.isEmpty) throw Exception('invalid epub: no content');
     return EbookBook(
@@ -227,7 +231,8 @@ class EbookService {
     try {
       final s = utf8.decode(bytes, allowMalformed: true);
       // 若多数为替换字符，则退回到按字节解释（兼容本地编码）。
-      if (s.contains('�') && s.codeUnits.where((c) => c == 0xFFFD).length > s.length ~/ 20) {
+      if (s.contains('�') &&
+          s.codeUnits.where((c) => c == 0xFFFD).length > s.length ~/ 20) {
         return String.fromCharCodes(bytes);
       }
       return s;
@@ -241,15 +246,18 @@ class EbookService {
 
   /// 提取 <body> 内部，去掉 <head> 中的样式/脚本，交给 flutter_html 渲染。
   static String _extractBody(String doc) {
-    final m = RegExp(r'<body[^>]*>([\s\S]*)</body>', caseSensitive: false)
-        .firstMatch(doc);
+    final m = RegExp(
+      r'<body[^>]*>([\s\S]*)</body>',
+      caseSensitive: false,
+    ).firstMatch(doc);
     return m?.group(1)?.trim() ?? doc.trim();
   }
 
   static String? _firstHeading(String doc) {
-    final m = RegExp(r'<h[1-3][^>]*>([\s\S]*?)</h[1-3]>',
-            caseSensitive: false)
-        .firstMatch(doc);
+    final m = RegExp(
+      r'<h[1-3][^>]*>([\s\S]*?)</h[1-3]>',
+      caseSensitive: false,
+    ).firstMatch(doc);
     if (m == null) return null;
     return _stripTags(m.group(1)!).trim();
   }
@@ -327,7 +335,9 @@ class EbookService {
     s = s.replaceAll('&gt;', '>');
     s = s.replaceAll('&quot;', '"');
     s = s.replaceAllMapped(
-        RegExp(r'&#(\d+);'), (m) => String.fromCharCode(int.parse(m.group(1)!)));
+      RegExp(r'&#(\d+);'),
+      (m) => String.fromCharCode(int.parse(m.group(1)!)),
+    );
     s = s.replaceAll(RegExp(r'\s+'), ' ').trim();
     return s;
   }
@@ -361,11 +371,15 @@ class EbookService {
       final db = cb >= 0x30 && cb <= 0x39;
       if (da && db) {
         var ja = ia;
-        while (ja < sa.length && sa.codeUnitAt(ja) >= 0x30 && sa.codeUnitAt(ja) <= 0x39) {
+        while (ja < sa.length &&
+            sa.codeUnitAt(ja) >= 0x30 &&
+            sa.codeUnitAt(ja) <= 0x39) {
           ja++;
         }
         var jb = ib;
-        while (jb < sb.length && sb.codeUnitAt(jb) >= 0x30 && sb.codeUnitAt(jb) <= 0x39) {
+        while (jb < sb.length &&
+            sb.codeUnitAt(jb) >= 0x30 &&
+            sb.codeUnitAt(jb) <= 0x39) {
           jb++;
         }
         final na = sa.substring(ia, ja).replaceFirst(RegExp(r'^0+(?=\d)'), '');

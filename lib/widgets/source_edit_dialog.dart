@@ -141,7 +141,10 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
           ),
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: _isSaving ? null : _save,
@@ -384,8 +387,10 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
         if (label.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 2),
-            child:
-                Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            child: Text(
+              label,
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ),
         TextField(
           controller: ctrl,
@@ -393,16 +398,20 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
           style: TextStyle(fontSize: 12, color: cs.onSurface),
           decoration: InputDecoration(
             isDense: true,
-            contentPadding:
-                const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(6),
               borderSide: BorderSide(color: cs.outlineVariant),
             ),
             hintText: hint,
-            hintStyle:
-                TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+            hintStyle: TextStyle(
+              fontSize: 11,
+              color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+            ),
           ),
         ),
       ],
@@ -423,7 +432,10 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
     if (values.isEmpty) {
       return Text(
         emptyText,
-        style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.6)),
+        style: TextStyle(
+          fontSize: 11,
+          color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+        ),
       );
     }
     return Wrap(
@@ -433,8 +445,11 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
         for (final v in values)
           InputChip(
             avatar: dirAware && _looksLikeDir(v)
-                ? Icon(Icons.folder,
-                    size: 13, color: cs.primary.withValues(alpha: 0.8))
+                ? Icon(
+                    Icons.folder,
+                    size: 13,
+                    color: cs.primary.withValues(alpha: 0.8),
+                  )
                 : null,
             label: Text(
               v,
@@ -526,8 +541,9 @@ class _SourceEditDialogState extends State<SourceEditDialog> {
     final attachments = List.of(_attachments);
     final failed = <String>[];
     for (final src in List.of(_pendingPaths)) {
-      final imported =
-          await SourceService.importAttachments(widget.itemPath, [src]);
+      final imported = await SourceService.importAttachments(widget.itemPath, [
+        src,
+      ]);
       if (imported.isEmpty) {
         failed.add(src);
       } else {

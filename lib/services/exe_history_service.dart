@@ -10,14 +10,19 @@ class ExeHistoryService {
     if (jsonString == null) return [];
     try {
       final decoded = jsonDecode(jsonString) as List<dynamic>;
-      return decoded.map((e) => ExeRecord.fromJson(e as Map<String, dynamic>)).toList();
+      return decoded
+          .map((e) => ExeRecord.fromJson(e as Map<String, dynamic>))
+          .toList();
     } catch (_) {
       return [];
     }
   }
 
   Future<void> saveAll(List<ExeRecord> records) async {
-    await AppDataService.setString(_storageKey, jsonEncode(records.map((e) => e.toJson()).toList()));
+    await AppDataService.setString(
+      _storageKey,
+      jsonEncode(records.map((e) => e.toJson()).toList()),
+    );
   }
 
   /// 新增一条记录(如果路径已存在则不重复添加,只是把它移到最前面,

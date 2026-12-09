@@ -26,8 +26,7 @@ class SourceService {
   static const String filesDirName = 'files';
 
   /// `.source/` 目录的绝对路径。
-  static String sourceDirOf(String itemPath) =>
-      p.join(itemPath, sourceDirName);
+  static String sourceDirOf(String itemPath) => p.join(itemPath, sourceDirName);
 
   /// `.source/files/` 目录的绝对路径。
   static String filesDirOf(String itemPath) =>
@@ -180,7 +179,10 @@ class SourceService {
   /// 附件文件是否可删除成功（用于编辑前的最终落盘，删除逻辑见 UI 层）。
   static Future<bool> deleteAttachment(String itemPath, String rel) async {
     try {
-      final abs = p.join(sourceDirOf(itemPath), rel.replaceAll('/', p.separator));
+      final abs = p.join(
+        sourceDirOf(itemPath),
+        rel.replaceAll('/', p.separator),
+      );
       final f = File(abs);
       if (await f.exists()) await f.delete();
       return true;
@@ -239,9 +241,9 @@ class SourceBundle {
   }
 
   Map<String, dynamic> toJson() => {
-        'version': version,
-        'entries': [for (final e in entries) e.toJson()],
-      };
+    'version': version,
+    'entries': [for (final e in entries) e.toJson()],
+  };
 
   SourceBundle copyWith({List<SourceEntry>? entries}) =>
       SourceBundle(version: version, entries: entries ?? this.entries);
@@ -275,16 +277,14 @@ class SourceEntry {
     this.attachments = const [],
   });
 
-  factory SourceEntry.create({List<String> files = const []}) => SourceEntry(
-        id: const Uuid().v4(),
-        files: files,
-      );
+  factory SourceEntry.create({List<String> files = const []}) =>
+      SourceEntry(id: const Uuid().v4(), files: files);
 
   factory SourceEntry.fromJson(Map<String, dynamic> json) {
     List<String> strList(dynamic raw) => [
-          for (final v in (raw as List<dynamic>? ?? const []))
-            if (v is String && v.isNotEmpty) v,
-        ];
+      for (final v in (raw as List<dynamic>? ?? const []))
+        if (v is String && v.isNotEmpty) v,
+    ];
     return SourceEntry(
       id: (json['id'] as String?) ?? const Uuid().v4(),
       files: strList(json['files']),
@@ -297,14 +297,14 @@ class SourceEntry {
   }
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'files': files,
-        'platformUrl': platformUrl,
-        'downloadUrl': downloadUrl,
-        'processing': processing,
-        'note': note,
-        'attachments': attachments,
-      };
+    'id': id,
+    'files': files,
+    'platformUrl': platformUrl,
+    'downloadUrl': downloadUrl,
+    'processing': processing,
+    'note': note,
+    'attachments': attachments,
+  };
 
   SourceEntry copyWith({
     List<String>? files,
@@ -313,16 +313,15 @@ class SourceEntry {
     String? processing,
     String? note,
     List<String>? attachments,
-  }) =>
-      SourceEntry(
-        id: id,
-        files: files ?? this.files,
-        platformUrl: platformUrl ?? this.platformUrl,
-        downloadUrl: downloadUrl ?? this.downloadUrl,
-        processing: processing ?? this.processing,
-        note: note ?? this.note,
-        attachments: attachments ?? this.attachments,
-      );
+  }) => SourceEntry(
+    id: id,
+    files: files ?? this.files,
+    platformUrl: platformUrl ?? this.platformUrl,
+    downloadUrl: downloadUrl ?? this.downloadUrl,
+    processing: processing ?? this.processing,
+    note: note ?? this.note,
+    attachments: attachments ?? this.attachments,
+  );
 
   /// 该条目是否全是空白（用于过滤掉用户没填任何内容的空条目）。
   bool get isEmpty =>

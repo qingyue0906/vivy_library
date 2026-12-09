@@ -85,8 +85,11 @@ class FvpPlayer {
   /// [externalAudio] 为同名外置音频文件路径列表（由 [findExternalAudio] 得出），
   /// 会注册为「外部音轨」（libmdk 负责与视频时钟对齐同步播放），并在音轨菜单以
   /// 「外部」标识列出。切换文件时复用式地创建新 controller，旧 controller 延后一帧释放。
-  Future<void> open(String path,
-      {bool play = true, List<String> externalAudio = const []}) async {
+  Future<void> open(
+    String path, {
+    bool play = true,
+    List<String> externalAudio = const [],
+  }) async {
     final old = _controller;
     final c = VideoPlayerController.file(File(path));
     _controller = c;
@@ -142,11 +145,13 @@ class FvpPlayer {
         _externalAudioPaths.add(ext);
         // 外部轨在 libmdk 中与主音轨共用同一索引空间，按「内嵌数 + i」续编。
         // mediaInfo 不会回显外部轨，故直接用合成索引，播放后用重试落实选中。
-        externalTracks.add(FvpTrack(
-          index: embedded.length + externalTracks.length,
-          title: ext.split(RegExp(r'[/\\]')).last,
-          external: true,
-        ));
+        externalTracks.add(
+          FvpTrack(
+            index: embedded.length + externalTracks.length,
+            title: ext.split(RegExp(r'[/\\]')).last,
+            external: true,
+          ),
+        );
       } catch (_) {
         // 忽略无效的外置音频文件。
       }
@@ -175,8 +180,25 @@ class FvpPlayer {
   /// 视作「同名外置音频」的扩展名白名单（按常见度排序）。
   /// 与视频自身后缀相同者会被跳过（避免把视频本身当外置音轨）。
   static const List<String> _audioExtensions = [
-    'm4a', 'aac', 'mp3', 'opus', 'ogg', 'flac', 'wav', 'wma', 'ape',
-    'ac3', 'eac3', 'dts', 'mka', 'wv', 'tta', 'mp2', 'mpa', 'aiff', 'caf',
+    'm4a',
+    'aac',
+    'mp3',
+    'opus',
+    'ogg',
+    'flac',
+    'wav',
+    'wma',
+    'ape',
+    'ac3',
+    'eac3',
+    'dts',
+    'mka',
+    'wv',
+    'tta',
+    'mp2',
+    'mpa',
+    'aiff',
+    'caf',
   ];
 
   /// 查找与 [videoPath] 同目录、同名(去后缀)、不同后缀的音频文件。
@@ -193,8 +215,7 @@ class FvpPlayer {
     if (!dir.existsSync()) return results;
     for (final ext in _audioExtensions) {
       if (ext == videoExt) continue;
-      final candidate =
-          '${dir.path}${Platform.pathSeparator}$nameNoExt.$ext';
+      final candidate = '${dir.path}${Platform.pathSeparator}$nameNoExt.$ext';
       if (File(candidate).existsSync()) results.add(candidate);
     }
     return results;
@@ -205,6 +226,7 @@ class FvpPlayer {
     // 覆盖 open(play:false) 后手动恢复播放的场景，确保外部轨在真正播放时被落实。
     _requestAudioSelection();
   }
+
   Future<void> pause() async => _controller?.pause();
 
   /// [v] 为 0–100，映射到 video_player 的 0–1。暂存以便 open 时应用。
@@ -330,12 +352,14 @@ class FvpPlayer {
     if (a != null) {
       for (int i = 0; i < a.length; i++) {
         final s = a[i];
-        list.add(FvpTrack(
-          index: i, // 音频轨内相对序号(0 起)，而非全局流序号 s.index
-          title: _meta(s.metadata, 'title'),
-          language: _meta(s.metadata, 'language'),
-          codec: s.codec?.codec as String?,
-        ));
+        list.add(
+          FvpTrack(
+            index: i, // 音频轨内相对序号(0 起)，而非全局流序号 s.index
+            title: _meta(s.metadata, 'title'),
+            language: _meta(s.metadata, 'language'),
+            codec: s.codec?.codec as String?,
+          ),
+        );
       }
     }
     return list;
@@ -348,12 +372,14 @@ class FvpPlayer {
     final su = info?.subtitle as List?;
     if (su != null) {
       for (final s in su) {
-        list.add(FvpTrack(
-          index: s.index as int,
-          title: _meta(s.metadata, 'title'),
-          language: _meta(s.metadata, 'language'),
-          codec: s.codec?.codec as String?,
-        ));
+        list.add(
+          FvpTrack(
+            index: s.index as int,
+            title: _meta(s.metadata, 'title'),
+            language: _meta(s.metadata, 'language'),
+            codec: s.codec?.codec as String?,
+          ),
+        );
       }
     }
     return list;
@@ -361,7 +387,10 @@ class FvpPlayer {
 
   /// 合成完整音轨列表：内嵌在前（来自 getMediaInfo），外置音频（带真实索引）续在后。
   void _buildTracks(
-      VideoPlayerController c, List<FvpTrack> embedded, List<FvpTrack> external) {
+    VideoPlayerController c,
+    List<FvpTrack> embedded,
+    List<FvpTrack> external,
+  ) {
     final audio = <FvpTrack>[...embedded, ...external];
     _tracks = FvpTracks(audio: audio, subtitle: _readSubtitleTracks(c));
     _tracksCtl.add(_tracks);
@@ -458,8 +487,9 @@ class FvpPlayer {
     final height = v?.codec?.height as int?;
     final fps = v?.codec?.frameRate as double?;
     final durRaw = info.duration;
-    Duration? duration =
-        durRaw is int && durRaw > 0 ? Duration(milliseconds: durRaw) : null;
+    Duration? duration = durRaw is int && durRaw > 0
+        ? Duration(milliseconds: durRaw)
+        : null;
     if (duration == null || duration == Duration.zero) {
       if (fallbackDuration > Duration.zero) duration = fallbackDuration;
     }
@@ -545,10 +575,11 @@ class FvpTrack {
     this.external = false,
   });
 
-  String get label =>
-      external && title != null && title!.isNotEmpty
-          ? '$title  ·  ${Strings.t('externalAudio')}'
-          : [title, language, codec]
-              .where((e) => e != null && e.isNotEmpty)
-              .join(' · ');
+  String get label => external && title != null && title!.isNotEmpty
+      ? '$title  ·  ${Strings.t('externalAudio')}'
+      : [
+          title,
+          language,
+          codec,
+        ].where((e) => e != null && e.isNotEmpty).join(' · ');
 }

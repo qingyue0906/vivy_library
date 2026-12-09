@@ -76,9 +76,12 @@ class AudioPlaylistService {
   }
 
   static void _sortNode(AudioFolderNode node) {
-    node.files.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-    node.children
-        .sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    node.files.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+    node.children.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     for (final c in node.children) {
       _sortNode(c);
     }

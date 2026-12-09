@@ -18,14 +18,19 @@ void main() {
       await Directory(itemPath).create(recursive: true);
 
       await SourceService.save(itemPath, SourceBundle.empty());
-      expect(Directory(SourceService.filesDirOf(itemPath)).existsSync(),
-          isFalse,
-          reason: '无附件时不应自动创建 .source/files/');
+      expect(
+        Directory(SourceService.filesDirOf(itemPath)).existsSync(),
+        isFalse,
+        reason: '无附件时不应自动创建 .source/files/',
+      );
 
       final src = File(p.join(root.path, 'attach.txt'));
       await src.writeAsString('hello');
       await SourceService.importAttachments(itemPath, [src.path]);
-      expect(Directory(SourceService.filesDirOf(itemPath)).existsSync(), isTrue);
+      expect(
+        Directory(SourceService.filesDirOf(itemPath)).existsSync(),
+        isTrue,
+      );
     });
   });
 
@@ -55,9 +60,9 @@ void main() {
       await File(p.join(itemPath, 'sub', 'deep', 'b.txt')).writeAsString('bb');
       final subprojDir = Directory(p.join(itemPath, 'SubProj'));
       await subprojDir.create(recursive: true);
-      await File(p.join(subprojDir.path, 'info.json')).writeAsString(
-        '{"define":"item","title":"SubProj","type":"picture"}',
-      );
+      await File(
+        p.join(subprojDir.path, 'info.json'),
+      ).writeAsString('{"define":"item","title":"SubProj","type":"picture"}');
 
       final src = File(p.join(root.path, 'attach.txt'));
       await src.writeAsString('attachment');
@@ -101,35 +106,56 @@ void main() {
         note: 'note',
       );
 
-      final versionDir =
-          Directory(VersionService.versionDirOf(itemPath, meta.id));
+      final versionDir = Directory(
+        VersionService.versionDirOf(itemPath, meta.id),
+      );
       expect(versionDir.existsSync(), isTrue);
-      expect(File(p.join(versionDir.path, 'version.json')).existsSync(), isTrue);
+      expect(
+        File(p.join(versionDir.path, 'version.json')).existsSync(),
+        isTrue,
+      );
       expect(File(p.join(versionDir.path, 'info.json')).existsSync(), isTrue);
       expect(File(p.join(versionDir.path, 'files.json')).existsSync(), isTrue);
-      expect(File(p.join(versionDir.path, 'subprojects.json')).existsSync(),
-          isTrue);
+      expect(
+        File(p.join(versionDir.path, 'subprojects.json')).existsSync(),
+        isTrue,
+      );
       expect(File(p.join(versionDir.path, 'source.json')).existsSync(), isTrue);
-      expect(File(p.join(versionDir.path, 'source_files', 'attach.txt'))
-          .existsSync(), isTrue);
+      expect(
+        File(
+          p.join(versionDir.path, 'source_files', 'attach.txt'),
+        ).existsSync(),
+        isTrue,
+      );
       expect(File(p.join(versionDir.path, 'preview.png')).existsSync(), isTrue);
 
-      final infoJson = jsonDecode(
-              await File(p.join(versionDir.path, 'info.json')).readAsString())
-          as Map<String, dynamic>;
+      final infoJson =
+          jsonDecode(
+                await File(p.join(versionDir.path, 'info.json')).readAsString(),
+              )
+              as Map<String, dynamic>;
       expect(infoJson['preview'], 'preview.png');
       expect(infoJson['title'], '测试项目');
 
-      final sourceJson = jsonDecode(
-              await File(p.join(versionDir.path, 'source.json')).readAsString())
-          as Map<String, dynamic>;
+      final sourceJson =
+          jsonDecode(
+                await File(
+                  p.join(versionDir.path, 'source.json'),
+                ).readAsString(),
+              )
+              as Map<String, dynamic>;
       final entries = sourceJson['entries'] as List<dynamic>;
-      expect((entries.first as Map<String, dynamic>)['attachments'],
-          ['source_files/attach.txt']);
+      expect((entries.first as Map<String, dynamic>)['attachments'], [
+        'source_files/attach.txt',
+      ]);
 
-      final filesJson = jsonDecode(
-              await File(p.join(versionDir.path, 'files.json')).readAsString())
-          as Map<String, dynamic>;
+      final filesJson =
+          jsonDecode(
+                await File(
+                  p.join(versionDir.path, 'files.json'),
+                ).readAsString(),
+              )
+              as Map<String, dynamic>;
       final files = (filesJson['files'] as List<dynamic>)
           .cast<Map<String, dynamic>>();
       final paths = files.map((f) => f['path']).toSet();
@@ -159,8 +185,9 @@ void main() {
     });
 
     test('无来源时不会创建 source.json / source_files', () async {
-      await Directory(SourceService.sourceDirOf(itemPath))
-          .delete(recursive: true);
+      await Directory(
+        SourceService.sourceDirOf(itemPath),
+      ).delete(recursive: true);
       final itemWithoutSource = LibraryItem(
         category: item.category,
         categoryPath: item.categoryPath,
@@ -178,12 +205,17 @@ void main() {
         name: 'no source',
         note: '',
       );
-      final versionDir =
-          Directory(VersionService.versionDirOf(itemPath, meta.id));
-      expect(File(p.join(versionDir.path, 'source.json')).existsSync(), isFalse);
+      final versionDir = Directory(
+        VersionService.versionDirOf(itemPath, meta.id),
+      );
       expect(
-          Directory(p.join(versionDir.path, 'source_files')).existsSync(),
-          isFalse);
+        File(p.join(versionDir.path, 'source.json')).existsSync(),
+        isFalse,
+      );
+      expect(
+        Directory(p.join(versionDir.path, 'source_files')).existsSync(),
+        isFalse,
+      );
     });
   });
 }

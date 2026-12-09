@@ -78,7 +78,9 @@ class ItemInfo {
   ItemInfo inheritedFrom(ItemInfo parent) {
     return copyWith(
       type: type.isNotEmpty ? type : parent.type,
-      contentRating: contentRating.isNotEmpty ? contentRating : parent.contentRating,
+      contentRating: contentRating.isNotEmpty
+          ? contentRating
+          : parent.contentRating,
       rating: rating > 0 ? rating : parent.rating,
       classes: classes.isNotEmpty ? classes : parent.classes,
       tags: tags.isNotEmpty ? tags : parent.tags,

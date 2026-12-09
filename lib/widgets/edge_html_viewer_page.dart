@@ -138,8 +138,7 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
     }
   }
 
-  String _baseName(String path) =>
-      path.split(RegExp(r'[\\/]')).last;
+  String _baseName(String path) => path.split(RegExp(r'[\\/]')).last;
 
   Future<void> _loadAt(int index) async {
     final path = widget.htmlFiles[index];
@@ -155,10 +154,7 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
         : 'light';
     final url = isMhtml
         ? Uri.file(path).toString()
-        : _server!.urlFor(
-            _baseName(path),
-            theme: isMd ? theme : null,
-          );
+        : _server!.urlFor(_baseName(path), theme: isMd ? theme : null);
     await _controller.loadUrl(url);
     if (mounted) setState(() => _index = index);
   }
@@ -212,9 +208,7 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
       child: Stack(
         children: [
           Positioned.fill(
-            child: DragToMoveArea(
-              child: const SizedBox.expand(),
-            ),
+            child: DragToMoveArea(child: const SizedBox.expand()),
           ),
           Positioned.fill(
             child: Row(
@@ -254,8 +248,7 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
                         widget.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style:
-                            TextStyle(fontSize: 12 * c, color: cs.onSurface),
+                        style: TextStyle(fontSize: 12 * c, color: cs.onSurface),
                       ),
                     ),
                   ),
@@ -328,7 +321,11 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
           isExpanded: true,
           dropdownColor: cs.surfaceContainerHigh,
           style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
-          icon: Icon(Icons.expand_more, size: 16 * c, color: cs.onSurfaceVariant),
+          icon: Icon(
+            Icons.expand_more,
+            size: 16 * c,
+            color: cs.onSurfaceVariant,
+          ),
           items: [
             for (var i = 0; i < widget.htmlFiles.length; i++)
               DropdownMenuItem(

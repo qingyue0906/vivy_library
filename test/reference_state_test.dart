@@ -26,10 +26,7 @@ void main() {
         return file;
       }
 
-      await info('Cat', {
-        'define': 'dir',
-        'title': 'Cat',
-      });
+      await info('Cat', {'define': 'dir', 'title': 'Cat'});
       itemA = p.join(root.path, 'Cat', 'A');
       itemB = p.join(root.path, 'Cat', 'B');
       subPath = p.join(itemA, 'Sub');
@@ -60,8 +57,10 @@ void main() {
         '22222222-2222-4222-8222-222222222222',
       );
       expect(referrers.map((e) => e.folderName), contains('A'));
-      expect(state.itemByUuid('11111111-1111-4111-8111-111111111111'),
-          isNotNull);
+      expect(
+        state.itemByUuid('11111111-1111-4111-8111-111111111111'),
+        isNotNull,
+      );
     });
 
     test('子项目只在实际请求时加载，并可选中', () async {
@@ -86,7 +85,10 @@ void main() {
         referenceMode: 'append',
       );
       final b = state.allItems.firstWhere((e) => e.path == itemB);
-      expect(b.info.references, contains('11111111-1111-4111-8111-111111111111'));
+      expect(
+        b.info.references,
+        contains('11111111-1111-4111-8111-111111111111'),
+      );
     });
   });
 }

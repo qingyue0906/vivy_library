@@ -1,8 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
-import 'package:archive/archive.dart'
-    show Archive, InputFileStream, ZipDecoder;
+import 'package:archive/archive.dart' show Archive, InputFileStream, ZipDecoder;
 import 'package:path/path.dart' as p;
 import '../models/library_item.dart';
 import '../models/comic_page.dart';
@@ -12,7 +11,14 @@ import '../models/comic_page.dart';
 class ComicPlaylistService {
   /// 受支持的图片扩展名（含 NeeView 支持范围的 bmp/tiff）。
   static const imageExts = {
-    'jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'tif', 'tiff',
+    'jpg',
+    'jpeg',
+    'png',
+    'gif',
+    'webp',
+    'bmp',
+    'tif',
+    'tiff',
   };
 
   /// 受支持的压缩包扩展名（cbz 本质即 zip）。
@@ -79,7 +85,8 @@ class ComicPlaylistService {
       var cdSize = _u32(tail, eocdPos + 12);
       var cdOffset = _u32(tail, eocdPos + 16);
       // zip64 标志：EOCD 字段为 0xFFFF/0xFFFFFFFF 时读取 Zip64 记录。
-      if (totalEntries == 0xFFFF || cdSize == 0xFFFFFFFF ||
+      if (totalEntries == 0xFFFF ||
+          cdSize == 0xFFFFFFFF ||
           cdOffset == 0xFFFFFFFF) {
         final parsed = await _readZip64Eocd(raf, tail, eocdPos);
         if (parsed == null) return null;
@@ -134,13 +141,15 @@ class ComicPlaylistService {
         }
         // 跳过目录条目（名称以 / 或 \ 结尾）
         if (!name.endsWith('/') && !name.endsWith('\\')) {
-          entries.add(_ZipEntry(
-            name: name,
-            method: method,
-            compressedSize: compressedSize,
-            uncompressedSize: uncompressedSize,
-            localHeaderOffset: localHeaderOffset,
-          ));
+          entries.add(
+            _ZipEntry(
+              name: name,
+              method: method,
+              compressedSize: compressedSize,
+              uncompressedSize: uncompressedSize,
+              localHeaderOffset: localHeaderOffset,
+            ),
+          );
         }
         pos += 46 + nameLen + extraLen + commentLen;
       }
@@ -212,8 +221,7 @@ class ComicPlaylistService {
         }
         final nameLen = _u16(header, 26);
         final extraLen = _u16(header, 28);
-        final dataOffset =
-            entry.localHeaderOffset + 30 + nameLen + extraLen;
+        final dataOffset = entry.localHeaderOffset + 30 + nameLen + extraLen;
         await raf.setPosition(dataOffset);
         final compressed = await raf.read(entry.compressedSize);
         if (compressed.length != entry.compressedSize) return null;
@@ -316,8 +324,9 @@ class ComicPlaylistService {
         for (final f in handle.archive.files) {
           if (f.isFile && f.name == page.entryName) {
             final content = f.content as List<int>;
-            final bytes =
-                content is Uint8List ? content : Uint8List.fromList(content);
+            final bytes = content is Uint8List
+                ? content
+                : Uint8List.fromList(content);
             _cachePage(page.id, bytes);
             return bytes;
           }
@@ -405,13 +414,15 @@ class ComicPlaylistService {
           } catch (_) {
             size = 0;
           }
-          node.files.add(ComicPage(
-            id: path,
-            sourcePath: path,
-            name: p.basename(path),
-            dirPath: dir.path,
-            sizeInBytes: size,
-          ));
+          node.files.add(
+            ComicPage(
+              id: path,
+              sourcePath: path,
+              name: p.basename(path),
+              dirPath: dir.path,
+              sizeInBytes: size,
+            ),
+          );
         } else if (isArchiveFile(path)) {
           final archiveNode = await _buildArchiveNode(path);
           if (archiveNode != null && archiveNode.files.isNotEmpty) {
@@ -442,14 +453,16 @@ class ComicPlaylistService {
       for (final e in index.entries) {
         if (isImageFile(e.name)) {
           final normalized = e.name.replaceAll('\\', '/');
-          node.files.add(ComicPage(
-            id: '$archivePath::${e.name}',
-            archivePath: archivePath,
-            entryName: e.name,
-            name: normalized.split('/').last,
-            dirPath: archivePath,
-            sizeInBytes: e.uncompressedSize,
-          ));
+          node.files.add(
+            ComicPage(
+              id: '$archivePath::${e.name}',
+              archivePath: archivePath,
+              entryName: e.name,
+              name: normalized.split('/').last,
+              dirPath: archivePath,
+              sizeInBytes: e.uncompressedSize,
+            ),
+          );
         }
       }
       node.files.sort((a, b) => _naturalCompare(a.entryName!, b.entryName!));
@@ -467,14 +480,16 @@ class ComicPlaylistService {
       for (final f in archive.files) {
         if (f.isFile && isImageFile(f.name)) {
           final normalized = f.name.replaceAll('\\', '/');
-          node.files.add(ComicPage(
-            id: '$archivePath::${f.name}',
-            archivePath: archivePath,
-            entryName: f.name,
-            name: normalized.split('/').last,
-            dirPath: archivePath,
-            sizeInBytes: f.size,
-          ));
+          node.files.add(
+            ComicPage(
+              id: '$archivePath::${f.name}',
+              archivePath: archivePath,
+              entryName: f.name,
+              name: normalized.split('/').last,
+              dirPath: archivePath,
+              sizeInBytes: f.size,
+            ),
+          );
         }
       }
       node.files.sort((a, b) => _naturalCompare(a.entryName!, b.entryName!));
@@ -514,11 +529,15 @@ class ComicPlaylistService {
       if (da && db) {
         // 读取两侧完整数字段
         var ja = ia;
-        while (ja < sa.length && sa.codeUnitAt(ja) >= 0x30 && sa.codeUnitAt(ja) <= 0x39) {
+        while (ja < sa.length &&
+            sa.codeUnitAt(ja) >= 0x30 &&
+            sa.codeUnitAt(ja) <= 0x39) {
           ja++;
         }
         var jb = ib;
-        while (jb < sb.length && sb.codeUnitAt(jb) >= 0x30 && sb.codeUnitAt(jb) <= 0x39) {
+        while (jb < sb.length &&
+            sb.codeUnitAt(jb) >= 0x30 &&
+            sb.codeUnitAt(jb) <= 0x39) {
           jb++;
         }
         // 去前导零后按长度、再按字典序比较

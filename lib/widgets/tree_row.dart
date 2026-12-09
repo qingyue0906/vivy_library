@@ -69,8 +69,7 @@ class TreeRow extends StatelessWidget {
                     child: Row(
                       children: [
                         // 缩进占位：与覆盖层引导线同宽，保证层级缩进。
-                        if (depth > 0)
-                          SizedBox(width: depth * treeIndent * c),
+                        if (depth > 0) SizedBox(width: depth * treeIndent * c),
                         if (hasSubDirs)
                           GestureDetector(
                             onTap: onToggleExpand,
@@ -140,11 +139,7 @@ class TreeRow extends StatelessWidget {
       ),
     );
     if (dragSelect != null && onTap != null) {
-      row = DragSelectItem(
-        active: dragSelect,
-        onSelect: onTap,
-        child: row,
-      );
+      row = DragSelectItem(active: dragSelect, onSelect: onTap, child: row);
     }
     return row;
   }

@@ -64,7 +64,8 @@ class VideoMetadataService {
   static bool _stop = false;
 
   /// 探测单个视频的元数据；失败返回 null。
-  static Future<VideoMeta?> probe(String path) => FvpPlayer.probeVideoMeta(path);
+  static Future<VideoMeta?> probe(String path) =>
+      FvpPlayer.probeVideoMeta(path);
 
   /// 注册/注销某个条目的可见性（由播放列表叶子在挂载/卸载时调用）。
   /// 可见项在扫描中被优先探测，但**不触发任何立即探测**——真正的探测由页面级

@@ -11,10 +11,7 @@ class SubprojectScanResult {
   final List<SubprojectEntry> entries;
   final bool truncated;
 
-  const SubprojectScanResult({
-    this.entries = const [],
-    this.truncated = false,
-  });
+  const SubprojectScanResult({this.entries = const [], this.truncated = false});
 
   static const empty = SubprojectScanResult();
 }
@@ -51,17 +48,18 @@ class SubprojectService {
       final current = queue.removeFirst();
       final List<Directory> children;
       try {
-        children = (await current
-                .list(followLinks: false)
-                .where((e) => e is Directory)
-                .cast<Directory>()
-                .toList())
-          ..sort(
-            (a, b) => p
-                .basename(a.path)
-                .toLowerCase()
-                .compareTo(p.basename(b.path).toLowerCase()),
-          );
+        children =
+            (await current
+                  .list(followLinks: false)
+                  .where((e) => e is Directory)
+                  .cast<Directory>()
+                  .toList())
+              ..sort(
+                (a, b) => p
+                    .basename(a.path)
+                    .toLowerCase()
+                    .compareTo(p.basename(b.path).toLowerCase()),
+              );
       } catch (_) {
         continue;
       }
@@ -82,15 +80,17 @@ class SubprojectService {
 
         Map<String, dynamic>? json;
         try {
-          final decoded =
-              jsonDecode(await infoFile.readAsString(encoding: utf8));
+          final decoded = jsonDecode(
+            await infoFile.readAsString(encoding: utf8),
+          );
           if (decoded is Map<String, dynamic>) json = decoded;
         } catch (_) {
           // info.json 损坏时按项目处理，和主扫描器的默认 define=item 一致。
         }
 
-        final define =
-            ((json?['define'] as String?) ?? 'item').trim().toLowerCase();
+        final define = ((json?['define'] as String?) ?? 'item')
+            .trim()
+            .toLowerCase();
         if (define == 'hide') continue;
         if (define == 'dir') {
           // 项目内部的分类容器：继续向下找其中的项目。
@@ -104,16 +104,18 @@ class SubprojectService {
         }
 
         final title = (json?['title'] as String?)?.trim();
-        entries.add(SubprojectEntry(
-          parentPath: itemPath,
-          path: child.path,
-          relativePath: p
-              .relative(child.path, from: itemPath)
-              .replaceAll('\\', '/'),
-          title: title != null && title.isNotEmpty ? title : name,
-          type: (json?['type'] as String?) ?? '',
-          uuid: json?['uuid'] as String?,
-        ));
+        entries.add(
+          SubprojectEntry(
+            parentPath: itemPath,
+            path: child.path,
+            relativePath: p
+                .relative(child.path, from: itemPath)
+                .replaceAll('\\', '/'),
+            title: title != null && title.isNotEmpty ? title : name,
+            type: (json?['type'] as String?) ?? '',
+            uuid: json?['uuid'] as String?,
+          ),
+        );
       }
     }
 

@@ -114,32 +114,36 @@ class _LibraryRootSelectorState extends State<LibraryRootSelector> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 8 * c, vertical: 4 * c),
             child: Row(
-            children: [
-              Icon(
-                widget.state.isSnapshotMode
-                    ? Icons.photo_camera
-                    : Icons.video_library,
-                size: 12 * c,
-                color: widget.state.isSnapshotMode
-                    ? Colors.amber.shade700
-                    : cs.onSurfaceVariant,
-              ),
-              SizedBox(width: 4 * c),
-              Expanded(
-                child: Text(
-                  _displayLabel(),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+              children: [
+                Icon(
+                  widget.state.isSnapshotMode
+                      ? Icons.photo_camera
+                      : Icons.video_library,
+                  size: 12 * c,
+                  color: widget.state.isSnapshotMode
+                      ? Colors.amber.shade700
+                      : cs.onSurfaceVariant,
                 ),
-              ),
-              SizedBox(width: 2 * c),
-              Icon(Icons.arrow_drop_down, size: 14 * c, color: cs.onSurfaceVariant),
-            ],
+                SizedBox(width: 4 * c),
+                Expanded(
+                  child: Text(
+                    _displayLabel(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11 * c, color: cs.onSurface),
+                  ),
+                ),
+                SizedBox(width: 2 * c),
+                Icon(
+                  Icons.arrow_drop_down,
+                  size: 14 * c,
+                  color: cs.onSurfaceVariant,
+                ),
+              ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }
@@ -151,7 +155,8 @@ class _LibraryRootSelectorState extends State<LibraryRootSelector> {
     }
     if (_currentPath.isEmpty) return Strings.t('selectLibrary');
     final match = _allRoots.where((r) => r.path == _currentPath).toList();
-    if (match.isNotEmpty && match.first.name.isNotEmpty) return match.first.name;
+    if (match.isNotEmpty && match.first.name.isNotEmpty)
+      return match.first.name;
     final segments = _currentPath.replaceAll('\\', '/').split('/');
     return segments.last;
   }
@@ -208,9 +213,11 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
     final query = _searchCtrl.text.trim().toLowerCase();
     if (query.isEmpty) return _allRoots;
     return _allRoots
-        .where((r) =>
-            r.name.toLowerCase().contains(query) ||
-            r.path.toLowerCase().contains(query))
+        .where(
+          (r) =>
+              r.name.toLowerCase().contains(query) ||
+              r.path.toLowerCase().contains(query),
+        )
         .toList();
   }
 
@@ -326,7 +333,9 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
                         prefixIcon: const Icon(Icons.search, size: 16),
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 8),
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(8),
                         ),
@@ -339,9 +348,13 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
                         ? Padding(
                             padding: const EdgeInsets.all(16),
                             child: Text(
-                              _allRoots.isEmpty ? Strings.t('noLibraries') : Strings.t('noMatch'),
+                              _allRoots.isEmpty
+                                  ? Strings.t('noLibraries')
+                                  : Strings.t('noMatch'),
                               style: TextStyle(
-                                  fontSize: 11, color: Colors.grey.shade500),
+                                fontSize: 11,
+                                color: Colors.grey.shade500,
+                              ),
                             ),
                           )
                         // 搜索过滤时用普通 ListView（禁拖拽）；否则用
@@ -349,47 +362,42 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
                         : SmoothScroll(
                             builder: (context, controller, physics) =>
                                 _draggingEnabled
-                                    ? ReorderableListView.builder(
-                                        scrollController: controller,
-                                        physics: physics,
-                                        buildDefaultDragHandles: false,
-                                        onReorder: _onReorder,
-                                        proxyDecorator:
-                                            (child, index, animation) {
-                                          final cs =
-                                              Theme.of(context).colorScheme;
-                                          return Material(
-                                            color: cs.surfaceContainerHigh,
-                                            elevation: 4,
-                                            borderRadius:
-                                                BorderRadius.circular(8),
-                                            child: child,
-                                          );
-                                        },
-                                        itemCount: _filteredRoots.length,
-                                        itemBuilder: (context, i) =>
-                                            _buildTile(
-                                          _filteredRoots[i],
-                                          dragHandle:
-                                              ReorderableDragStartListener(
-                                            index: i,
-                                            child: Icon(
-                                              Icons.folder,
-                                              size: 16,
-                                              color: cs.onSurfaceVariant,
-                                            ),
-                                          ),
+                                ? ReorderableListView.builder(
+                                    scrollController: controller,
+                                    physics: physics,
+                                    buildDefaultDragHandles: false,
+                                    onReorder: _onReorder,
+                                    proxyDecorator: (child, index, animation) {
+                                      final cs = Theme.of(context).colorScheme;
+                                      return Material(
+                                        color: cs.surfaceContainerHigh,
+                                        elevation: 4,
+                                        borderRadius: BorderRadius.circular(8),
+                                        child: child,
+                                      );
+                                    },
+                                    itemCount: _filteredRoots.length,
+                                    itemBuilder: (context, i) => _buildTile(
+                                      _filteredRoots[i],
+                                      dragHandle: ReorderableDragStartListener(
+                                        index: i,
+                                        child: Icon(
+                                          Icons.folder,
+                                          size: 16,
+                                          color: cs.onSurfaceVariant,
                                         ),
-                                      )
-                                    : ListView(
-                                        controller: controller,
-                                        physics: physics,
-                                        shrinkWrap: true,
-                                        children: [
-                                          for (final root in _filteredRoots)
-                                            _buildTile(root),
-                                        ],
                                       ),
+                                    ),
+                                  )
+                                : ListView(
+                                    controller: controller,
+                                    physics: physics,
+                                    shrinkWrap: true,
+                                    children: [
+                                      for (final root in _filteredRoots)
+                                        _buildTile(root),
+                                    ],
+                                  ),
                           ),
                   ),
                   const Divider(height: 1),
@@ -400,10 +408,15 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          const Icon(Icons.create_new_folder_outlined, size: 16),
+                          const Icon(
+                            Icons.create_new_folder_outlined,
+                            size: 16,
+                          ),
                           const SizedBox(width: 8),
-                          Text(Strings.t('openOtherLibrary'),
-                              style: const TextStyle(fontSize: 12.5)),
+                          Text(
+                            Strings.t('openOtherLibrary'),
+                            style: const TextStyle(fontSize: 12.5),
+                          ),
                         ],
                       ),
                     ),
@@ -452,47 +465,50 @@ class _RootListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-      final cs = Theme.of(context).colorScheme;
-      return Column(
-        children: [
-          ListTile(
-            dense: true,
-            selected: isCurrent,
-            selectedTileColor: cs.primaryContainer.withValues(alpha: 0.4),
-            // 有拖拽手柄时文件夹图标即手柄（仅按住可拖），无手柄时恢复普通图标
-            leading: dragHandle ??
-                Icon(Icons.folder, size: 16, color: cs.onSurfaceVariant),
-            title: Text(root.name, style: const TextStyle(fontSize: 12.5)),
-            subtitle: Text(
-              root.path,
-              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: onSelect,
-            trailing: InkWell(
-              onTap: onToggleExpanded,
-              borderRadius: BorderRadius.circular(14),
-              child: Padding(
-                padding: const EdgeInsets.all(8),
-                child: Icon(
-                  isExpanded ? Icons.expand_less : Icons.expand_more,
-                  size: 16,
-                ),
+    final cs = Theme.of(context).colorScheme;
+    return Column(
+      children: [
+        ListTile(
+          dense: true,
+          selected: isCurrent,
+          selectedTileColor: cs.primaryContainer.withValues(alpha: 0.4),
+          // 有拖拽手柄时文件夹图标即手柄（仅按住可拖），无手柄时恢复普通图标
+          leading:
+              dragHandle ??
+              Icon(Icons.folder, size: 16, color: cs.onSurfaceVariant),
+          title: Text(root.name, style: const TextStyle(fontSize: 12.5)),
+          subtitle: Text(
+            root.path,
+            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: onSelect,
+          trailing: InkWell(
+            onTap: onToggleExpanded,
+            borderRadius: BorderRadius.circular(14),
+            child: Padding(
+              padding: const EdgeInsets.all(8),
+              child: Icon(
+                isExpanded ? Icons.expand_less : Icons.expand_more,
+                size: 16,
               ),
             ),
           ),
+        ),
 
-          AnimatedSize(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.easeOut,
-            child: isRenaming
-                ? _buildRenameRow(context)
-                : (isExpanded ? _buildMenu(context) : const SizedBox(width: double.infinity)),
-          ),
-        ],
-      );
-    }
+        AnimatedSize(
+          duration: const Duration(milliseconds: 150),
+          curve: Curves.easeOut,
+          child: isRenaming
+              ? _buildRenameRow(context)
+              : (isExpanded
+                    ? _buildMenu(context)
+                    : const SizedBox(width: double.infinity)),
+        ),
+      ],
+    );
+  }
 
   Widget _buildRenameRow(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -510,10 +526,13 @@ class _RootListTile extends StatelessWidget {
                 decoration: InputDecoration(
                   isDense: true,
                   hintText: Strings.t('libraryDisplayName'),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                   border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(6)),
+                    borderRadius: BorderRadius.circular(6),
+                  ),
                 ),
                 onSubmitted: (_) => onConfirmRename(),
               ),
@@ -569,7 +588,8 @@ class _RootListTile extends StatelessWidget {
     );
   }
 
-  Widget _menuItem(BuildContext context, {
+  Widget _menuItem(
+    BuildContext context, {
     required IconData icon,
     required String label,
     required VoidCallback onTap,

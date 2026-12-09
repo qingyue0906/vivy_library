@@ -125,14 +125,20 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
   Future<void> _save() async {
     if (_parentPath == null || _parentPath!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Strings.t('selectParentFolder')), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(Strings.t('selectParentFolder')),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
     final title = _titleCtrl.text.trim();
     if (title.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(Strings.t('titleRequired')), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text(Strings.t('titleRequired')),
+          backgroundColor: Colors.red,
+        ),
       );
       return;
     }
@@ -153,7 +159,9 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
         define: _define,
         title: title,
         description: _descCtrl.text.trim(),
-        creator: _creatorCtrl.text.trim().isEmpty ? null : _creatorCtrl.text.trim(),
+        creator: _creatorCtrl.text.trim().isEmpty
+            ? null
+            : _creatorCtrl.text.trim(),
         type: _typeCtrl.text.trim(),
         contentRating: _contentRatingCtrl.text.trim(),
         rating: _rating,
@@ -176,7 +184,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
           Navigator.pop(context);
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(Strings.t('createFailed')), backgroundColor: Colors.red),
+            SnackBar(
+              content: Text(Strings.t('createFailed')),
+              backgroundColor: Colors.red,
+            ),
           );
         }
       }
@@ -196,7 +207,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     final cs = Theme.of(context).colorScheme;
     final c = CompactLevel.of(context);
     return AlertDialog(
-      title: Text(Strings.t('createItem'), style: const TextStyle(fontSize: 14)),
+      title: Text(
+        Strings.t('createItem'),
+        style: const TextStyle(fontSize: 14),
+      ),
       content: SizedBox(
         width: 500,
         child: SmoothScroll(
@@ -209,7 +223,11 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
               children: [
                 _buildFolderSelector(context, c, cs),
                 const SizedBox(height: 8),
-                _buildField(Strings.t('title'), _titleCtrl, isError: _titleCtrl.text.trim().isEmpty),
+                _buildField(
+                  Strings.t('title'),
+                  _titleCtrl,
+                  isError: _titleCtrl.text.trim().isEmpty,
+                ),
                 const SizedBox(height: 8),
                 _buildPreviewArea(context, c, cs),
                 const SizedBox(height: 8),
@@ -217,11 +235,23 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 const SizedBox(height: 8),
                 _buildField(Strings.t('description'), _descCtrl, maxLines: 3),
                 const SizedBox(height: 8),
-                _buildAutoField(Strings.t('creator'), _creatorCtrl, widget.state.uniqueCreators),
+                _buildAutoField(
+                  Strings.t('creator'),
+                  _creatorCtrl,
+                  widget.state.uniqueCreators,
+                ),
                 const SizedBox(height: 8),
                 _buildRowFields(
-                  _buildAutoField(Strings.t('type'), _typeCtrl, widget.state.uniqueTypes),
-                  _buildAutoField(Strings.t('contentRating'), _contentRatingCtrl, widget.state.uniqueContentRatings),
+                  _buildAutoField(
+                    Strings.t('type'),
+                    _typeCtrl,
+                    widget.state.uniqueTypes,
+                  ),
+                  _buildAutoField(
+                    Strings.t('contentRating'),
+                    _contentRatingCtrl,
+                    widget.state.uniqueContentRatings,
+                  ),
                 ),
                 const SizedBox(height: 8),
                 _buildRatingSlider(context, c, cs),
@@ -233,7 +263,8 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   inputCtrl: _classInputCtrl,
                   suggestions: widget.state.uniqueClasses,
                   onChanged: (v) => setState(() => _classes = v),
-                  onShowInputChanged: (v) => setState(() => _showClassInput = v),
+                  onShowInputChanged: (v) =>
+                      setState(() => _showClassInput = v),
                 ),
                 const SizedBox(height: 8),
                 _buildChipSection(
@@ -264,12 +295,19 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       actions: [
         TextButton(
           onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: _isSaving ? null : _save,
           child: _isSaving
-              ? const SizedBox(width: 14, height: 14, child: CircularProgressIndicator(strokeWidth: 2))
+              ? const SizedBox(
+                  width: 14,
+                  height: 14,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
               : Text(Strings.t('create'), style: const TextStyle(fontSize: 12)),
         ),
       ],
@@ -280,7 +318,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     final path = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text(Strings.t('selectParentFolder'), style: const TextStyle(fontSize: 14)),
+        title: Text(
+          Strings.t('selectParentFolder'),
+          style: const TextStyle(fontSize: 14),
+        ),
         content: SizedBox(
           width: 300,
           height: 400,
@@ -304,7 +345,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: EdgeInsets.only(bottom: 4 * c),
-          child: Text(Strings.t('parentFolder'), style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('parentFolder'),
+            style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+          ),
         ),
         InkWell(
           onTap: _pickFolder,
@@ -312,21 +356,37 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
             width: double.infinity,
             padding: EdgeInsets.symmetric(horizontal: 10 * c, vertical: 8 * c),
             decoration: BoxDecoration(
-              border: Border.all(color: _parentPath != null ? cs.primary : cs.error),
+              border: Border.all(
+                color: _parentPath != null ? cs.primary : cs.error,
+              ),
               borderRadius: BorderRadius.circular(6),
             ),
             child: Row(
               children: [
-                Icon(Icons.folder, size: 14 * c, color: _parentPath != null ? cs.primary : cs.error),
+                Icon(
+                  Icons.folder,
+                  size: 14 * c,
+                  color: _parentPath != null ? cs.primary : cs.error,
+                ),
                 SizedBox(width: 4 * c),
                 Expanded(
                   child: Text(
                     _parentPath ?? Strings.t('tapToSelectFolder'),
-                    maxLines: 1, overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 11 * c, color: _parentPath != null ? cs.onSurface : cs.onSurfaceVariant),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 11 * c,
+                      color: _parentPath != null
+                          ? cs.onSurface
+                          : cs.onSurfaceVariant,
+                    ),
                   ),
                 ),
-                Icon(Icons.chevron_right, size: 14 * c, color: cs.onSurfaceVariant),
+                Icon(
+                  Icons.chevron_right,
+                  size: 14 * c,
+                  color: cs.onSurfaceVariant,
+                ),
               ],
             ),
           ),
@@ -359,7 +419,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: EdgeInsets.only(bottom: 4 * c),
-          child: Text(Strings.t('importFiles'), style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('importFiles'),
+            style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+          ),
         ),
         DropTarget(
           onDragEntered: (_) => setState(() => _importDragOver = true),
@@ -396,7 +459,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                       child: OutlinedButton.icon(
                         onPressed: _pickImportFiles,
                         icon: Icon(Icons.file_open, size: 14 * c),
-                        label: Text(Strings.t('selectFiles'), style: TextStyle(fontSize: 11 * c)),
+                        label: Text(
+                          Strings.t('selectFiles'),
+                          style: TextStyle(fontSize: 11 * c),
+                        ),
                         style: OutlinedButton.styleFrom(
                           padding: EdgeInsets.symmetric(vertical: 6 * c),
                           visualDensity: VisualDensity.compact,
@@ -408,7 +474,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                       child: OutlinedButton.icon(
                         onPressed: _pickImportFolder,
                         icon: Icon(Icons.create_new_folder, size: 14 * c),
-                        label: Text(Strings.t('selectFolder'), style: TextStyle(fontSize: 11 * c)),
+                        label: Text(
+                          Strings.t('selectFolder'),
+                          style: TextStyle(fontSize: 11 * c),
+                        ),
                         style: OutlinedButton.styleFrom(
                           padding: EdgeInsets.symmetric(vertical: 6 * c),
                           visualDensity: VisualDensity.compact,
@@ -418,7 +487,13 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   ],
                 ),
                 SizedBox(height: 4 * c),
-                Text(Strings.t('dragHint'), style: TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant)),
+                Text(
+                  Strings.t('dragHint'),
+                  style: TextStyle(
+                    fontSize: 10 * c,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
                 if (_importedPaths.isNotEmpty) ...[
                   SizedBox(height: 4 * c),
                   ..._importedPaths.map((p) {
@@ -427,14 +502,31 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                       padding: EdgeInsets.only(bottom: 2 * c),
                       child: Row(
                         children: [
-                          Icon(Icons.insert_drive_file, size: 12 * c, color: cs.onSurfaceVariant),
+                          Icon(
+                            Icons.insert_drive_file,
+                            size: 12 * c,
+                            color: cs.onSurfaceVariant,
+                          ),
                           SizedBox(width: 4 * c),
                           Expanded(
-                            child: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 10 * c, color: cs.onSurface)),
+                            child: Text(
+                              name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 10 * c,
+                                color: cs.onSurface,
+                              ),
+                            ),
                           ),
                           InkWell(
-                            onTap: () => setState(() => _importedPaths.remove(p)),
-                            child: Icon(Icons.close, size: 12 * c, color: cs.onSurfaceVariant),
+                            onTap: () =>
+                                setState(() => _importedPaths.remove(p)),
+                            child: Icon(
+                              Icons.close,
+                              size: 12 * c,
+                              color: cs.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -455,17 +547,20 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: EdgeInsets.only(bottom: 4 * c),
-          child: Text(Strings.t('previewImage'), style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('previewImage'),
+            style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+          ),
         ),
         if (_previewImagePath != null)
           Column(
             children: [
               Center(
                 child: ImageCropper(
-                key: _cropperKey,
-                imagePath: _previewImagePath!,
-                width: 400,
-                height: 250,
+                  key: _cropperKey,
+                  imagePath: _previewImagePath!,
+                  width: 400,
+                  height: 250,
                 ),
               ),
               SizedBox(height: 4 * c),
@@ -475,7 +570,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   _croppedImageBytes = null;
                 }),
                 icon: Icon(Icons.close, size: 14 * c),
-                label: Text(Strings.t('remove'), style: TextStyle(fontSize: 11 * c)),
+                label: Text(
+                  Strings.t('remove'),
+                  style: TextStyle(fontSize: 11 * c),
+                ),
               ),
             ],
           )
@@ -513,9 +611,19 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.add_photo_alternate, size: 24 * c, color: cs.onSurfaceVariant),
+                      Icon(
+                        Icons.add_photo_alternate,
+                        size: 24 * c,
+                        color: cs.onSurfaceVariant,
+                      ),
                       SizedBox(height: 4 * c),
-                      Text(Strings.t('tapToSelectImage'), style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+                      Text(
+                        Strings.t('tapToSelectImage'),
+                        style: TextStyle(
+                          fontSize: 11 * c,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -531,14 +639,22 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     return ['jpg', 'jpeg', 'png', 'gif', 'bmp', 'webp'].contains(ext);
   }
 
-  Widget _buildField(String label, TextEditingController ctrl, {int maxLines = 1, bool isError = false}) {
+  Widget _buildField(
+    String label,
+    TextEditingController ctrl, {
+    int maxLines = 1,
+    bool isError = false,
+  }) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         TextField(
           controller: ctrl,
@@ -546,11 +662,16 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
           style: const TextStyle(fontSize: 11),
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(6),
-              borderSide: BorderSide(color: isError ? cs.error : cs.outlineVariant),
+              borderSide: BorderSide(
+                color: isError ? cs.error : cs.outlineVariant,
+              ),
             ),
           ),
         ),
@@ -558,14 +679,21 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     );
   }
 
-  Widget _buildAutoField(String label, TextEditingController controller, List<String> options) {
+  Widget _buildAutoField(
+    String label,
+    TextEditingController controller,
+    List<String> options,
+  ) {
     final cs = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         Autocomplete<String>(
           initialValue: TextEditingValue(text: controller.text),
@@ -576,7 +704,9 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
           },
           onSelected: (selection) {
             controller.text = selection;
-            controller.selection = TextSelection.collapsed(offset: selection.length);
+            controller.selection = TextSelection.collapsed(
+              offset: selection.length,
+            );
           },
           fieldViewBuilder: (context, acController, focusNode, onSubmitted) {
             return TextField(
@@ -586,8 +716,13 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
               onChanged: (v) => controller.text = v,
               decoration: InputDecoration(
                 isDense: true,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-                border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(6),
+                ),
               ),
               onSubmitted: (_) => onSubmitted(),
             );
@@ -602,22 +737,32 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 child: SizedBox(
                   height: (opts.length * 32).clamp(0, 160).toDouble(),
                   child: SmoothScroll(
-                    builder: (context, scrollController, physics) => ListView.builder(
-                      controller: scrollController,
-                      physics: physics,
-                      padding: EdgeInsets.zero,
-                      itemCount: opts.length,
-                      itemBuilder: (context, index) {
-                        final option = opts.elementAt(index);
-                        return InkWell(
-                          onTap: () => onSelected(option),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                            child: Text(option, style: TextStyle(fontSize: 11, color: cs.onSurface)),
-                          ),
-                        );
-                      },
-                    ),
+                    builder: (context, scrollController, physics) =>
+                        ListView.builder(
+                          controller: scrollController,
+                          physics: physics,
+                          padding: EdgeInsets.zero,
+                          itemCount: opts.length,
+                          itemBuilder: (context, index) {
+                            final option = opts.elementAt(index);
+                            return InkWell(
+                              onTap: () => onSelected(option),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                child: Text(
+                                  option,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: cs.onSurface,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
                   ),
                 ),
               ),
@@ -645,11 +790,16 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: EdgeInsets.only(bottom: 2 * c),
-          child: Text('${Strings.t("rating")}: ${_rating / 2} / 5', style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant)),
+          child: Text(
+            '${Strings.t("rating")}: ${_rating / 2} / 5',
+            style: TextStyle(fontSize: 11 * c, color: cs.onSurfaceVariant),
+          ),
         ),
         Slider(
           value: _rating.toDouble(),
-          min: 0, max: 10, divisions: 10,
+          min: 0,
+          max: 10,
+          divisions: 10,
           onChanged: (v) => setState(() => _rating = v.round()),
         ),
       ],
@@ -671,28 +821,46 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(label, style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            label,
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         Wrap(
-          spacing: 4, runSpacing: 4,
+          spacing: 4,
+          runSpacing: 4,
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            ...values.map((v) => Chip(
-              label: Text(v, style: TextStyle(fontSize: 11, color: cs.onSurface)),
-              deleteIcon: Icon(Icons.close, size: 14, color: cs.onSurfaceVariant),
-              onDeleted: () => onChanged(values.where((x) => x != v).toList()),
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              labelPadding: const EdgeInsets.only(left: 4, right: 2),
-            )),
+            ...values.map(
+              (v) => Chip(
+                label: Text(
+                  v,
+                  style: TextStyle(fontSize: 11, color: cs.onSurface),
+                ),
+                deleteIcon: Icon(
+                  Icons.close,
+                  size: 14,
+                  color: cs.onSurfaceVariant,
+                ),
+                onDeleted: () =>
+                    onChanged(values.where((x) => x != v).toList()),
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                labelPadding: const EdgeInsets.only(left: 4, right: 2),
+              ),
+            ),
             if (showInput)
               _buildInlineChipInput(
                 controller: inputCtrl,
                 suggestions: suggestions,
                 currentValues: values,
                 onAdd: (v) {
-                  final parts = v.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+                  final parts = v
+                      .split(',')
+                      .map((s) => s.trim())
+                      .where((s) => s.isNotEmpty)
+                      .toList();
                   final newValues = List<String>.from(values);
                   var added = false;
                   for (final part in parts) {
@@ -713,7 +881,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
             if (!showInput)
               ActionChip(
                 avatar: Icon(Icons.add, size: 14, color: cs.primary),
-                label: Text(Strings.t('add'), style: TextStyle(fontSize: 11, color: cs.primary)),
+                label: Text(
+                  Strings.t('add'),
+                  style: TextStyle(fontSize: 11, color: cs.primary),
+                ),
                 onPressed: () => onShowInputChanged(true),
                 visualDensity: VisualDensity.compact,
                 materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -736,13 +907,17 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     return Autocomplete<String>(
       optionsBuilder: (textEditingValue) {
         final text = textEditingValue.text.toLowerCase();
-        if (text.isEmpty) return suggestions.where((s) => !currentValues.contains(s));
-        return suggestions.where((s) => !currentValues.contains(s) && s.toLowerCase().contains(text));
+        if (text.isEmpty)
+          return suggestions.where((s) => !currentValues.contains(s));
+        return suggestions.where(
+          (s) => !currentValues.contains(s) && s.toLowerCase().contains(text),
+        );
       },
       onSelected: (selection) => onAdd(selection),
       fieldViewBuilder: (context, acController, focusNode, onSubmitted) {
         return Container(
-          width: 140, height: 28,
+          width: 140,
+          height: 28,
           alignment: Alignment.centerLeft,
           child: TextField(
             controller: acController,
@@ -751,18 +926,28 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
             style: const TextStyle(fontSize: 11),
             decoration: InputDecoration(
               isDense: true,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              border: OutlineInputBorder(borderRadius: BorderRadius.circular(4)),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 6,
+                vertical: 2,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(4),
+              ),
               hintText: Strings.t('inputPlaceholder'),
-              hintStyle: TextStyle(fontSize: 11, color: cs.onSurfaceVariant.withValues(alpha: 0.5)),
+              hintStyle: TextStyle(
+                fontSize: 11,
+                color: cs.onSurfaceVariant.withValues(alpha: 0.5),
+              ),
               suffixIcon: IconButton(
                 icon: Icon(Icons.check, size: 14, color: cs.primary),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 onPressed: () {
                   final text = acController.text.trim();
-                  if (text.isNotEmpty) onAdd(text);
-                  else onCancel();
+                  if (text.isNotEmpty)
+                    onAdd(text);
+                  else
+                    onCancel();
                 },
               ),
             ),
@@ -790,8 +975,14 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                   return InkWell(
                     onTap: () => onSelected(option),
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                      child: Text(option, style: TextStyle(fontSize: 11, color: cs.onSurface)),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      child: Text(
+                        option,
+                        style: TextStyle(fontSize: 11, color: cs.onSurface),
+                      ),
                     ),
                   );
                 },
@@ -819,7 +1010,10 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         SizedBox(
           width: 56,
-          child: Text(Strings.t('star'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('star'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         Expanded(child: content),
       ],
@@ -833,9 +1027,16 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Row(
           children: [
-            Icon(_showAdvanced ? Icons.expand_less : Icons.expand_more, size: 14, color: cs.onSurfaceVariant),
+            Icon(
+              _showAdvanced ? Icons.expand_less : Icons.expand_more,
+              size: 14,
+              color: cs.onSurfaceVariant,
+            ),
             SizedBox(width: 4),
-            Text(Strings.t('advanced'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+            Text(
+              Strings.t('advanced'),
+              style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+            ),
           ],
         ),
       ),
@@ -848,16 +1049,29 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 2),
-          child: Text(Strings.t('define'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('define'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         DropdownButtonFormField<String>(
           value: _define,
-          items: ['item', 'dir', 'hide'].map((v) => DropdownMenuItem(value: v, child: Text(v, style: const TextStyle(fontSize: 11)))).toList(),
+          items: ['item', 'dir', 'hide']
+              .map(
+                (v) => DropdownMenuItem(
+                  value: v,
+                  child: Text(v, style: const TextStyle(fontSize: 11)),
+                ),
+              )
+              .toList(),
           onChanged: (v) => setState(() => _define = v ?? 'item'),
           isDense: true,
           decoration: InputDecoration(
             isDense: true,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 10,
+              vertical: 8,
+            ),
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(6)),
           ),
         ),
@@ -865,13 +1079,20 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     );
   }
 
-  Widget _buildReferenceSection(BuildContext context, double c, ColorScheme cs) {
+  Widget _buildReferenceSection(
+    BuildContext context,
+    double c,
+    ColorScheme cs,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
           padding: const EdgeInsets.only(bottom: 4),
-          child: Text(Strings.t('referenceSection'), style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant)),
+          child: Text(
+            Strings.t('referenceSection'),
+            style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+          ),
         ),
         ReferenceEditor(
           state: widget.state,

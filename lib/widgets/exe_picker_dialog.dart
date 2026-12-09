@@ -123,7 +123,10 @@ class _ExePickerDialogState extends State<ExePickerDialog> {
           return ListTile(
             dense: true,
             leading: const Icon(Icons.apps, size: 18),
-            title: Text(record.displayName, style: const TextStyle(fontSize: 13)),
+            title: Text(
+              record.displayName,
+              style: const TextStyle(fontSize: 13),
+            ),
             subtitle: Text(
               record.path,
               style: TextStyle(fontSize: 10, color: Colors.grey.shade500),

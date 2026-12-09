@@ -46,10 +46,10 @@ class SubprojectEntry {
   }
 
   Map<String, dynamic> toJson() => {
-        'path': path,
-        'relativePath': relativePath,
-        'title': title,
-        if (type.isNotEmpty) 'type': type,
-        if (uuid != null && uuid!.isNotEmpty) 'uuid': uuid,
-      };
+    'path': path,
+    'relativePath': relativePath,
+    'title': title,
+    if (type.isNotEmpty) 'type': type,
+    if (uuid != null && uuid!.isNotEmpty) 'uuid': uuid,
+  };
 }

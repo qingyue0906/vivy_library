@@ -29,13 +29,9 @@ class _AudioChoice {
   final _AudioChoiceKind kind;
   final int? index;
 
-  const _AudioChoice.auto()
-      : kind = _AudioChoiceKind.auto,
-        index = null;
+  const _AudioChoice.auto() : kind = _AudioChoiceKind.auto, index = null;
   const _AudioChoice.track(this.index) : kind = _AudioChoiceKind.track;
-  const _AudioChoice.off()
-      : kind = _AudioChoiceKind.off,
-        index = null;
+  const _AudioChoice.off() : kind = _AudioChoiceKind.off, index = null;
 }
 
 class VideoPlayerPage extends StatefulWidget {
@@ -56,8 +52,7 @@ class VideoPlayerPage extends StatefulWidget {
   State<VideoPlayerPage> createState() => _VideoPlayerPageState();
 }
 
-class _VideoPlayerPageState extends State<VideoPlayerPage>
-    with WindowListener {
+class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
   late final FvpPlayer player;
 
   late int _currentIndex;
@@ -147,11 +142,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     if (widget.initialPlaylistWidth != null) {
       _playlistWidth = widget.initialPlaylistWidth!;
     } else {
-      SettingsService.loadPlayerPlaylistWidth()
-          .then((v) => setState(() => _playlistWidth = v));
+      SettingsService.loadPlayerPlaylistWidth().then(
+        (v) => setState(() => _playlistWidth = v),
+      );
     }
-    windowManager.isMaximized()
-        .then((v) => setState(() => _isMaximized = v));
+    windowManager.isMaximized().then((v) => setState(() => _isMaximized = v));
     // 载入并应用持久化的音量与静音状态。
     () async {
       _volume = await SettingsService.loadPlayerVolume();
@@ -283,20 +278,22 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   /// 文件夹节点始终按名称排序（无 size/date），仅文件按所选字段/升降序排。
   /// 重排后定位回当前播放项，避免播放被打断。
   void _applySort() {
-    final playingPath = (_currentIndex >= 0 &&
-            _currentIndex < widget.playlist.entries.length)
+    final playingPath =
+        (_currentIndex >= 0 && _currentIndex < widget.playlist.entries.length)
         ? widget.playlist.entries[_currentIndex].path
         : null;
-    widget.playlist.entries.sort((a, b) => comparePlaylistEntries(
-          nameA: a.name,
-          sizeA: a.sizeInBytes,
-          dateA: a.modifiedTime,
-          nameB: b.name,
-          sizeB: b.sizeInBytes,
-          dateB: b.modifiedTime,
-          field: _sortField,
-          order: _sortOrder,
-        ));
+    widget.playlist.entries.sort(
+      (a, b) => comparePlaylistEntries(
+        nameA: a.name,
+        sizeA: a.sizeInBytes,
+        dateA: a.modifiedTime,
+        nameB: b.name,
+        sizeB: b.sizeInBytes,
+        dateB: b.modifiedTime,
+        field: _sortField,
+        order: _sortOrder,
+      ),
+    );
     for (final root in widget.playlist.tree) {
       _sortTree(root);
     }
@@ -309,17 +306,21 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   }
 
   void _sortTree(VideoFolderNode node) {
-    node.files.sort((a, b) => comparePlaylistEntries(
-          nameA: a.name,
-          sizeA: a.sizeInBytes,
-          dateA: a.modifiedTime,
-          nameB: b.name,
-          sizeB: b.sizeInBytes,
-          dateB: b.modifiedTime,
-          field: _sortField,
-          order: _sortOrder,
-        ));
-    node.children.sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+    node.files.sort(
+      (a, b) => comparePlaylistEntries(
+        nameA: a.name,
+        sizeA: a.sizeInBytes,
+        dateA: a.modifiedTime,
+        nameB: b.name,
+        sizeB: b.sizeInBytes,
+        dateB: b.modifiedTime,
+        field: _sortField,
+        order: _sortOrder,
+      ),
+    );
+    node.children.sort(
+      (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
     for (final c in node.children) {
       _sortTree(c);
     }
@@ -329,7 +330,8 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     // 过滤打开瞬间的误触发：播放器有时在 open 后会立刻发一次 completed，
     // 此时播放位置仍接近 0，并非真正播完。若据此自动下一集，会跳到错误的视频
     // （到列表末尾时还会回绕到第一个）。仅当打开已超过 1.5s 且确有播放进度时才视为有效。
-    final justOpened = _lastOpenAt != null &&
+    final justOpened =
+        _lastOpenAt != null &&
         DateTime.now().difference(_lastOpenAt!) <
             const Duration(milliseconds: 1500);
     if (justOpened || player.state.position < const Duration(seconds: 1)) {
@@ -410,7 +412,8 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
   }
 
   void _cycleRepeat() {
-    _repeat = _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
+    _repeat =
+        _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
     setState(() {});
   }
 
@@ -820,7 +823,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                 padding: const EdgeInsets.only(left: 12),
                 child: Row(
                   children: [
-                    Icon(Icons.play_circle_outline, size: 16, color: cs.primary),
+                    Icon(
+                      Icons.play_circle_outline,
+                      size: 16,
+                      color: cs.primary,
+                    ),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
@@ -872,7 +879,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: _isFullscreen ? Strings.t('exitFullscreen') : Strings.t('fullscreen'),
+          tooltip: _isFullscreen
+              ? Strings.t('exitFullscreen')
+              : Strings.t('fullscreen'),
           onPressed: _toggleFullscreen,
         ),
         IconButton(
@@ -929,9 +938,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
     final Color iconColor = overlay ? Colors.white : cs.onSurface;
     return Container(
       decoration: BoxDecoration(
-        color: overlay
-            ? Colors.black.withValues(alpha: 0.82)
-            : cs.surface,
+        color: overlay ? Colors.black.withValues(alpha: 0.82) : cs.surface,
         border: overlay
             ? null
             : Border(top: BorderSide(color: cs.outlineVariant)),
@@ -1008,9 +1015,11 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                   onPressed: () => setState(() => _showSettings = true),
                 ),
                 IconButton(
-                  icon: Icon(_showPlaylist
-                      ? Icons.playlist_add_check
-                      : Icons.playlist_play),
+                  icon: Icon(
+                    _showPlaylist
+                        ? Icons.playlist_add_check
+                        : Icons.playlist_play,
+                  ),
                   color: iconColor,
                   tooltip: Strings.t('playlist'),
                   onPressed: () {
@@ -1043,7 +1052,9 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       mainAxisSize: MainAxisSize.min,
       children: [
         IconButton(
-          icon: Icon(_muted || _volume == 0 ? Icons.volume_off : Icons.volume_up),
+          icon: Icon(
+            _muted || _volume == 0 ? Icons.volume_off : Icons.volume_up,
+          ),
           color: iconColor,
           tooltip: Strings.t('mute'),
           onPressed: _toggleMute,
@@ -1133,54 +1144,61 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       itemBuilder: (ctx) {
         final items = <PopupMenuEntry<_AudioChoice>>[];
         // Auto：默认首条音轨（无内嵌时即外置首条）。
-        final autoChecked = hasAny && !player.audioDisabled && player.activeAudioIndex == null;
-        items.add(PopupMenuItem<_AudioChoice>(
-          value: const _AudioChoice.auto(),
-          child: Row(
-            children: [
-              if (autoChecked) ...[
-                const Icon(Icons.check, size: 16),
-                const SizedBox(width: 4),
+        final autoChecked =
+            hasAny && !player.audioDisabled && player.activeAudioIndex == null;
+        items.add(
+          PopupMenuItem<_AudioChoice>(
+            value: const _AudioChoice.auto(),
+            child: Row(
+              children: [
+                if (autoChecked) ...[
+                  const Icon(Icons.check, size: 16),
+                  const SizedBox(width: 4),
+                ],
+                Text(Strings.t('audioAuto')),
               ],
-              Text(Strings.t('audioAuto')),
-            ],
+            ),
           ),
-        ));
+        );
         // 各音轨（内嵌 / 外置）。
         for (final t in tracks) {
           final selected =
               !player.audioDisabled && player.activeAudioIndex == t.index;
-          items.add(PopupMenuItem<_AudioChoice>(
-            value: _AudioChoice.track(t.index),
+          items.add(
+            PopupMenuItem<_AudioChoice>(
+              value: _AudioChoice.track(t.index),
+              child: Row(
+                children: [
+                  if (selected) ...[
+                    const Icon(Icons.check, size: 16),
+                    const SizedBox(width: 4),
+                  ],
+                  Expanded(
+                    child: Text(
+                      t.label.isNotEmpty ? t.label : 'Track ${t.index}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        }
+        // 关闭音频。
+        items.add(
+          PopupMenuItem<_AudioChoice>(
+            value: const _AudioChoice.off(),
             child: Row(
               children: [
-                if (selected) ...[
+                if (player.audioDisabled) ...[
                   const Icon(Icons.check, size: 16),
                   const SizedBox(width: 4),
                 ],
-                Expanded(
-                  child: Text(
-                    t.label.isNotEmpty ? t.label : 'Track ${t.index}',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+                Text(Strings.t('audioOff')),
               ],
             ),
-          ));
-        }
-        // 关闭音频。
-        items.add(PopupMenuItem<_AudioChoice>(
-          value: const _AudioChoice.off(),
-          child: Row(
-            children: [
-              if (player.audioDisabled) ...[
-                const Icon(Icons.check, size: 16),
-                const SizedBox(width: 4),
-              ],
-              Text(Strings.t('audioOff')),
-            ],
           ),
-        ));
+        );
         return items;
       },
       onSelected: (choice) {
@@ -1205,10 +1223,7 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       enabled: tracks.isNotEmpty || true,
       itemBuilder: (ctx) {
         return [
-          PopupMenuItem<int?>(
-            value: null,
-            child: const Text('Off'),
-          ),
+          PopupMenuItem<int?>(value: null, child: const Text('Off')),
           if (tracks.isNotEmpty)
             PopupMenuItem<int?>(
               value: tracks.first.index,
@@ -1362,7 +1377,10 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                 ? Center(
                     child: Text(
                       Strings.t('playListEmpty'),
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12),
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
                     ),
                   )
                 : NotificationListener<ScrollNotification>(
@@ -1377,35 +1395,38 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
                         controller: _playlistScrollController,
                         builder: (context, controller, physics) =>
                             ListView.builder(
-                          controller: controller,
-                          physics: physics,
-                          padding: const EdgeInsets.symmetric(vertical: 4),
-                          itemCount: _visibleItems().length,
-                          itemBuilder: (context, index) {
-                            final item = _visibleItems()[index];
-                            if (item.isFolder) {
-                              return _buildFolderItem(
-                                item.folder!,
-                                cs,
-                                item.depth,
-                                item.hasKids,
-                                item.expanded,
-                              );
-                            }
-                            final f = item.file!;
-                            final gi = _entryIndex[f.path] ?? -1;
-                            final isCurrent = gi == _currentIndex && f.isVideo;
-                            return _FileLeaf(
-                              key: ValueKey(f.path),
-                              entry: f,
-                              cs: cs,
-                              depth: item.depth,
-                              isCurrent: isCurrent,
-                              displayName: item.displayName,
-                              onTap: f.isVideo ? () => _playIndex(gi) : null,
-                            );
-                          },
-                        ),
+                              controller: controller,
+                              physics: physics,
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              itemCount: _visibleItems().length,
+                              itemBuilder: (context, index) {
+                                final item = _visibleItems()[index];
+                                if (item.isFolder) {
+                                  return _buildFolderItem(
+                                    item.folder!,
+                                    cs,
+                                    item.depth,
+                                    item.hasKids,
+                                    item.expanded,
+                                  );
+                                }
+                                final f = item.file!;
+                                final gi = _entryIndex[f.path] ?? -1;
+                                final isCurrent =
+                                    gi == _currentIndex && f.isVideo;
+                                return _FileLeaf(
+                                  key: ValueKey(f.path),
+                                  entry: f,
+                                  cs: cs,
+                                  depth: item.depth,
+                                  isCurrent: isCurrent,
+                                  displayName: item.displayName,
+                                  onTap: f.isVideo
+                                      ? () => _playIndex(gi)
+                                      : null,
+                                );
+                              },
+                            ),
                       ),
                     ),
                   ),
@@ -1428,13 +1449,13 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
       key: ValueKey('folder:${node.path}'),
       onTap: hasKids
           ? () => setState(() {
-                if (expanded) {
-                  _expanded.remove(node.path);
-                } else {
-                  _expanded.add(node.path);
-                }
-                _flatDirty = true;
-              })
+              if (expanded) {
+                _expanded.remove(node.path);
+              } else {
+                _expanded.add(node.path);
+              }
+              _flatDirty = true;
+            })
           : null,
       child: Container(
         padding: EdgeInsets.only(
@@ -1488,17 +1509,19 @@ class _VideoPlayerPageState extends State<VideoPlayerPage>
           filesOf: (n) => n.files,
         );
         if (leaf != null) {
-          list.add(_FlatItem.collapsedFile(
-            leaf,
-            depth,
-            collapsedPath(
-              node,
-              childrenOf: (n) => n.children,
-              filesOf: (n) => n.files,
-              nameOf: (n) => n.name,
-              fileNameOf: (f) => f.name,
-            )!,
-          ));
+          list.add(
+            _FlatItem.collapsedFile(
+              leaf,
+              depth,
+              collapsedPath(
+                node,
+                childrenOf: (n) => n.children,
+                filesOf: (n) => n.files,
+                nameOf: (n) => n.name,
+                fileNameOf: (f) => f.name,
+              )!,
+            ),
+          );
           return;
         }
       }
@@ -1600,22 +1623,22 @@ class _FlatItem {
   final String? displayName;
 
   _FlatItem.folder(this.folder, this.depth, this.expanded, this.hasKids)
-      : isFolder = true,
-        file = null,
-        displayName = null;
+    : isFolder = true,
+      file = null,
+      displayName = null;
 
   _FlatItem.file(this.file, this.depth)
-      : isFolder = false,
-        folder = null,
-        expanded = false,
-        hasKids = false,
-        displayName = null;
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false,
+      displayName = null;
 
   _FlatItem.collapsedFile(this.file, this.depth, this.displayName)
-      : isFolder = false,
-        folder = null,
-        expanded = false,
-        hasKids = false;
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false;
 }
 
 /// 播放列表中的单个文件叶（视频可点击播放；非视频灰显）。
@@ -1695,75 +1718,79 @@ class _FileLeafState extends State<_FileLeaf> {
       child: InkWell(
         onTap: widget.onTap,
         child: Container(
-        decoration: isCurrent
-            ? BoxDecoration(
-                border: Border(
-                  left: BorderSide(color: cs.primary, width: 3),
-                ),
-                color: cs.primary.withValues(alpha: 0.16),
-              )
-            : null,
-        padding: EdgeInsets.only(
-          left: 8.0 + widget.depth * 14 + 14,
-          right: 8,
-          top: 6,
-          bottom: 6,
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              playable ? Icons.movie : Icons.insert_drive_file,
-              size: 15,
-              color: playable
-                  ? (isCurrent ? cs.primary : cs.onSurfaceVariant)
-                  : cs.onSurfaceVariant.withValues(alpha: 0.6),
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    displayName != null
-                        ? ellipsizePathMiddle(displayName)
-                        : f.name,
-                    style: TextStyle(
-                      fontSize: 12,
-                      color: playable
-                          ? (isCurrent ? cs.primary : cs.onSurface)
-                          : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (playable) ...[
-                    const SizedBox(height: 3),
-                    Text(
-                      _metaLine(f),
-                      style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      '${f.meta?.durationText ?? '--'} · ${f.sizeText} · ${f.dateText}',
-                      style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ] else
-                    Text(
-                      '${f.sizeText} · ${f.dateText}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: cs.onSurfaceVariant.withValues(alpha: 0.6),
-                      ),
-                    ),
-                ],
+          decoration: isCurrent
+              ? BoxDecoration(
+                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
+                  color: cs.primary.withValues(alpha: 0.16),
+                )
+              : null,
+          padding: EdgeInsets.only(
+            left: 8.0 + widget.depth * 14 + 14,
+            right: 8,
+            top: 6,
+            bottom: 6,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                playable ? Icons.movie : Icons.insert_drive_file,
+                size: 15,
+                color: playable
+                    ? (isCurrent ? cs.primary : cs.onSurfaceVariant)
+                    : cs.onSurfaceVariant.withValues(alpha: 0.6),
               ),
-            ),
-            if (isCurrent)
-              const Icon(Icons.volume_up, size: 14, color: Colors.blue),
-          ],
-        ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      displayName != null
+                          ? ellipsizePathMiddle(displayName)
+                          : f.name,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: playable
+                            ? (isCurrent ? cs.primary : cs.onSurface)
+                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    if (playable) ...[
+                      const SizedBox(height: 3),
+                      Text(
+                        _metaLine(f),
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      const SizedBox(height: 1),
+                      Text(
+                        '${f.meta?.durationText ?? '--'} · ${f.sizeText} · ${f.dateText}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: cs.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ] else
+                      Text(
+                        '${f.sizeText} · ${f.dateText}',
+                        style: TextStyle(
+                          fontSize: 10,
+                          color: cs.onSurfaceVariant.withValues(alpha: 0.6),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              if (isCurrent)
+                const Icon(Icons.volume_up, size: 14, color: Colors.blue),
+            ],
+          ),
         ),
       ),
     );
@@ -1805,12 +1832,7 @@ class _ResizeHandleState extends State<_ResizeHandle> {
         cursor: SystemMouseCursors.resizeLeftRight,
         child: SizedBox(
           width: 5,
-          child: Center(
-            child: Container(
-              width: 1,
-              color: cs.outlineVariant,
-            ),
-          ),
+          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
         ),
       ),
     );
@@ -1826,10 +1848,13 @@ class _ProgressSlider extends StatefulWidget {
   final bool freeze;
   final bool overlay;
 
-  const _ProgressSlider(this.player, this.cs,
-      {this.showMilliseconds = false,
-      this.freeze = false,
-      this.overlay = false});
+  const _ProgressSlider(
+    this.player,
+    this.cs, {
+    this.showMilliseconds = false,
+    this.freeze = false,
+    this.overlay = false,
+  });
 
   @override
   State<_ProgressSlider> createState() => _ProgressSliderState();
@@ -1849,7 +1874,8 @@ class _ProgressSliderState extends State<_ProgressSlider> {
     _position = widget.player.state.position;
     _duration = widget.player.state.duration;
     _posSub = widget.player.positionStream.listen((p) {
-      if (!_dragging && mounted && !widget.freeze) setState(() => _position = p);
+      if (!_dragging && mounted && !widget.freeze)
+        setState(() => _position = p);
     });
     _durSub = widget.player.durationStream.listen((d) {
       if (mounted && !widget.freeze) setState(() => _duration = d);
@@ -1866,14 +1892,17 @@ class _ProgressSliderState extends State<_ProgressSlider> {
   @override
   Widget build(BuildContext context) {
     final duration = _duration;
-    final position =
-        _dragging ? Duration(seconds: _dragValue.round()) : _position;
+    final position = _dragging
+        ? Duration(seconds: _dragValue.round())
+        : _position;
     final max = duration.inSeconds.toDouble();
     final value = max > 0
         ? position.inSeconds.toDouble().clamp(0, max).toDouble()
         : 0.0;
     // 全屏浮层背景为深色 → 用白色；窗口模式跟随主题(surface)，用 onSurfaceVariant 保证亮色下可读。
-    final timeColor = widget.overlay ? Colors.white70 : widget.cs.onSurfaceVariant;
+    final timeColor = widget.overlay
+        ? Colors.white70
+        : widget.cs.onSurfaceVariant;
     return Row(
       children: [
         Text(

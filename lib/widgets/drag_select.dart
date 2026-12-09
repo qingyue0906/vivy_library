@@ -24,7 +24,8 @@ class DragSelectItem extends StatelessWidget {
   });
 
   /// 是否按住 Ctrl/Shift/Alt/Meta 修饰键。
-  static bool get _hasModifier => HardwareKeyboard.instance.isControlPressed ||
+  static bool get _hasModifier =>
+      HardwareKeyboard.instance.isControlPressed ||
       HardwareKeyboard.instance.isShiftPressed ||
       HardwareKeyboard.instance.isAltPressed ||
       HardwareKeyboard.instance.isMetaPressed;

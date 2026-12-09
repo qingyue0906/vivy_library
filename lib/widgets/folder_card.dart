@@ -134,7 +134,8 @@ class _FolderCardState extends State<FolderCard> {
         ? selectedColor
         : (_isHovered ? hoverColor : cs.outlineVariant);
     return GestureDetector(
-      onSecondaryTapUp: (details) => widget.onRightClick(details.globalPosition),
+      onSecondaryTapUp: (details) =>
+          widget.onRightClick(details.globalPosition),
       child: MouseRegion(
         onEnter: (_) => setState(() => _isHovered = true),
         onExit: (_) => setState(() => _isHovered = false),

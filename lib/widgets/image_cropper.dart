@@ -114,10 +114,22 @@ class ImageCropperState extends State<ImageCropper> {
 
   double _distToEdge(Offset pos, String edge) {
     final (p1, p2) = switch (edge) {
-      't' => (Offset(_cropRect.left, _cropRect.top), Offset(_cropRect.right, _cropRect.top)),
-      'b' => (Offset(_cropRect.left, _cropRect.bottom), Offset(_cropRect.right, _cropRect.bottom)),
-      'l' => (Offset(_cropRect.left, _cropRect.top), Offset(_cropRect.left, _cropRect.bottom)),
-      'r' => (Offset(_cropRect.right, _cropRect.top), Offset(_cropRect.right, _cropRect.bottom)),
+      't' => (
+        Offset(_cropRect.left, _cropRect.top),
+        Offset(_cropRect.right, _cropRect.top),
+      ),
+      'b' => (
+        Offset(_cropRect.left, _cropRect.bottom),
+        Offset(_cropRect.right, _cropRect.bottom),
+      ),
+      'l' => (
+        Offset(_cropRect.left, _cropRect.top),
+        Offset(_cropRect.left, _cropRect.bottom),
+      ),
+      'r' => (
+        Offset(_cropRect.right, _cropRect.top),
+        Offset(_cropRect.right, _cropRect.bottom),
+      ),
       _ => (Offset.zero, Offset.zero),
     };
     final dx = p2.dx - p1.dx;
@@ -131,19 +143,44 @@ class ImageCropperState extends State<ImageCropper> {
   }
 
   Rect _dragCrop(Offset delta, String handle, Rect current) {
-    double l = current.left, t = current.top, r = current.right, b = current.bottom;
+    double l = current.left,
+        t = current.top,
+        r = current.right,
+        b = current.bottom;
     switch (handle) {
-      case 'tl': l += delta.dx; t += delta.dy;
-      case 'tr': r += delta.dx; t += delta.dy;
-      case 'bl': l += delta.dx; b += delta.dy;
-      case 'br': r += delta.dx; b += delta.dy;
-      case 't': t += delta.dy;
-      case 'b': b += delta.dy;
-      case 'l': l += delta.dx;
-      case 'r': r += delta.dx;
+      case 'tl':
+        l += delta.dx;
+        t += delta.dy;
+      case 'tr':
+        r += delta.dx;
+        t += delta.dy;
+      case 'bl':
+        l += delta.dx;
+        b += delta.dy;
+      case 'br':
+        r += delta.dx;
+        b += delta.dy;
+      case 't':
+        t += delta.dy;
+      case 'b':
+        b += delta.dy;
+      case 'l':
+        l += delta.dx;
+      case 'r':
+        r += delta.dx;
     }
-    if (r - l < _minCrop) { if (handle == 'tr' || handle == 'r' || handle == 'br') r = l + _minCrop; else l = r - _minCrop; }
-    if (b - t < _minCrop) { if (handle == 'br' || handle == 'b' || handle == 'bl') b = t + _minCrop; else t = b - _minCrop; }
+    if (r - l < _minCrop) {
+      if (handle == 'tr' || handle == 'r' || handle == 'br')
+        r = l + _minCrop;
+      else
+        l = r - _minCrop;
+    }
+    if (b - t < _minCrop) {
+      if (handle == 'br' || handle == 'b' || handle == 'bl')
+        b = t + _minCrop;
+      else
+        t = b - _minCrop;
+    }
     return Rect.fromLTRB(l, t, r, b);
   }
 
@@ -152,18 +189,37 @@ class ImageCropperState extends State<ImageCropper> {
     final displayRect = _imageDisplayRect();
     final scaleX = _image!.width / displayRect.width;
     final scaleY = _image!.height / displayRect.height;
-    final srcRect = Rect.fromLTWH(
-      (_cropRect.left - displayRect.left) * scaleX,
-      (_cropRect.top - displayRect.top) * scaleY,
-      _cropRect.width * scaleX,
-      _cropRect.height * scaleY,
-    ).intersect(Rect.fromLTWH(0, 0, _image!.width.toDouble(), _image!.height.toDouble()));
+    final srcRect =
+        Rect.fromLTWH(
+          (_cropRect.left - displayRect.left) * scaleX,
+          (_cropRect.top - displayRect.top) * scaleY,
+          _cropRect.width * scaleX,
+          _cropRect.height * scaleY,
+        ).intersect(
+          Rect.fromLTWH(
+            0,
+            0,
+            _image!.width.toDouble(),
+            _image!.height.toDouble(),
+          ),
+        );
 
     final recorder = ui.PictureRecorder();
-    final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, srcRect.width, srcRect.height));
-    canvas.drawImageRect(_image!, srcRect, Rect.fromLTWH(0, 0, srcRect.width, srcRect.height), Paint());
+    final canvas = Canvas(
+      recorder,
+      Rect.fromLTWH(0, 0, srcRect.width, srcRect.height),
+    );
+    canvas.drawImageRect(
+      _image!,
+      srcRect,
+      Rect.fromLTWH(0, 0, srcRect.width, srcRect.height),
+      Paint(),
+    );
     final picture = recorder.endRecording();
-    final img = await picture.toImage(srcRect.width.toInt(), srcRect.height.toInt());
+    final img = await picture.toImage(
+      srcRect.width.toInt(),
+      srcRect.height.toInt(),
+    );
     final byteData = await img.toByteData(format: ui.ImageByteFormat.png);
     return byteData!.buffer.asUint8List();
   }
@@ -173,18 +229,21 @@ class ImageCropperState extends State<ImageCropper> {
     final cs = Theme.of(context).colorScheme;
     if (_loading) {
       return SizedBox(
-        width: widget.width, height: widget.height,
+        width: widget.width,
+        height: widget.height,
         child: const Center(child: CircularProgressIndicator()),
       );
     }
     if (_image == null) {
       return SizedBox(
-        width: widget.width, height: widget.height,
+        width: widget.width,
+        height: widget.height,
         child: Center(child: Text(Strings.t('imageLoadFailed'))),
       );
     }
     return SizedBox(
-      width: widget.width, height: widget.height,
+      width: widget.width,
+      height: widget.height,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(4),
         child: GestureDetector(
@@ -272,5 +331,7 @@ class _CropPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_CropPainter old) =>
-      old.image != image || old.displayRect != displayRect || old.cropRect != cropRect;
+      old.image != image ||
+      old.displayRect != displayRect ||
+      old.cropRect != cropRect;
 }

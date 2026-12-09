@@ -41,16 +41,16 @@ class _SourceAttachmentPickerDialogState
     // 几十毫秒的事，没必要转圈。同步也是本项目的既定做法，见
     // [SourceService.listAttachmentRels] 的说明。
     final excluded = widget.exclude.toSet();
-    _candidates = SourceService.listAttachmentRels(widget.itemPath)
-        .where((rel) => !excluded.contains(rel))
-        .toList(growable: false);
+    _candidates = SourceService.listAttachmentRels(
+      widget.itemPath,
+    ).where((rel) => !excluded.contains(rel)).toList(growable: false);
   }
 
   /// 列表里显示的名字：去掉 `files/` 前缀（子目录保留，便于区分同名文件）。
   static String _displayName(String rel) =>
       rel.startsWith('${SourceService.filesDirName}/')
-          ? rel.substring(SourceService.filesDirName.length + 1)
-          : rel;
+      ? rel.substring(SourceService.filesDirName.length + 1)
+      : rel;
 
   void _toggle(String rel) {
     setState(() {
@@ -85,7 +85,9 @@ class _SourceAttachmentPickerDialogState
                       child: Text(
                         Strings.t('srcPickAttachmentEmpty'),
                         style: TextStyle(
-                            fontSize: 12, color: cs.onSurfaceVariant),
+                          fontSize: 12,
+                          color: cs.onSurfaceVariant,
+                        ),
                       ),
                     )
                   : SmoothScroll(
@@ -117,8 +119,10 @@ class _SourceAttachmentPickerDialogState
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context),
-          child:
-              Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+          child: Text(
+            Strings.t('cancel'),
+            style: const TextStyle(fontSize: 12),
+          ),
         ),
         FilledButton(
           onPressed: () {

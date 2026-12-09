@@ -12,7 +12,6 @@ class DirectFile {
     required this.modifiedTime,
   });
 
-  String get extension => name.contains('.')
-      ? name.split('.').last.toLowerCase()
-      : '';
+  String get extension =>
+      name.contains('.') ? name.split('.').last.toLowerCase() : '';
 }

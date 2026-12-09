@@ -35,8 +35,7 @@ class EbookReaderPage extends StatefulWidget {
   State<EbookReaderPage> createState() => _EbookReaderPageState();
 }
 
-class _EbookReaderPageState extends State<EbookReaderPage>
-    with WindowListener {
+class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
   late int _bookIndex;
   EbookBook? _book;
   bool _loadingBook = false;
@@ -102,9 +101,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
     _showToc = SettingsService.loadEbookShowTocSync();
     _bookIndex = widget.initialIndex.clamp(
       0,
-      widget.playlist.entries.isEmpty
-          ? 0
-          : widget.playlist.entries.length - 1,
+      widget.playlist.entries.isEmpty ? 0 : widget.playlist.entries.length - 1,
     );
     _loadBook(_bookIndex);
     for (final root in widget.playlist.tree) {
@@ -231,16 +228,19 @@ class _EbookReaderPageState extends State<EbookReaderPage>
       );
 
   Map<String, Style> _htmlStyle() => {
-        'body': Style(
-          fontSize: FontSize(_fontSize),
-          color: _fgColor,
-          margin: Margins.zero,
-        ),
-        'p': Style(margin: Margins.only(bottom: 8), lineHeight: LineHeight(_lineHeight)),
-        'li': Style(lineHeight: LineHeight(_lineHeight)),
-        'a': Style(color: Colors.blueAccent),
-        'img': Style(margin: Margins.symmetric(vertical: 6)),
-      };
+    'body': Style(
+      fontSize: FontSize(_fontSize),
+      color: _fgColor,
+      margin: Margins.zero,
+    ),
+    'p': Style(
+      margin: Margins.only(bottom: 8),
+      lineHeight: LineHeight(_lineHeight),
+    ),
+    'li': Style(lineHeight: LineHeight(_lineHeight)),
+    'a': Style(color: Colors.blueAccent),
+    'img': Style(margin: Margins.symmetric(vertical: 6)),
+  };
 
   // ===== 翻页导航 =====
 
@@ -331,8 +331,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
   }
 
   void _first() => _jumpToChapter(0);
-  void _last() =>
-      _jumpToChapter((_book?.chapters.length ?? 1) - 1);
+  void _last() => _jumpToChapter((_book?.chapters.length ?? 1) - 1);
 
   // ===== txt 分页（TextPainter 测量）=====
 
@@ -371,17 +370,18 @@ class _EbookReaderPageState extends State<EbookReaderPage>
     if (idx < 0) return TextSpan(text: text, style: _textStyle());
     while (idx >= 0) {
       if (idx > start) {
-        children.add(TextSpan(
-          text: text.substring(start, idx),
-          style: _textStyle(),
-        ));
+        children.add(
+          TextSpan(text: text.substring(start, idx), style: _textStyle()),
+        );
       }
-      children.add(TextSpan(
-        text: text.substring(idx, (idx + q.length).clamp(0, text.length)),
-        style: _textStyle().copyWith(
-          backgroundColor: Colors.yellow.withValues(alpha: 0.5),
+      children.add(
+        TextSpan(
+          text: text.substring(idx, (idx + q.length).clamp(0, text.length)),
+          style: _textStyle().copyWith(
+            backgroundColor: Colors.yellow.withValues(alpha: 0.5),
+          ),
         ),
-      ));
+      );
       start = idx + q.length;
       idx = lower.indexOf(ql, start);
     }
@@ -422,11 +422,13 @@ class _EbookReaderPageState extends State<EbookReaderPage>
       while (idx >= 0) {
         final start = (idx - 20).clamp(0, t.length);
         final end = (idx + query.length + 20).clamp(0, t.length);
-        _results.add(_SearchResult(
-          chapterIndex: i,
-          charOffset: idx,
-          snippet: t.substring(start, end),
-        ));
+        _results.add(
+          _SearchResult(
+            chapterIndex: i,
+            charOffset: idx,
+            snippet: t.substring(start, end),
+          ),
+        );
         idx = t.toLowerCase().indexOf(lower, idx + query.length);
       }
     }
@@ -564,8 +566,6 @@ class _EbookReaderPageState extends State<EbookReaderPage>
 
   // ===== pdf 页面图片 =====
 
-
-
   Widget _pdfImage(int pageNumber, double width) {
     final doc = _book!.pdfDoc as PdfDocument;
     // pdfrx 的 PdfPageView 按给定宽度渲染整页（自动处理 dpr 与内部位图缓存），
@@ -573,10 +573,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
     return InteractiveViewer(
       child: SizedBox(
         width: width,
-        child: PdfPageView(
-          document: doc,
-          pageNumber: pageNumber,
-        ),
+        child: PdfPageView(document: doc, pageNumber: pageNumber),
       ),
     );
   }
@@ -683,7 +680,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
                   textAlign: TextAlign.center,
                 ),
                 const SizedBox(height: 12),
-                FilledButton(onPressed: _close, child: Text(Strings.t('closeReader'))),
+                FilledButton(
+                  onPressed: _close,
+                  child: Text(Strings.t('closeReader')),
+                ),
               ],
             ),
           ),
@@ -720,47 +720,52 @@ class _EbookReaderPageState extends State<EbookReaderPage>
   // ----- TXT 翻页 -----
 
   Widget _buildTxtPaginated(ColorScheme cs) {
-    return LayoutBuilder(builder: (ctx, cons) {
-      final w = cons.maxWidth - _pageMargin * 2;
-      final h = cons.maxHeight - 24;
-      final sig =
-          '$_chapterIndex|$_fontSize|$_lineHeight|$_pageMargin|$_justify|$w|$h';
-      if (sig != _pageSig) {
-        _pageSig = sig;
-        final text = _book!.chapters[_chapterIndex].text ?? '';
-        _pages = _paginateText(text, w, h);
-        if (_pageIndex >= _pages.length) _pageIndex = _pages.length - 1;
-        if (_pageIndex < 0) _pageIndex = 0;
-        if (_pendingCharOffset != null) _resolvePending();
-        WidgetsBinding.instance.addPostFrameCallback((_) => setState(() {}));
-      }
-      final pageText = _pages.isEmpty
-          ? ''
-          : _pages[_pageIndex.clamp(0, _pages.length - 1)];
-      final span = _buildHighlightedSpan(pageText);
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) {
-          final dx = d.localPosition.dx;
-          final vw = cons.maxWidth;
-          if (dx < vw * 0.18) {
-            _goPrev();
-          } else if (dx > vw * 0.82) {
-            _goNext();
-          } else {
-            _toggleUiOverlay();
-          }
-        },
-        child: Container(
-          color: _bgColor,
-          padding: EdgeInsets.symmetric(horizontal: _pageMargin, vertical: 12),
-          child: SelectableText.rich(
-            span,
-            textAlign: _justify ? TextAlign.justify : TextAlign.left,
+    return LayoutBuilder(
+      builder: (ctx, cons) {
+        final w = cons.maxWidth - _pageMargin * 2;
+        final h = cons.maxHeight - 24;
+        final sig =
+            '$_chapterIndex|$_fontSize|$_lineHeight|$_pageMargin|$_justify|$w|$h';
+        if (sig != _pageSig) {
+          _pageSig = sig;
+          final text = _book!.chapters[_chapterIndex].text ?? '';
+          _pages = _paginateText(text, w, h);
+          if (_pageIndex >= _pages.length) _pageIndex = _pages.length - 1;
+          if (_pageIndex < 0) _pageIndex = 0;
+          if (_pendingCharOffset != null) _resolvePending();
+          WidgetsBinding.instance.addPostFrameCallback((_) => setState(() {}));
+        }
+        final pageText = _pages.isEmpty
+            ? ''
+            : _pages[_pageIndex.clamp(0, _pages.length - 1)];
+        final span = _buildHighlightedSpan(pageText);
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) {
+            final dx = d.localPosition.dx;
+            final vw = cons.maxWidth;
+            if (dx < vw * 0.18) {
+              _goPrev();
+            } else if (dx > vw * 0.82) {
+              _goNext();
+            } else {
+              _toggleUiOverlay();
+            }
+          },
+          child: Container(
+            color: _bgColor,
+            padding: EdgeInsets.symmetric(
+              horizontal: _pageMargin,
+              vertical: 12,
+            ),
+            child: SelectableText.rich(
+              span,
+              textAlign: _justify ? TextAlign.justify : TextAlign.left,
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   // ----- TXT 滚动 -----
@@ -775,8 +780,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
           builder: (context, controller, physics) => ListView.builder(
             controller: controller,
             physics: physics,
-            padding:
-                EdgeInsets.symmetric(horizontal: _pageMargin, vertical: 16),
+            padding: EdgeInsets.symmetric(
+              horizontal: _pageMargin,
+              vertical: 16,
+            ),
             itemCount: chapters.length,
             itemBuilder: (context, i) => _txtChapterBlock(i),
           ),
@@ -814,62 +821,61 @@ class _EbookReaderPageState extends State<EbookReaderPage>
 
   Widget _buildRichPaginated(ColorScheme cs) {
     final ch = _book!.chapters[_chapterIndex];
-    return LayoutBuilder(builder: (ctx, cons) {
-      final vw = cons.maxWidth;
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) {
-          final dx = d.localPosition.dx;
-          if (dx < vw * 0.18) {
-            _goPrev();
-          } else if (dx > vw * 0.82) {
-            _goNext();
-          } else {
-            _toggleUiOverlay();
-          }
-        },
-        child: Container(
-          color: _bgColor,
-          child: SelectionArea(
-            child: Scrollbar(
-              controller: _contentScrollController,
-              child: SmoothScroll(
+    return LayoutBuilder(
+      builder: (ctx, cons) {
+        final vw = cons.maxWidth;
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) {
+            final dx = d.localPosition.dx;
+            if (dx < vw * 0.18) {
+              _goPrev();
+            } else if (dx > vw * 0.82) {
+              _goNext();
+            } else {
+              _toggleUiOverlay();
+            }
+          },
+          child: Container(
+            color: _bgColor,
+            child: SelectionArea(
+              child: Scrollbar(
                 controller: _contentScrollController,
-                builder: (context, controller, physics) =>
-                    SingleChildScrollView(
-                  controller: controller,
-                  physics: physics,
-                  padding: EdgeInsets.symmetric(
-                    horizontal: _pageMargin,
-                    vertical: 12,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (ch.title.isNotEmpty)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Text(
-                            ch.title,
-                            style: _textStyle(
-                              size: _fontSize + 4,
-                              weight: FontWeight.bold,
-                            ),
-                          ),
+                child: SmoothScroll(
+                  controller: _contentScrollController,
+                  builder: (context, controller, physics) =>
+                      SingleChildScrollView(
+                        controller: controller,
+                        physics: physics,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: _pageMargin,
+                          vertical: 12,
                         ),
-                      Html(
-                        data: ch.html ?? '',
-                        style: _htmlStyle(),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (ch.title.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8),
+                                child: Text(
+                                  ch.title,
+                                  style: _textStyle(
+                                    size: _fontSize + 4,
+                                    weight: FontWeight.bold,
+                                  ),
+                                ),
+                              ),
+                            Html(data: ch.html ?? '', style: _htmlStyle()),
+                          ],
+                        ),
                       ),
-                    ],
-                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 
   // ----- MD / EPUB 滚动 -----
@@ -884,8 +890,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
           builder: (context, controller, physics) => ListView.builder(
             controller: controller,
             physics: physics,
-            padding:
-                EdgeInsets.symmetric(horizontal: _pageMargin, vertical: 16),
+            padding: EdgeInsets.symmetric(
+              horizontal: _pageMargin,
+              vertical: 16,
+            ),
             itemCount: chapters.length,
             itemBuilder: (context, i) => _richChapterBlock(i),
           ),
@@ -909,10 +917,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
               style: _textStyle(size: _fontSize + 4, weight: FontWeight.bold),
             ),
           ),
-        Html(
-          data: ch.html ?? '',
-          style: _htmlStyle(),
-        ),
+        Html(data: ch.html ?? '', style: _htmlStyle()),
         const SizedBox(height: 16),
       ],
     );
@@ -922,26 +927,28 @@ class _EbookReaderPageState extends State<EbookReaderPage>
 
   Widget _buildPdfPage(ColorScheme cs) {
     final pageNum = _book!.chapters[_chapterIndex].pdfPage!;
-    return LayoutBuilder(builder: (ctx, cons) {
-      final vw = cons.maxWidth;
-      return GestureDetector(
-        behavior: HitTestBehavior.translucent,
-        onTapUp: (d) {
-          final dx = d.localPosition.dx;
-          if (dx < vw * 0.18) {
-            _goPrev();
-          } else if (dx > vw * 0.82) {
-            _goNext();
-          } else {
-            _toggleUiOverlay();
-          }
-        },
-        child: Container(
-          color: _bgColor,
-          child: Center(child: _pdfImage(pageNum, vw)),
-        ),
-      );
-    });
+    return LayoutBuilder(
+      builder: (ctx, cons) {
+        final vw = cons.maxWidth;
+        return GestureDetector(
+          behavior: HitTestBehavior.translucent,
+          onTapUp: (d) {
+            final dx = d.localPosition.dx;
+            if (dx < vw * 0.18) {
+              _goPrev();
+            } else if (dx > vw * 0.82) {
+              _goNext();
+            } else {
+              _toggleUiOverlay();
+            }
+          },
+          child: Container(
+            color: _bgColor,
+            child: Center(child: _pdfImage(pageNum, vw)),
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildPdfScroll(ColorScheme cs) {
@@ -1066,7 +1073,9 @@ class _EbookReaderPageState extends State<EbookReaderPage>
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: _isFullscreen ? Strings.t('exitFullscreen') : Strings.t('fullscreen'),
+          tooltip: _isFullscreen
+              ? Strings.t('exitFullscreen')
+              : Strings.t('fullscreen'),
           onPressed: _toggleFullscreen,
         ),
         IconButton(
@@ -1147,7 +1156,9 @@ class _EbookReaderPageState extends State<EbookReaderPage>
               onPressed: _showSettingsDialog,
             ),
             IconButton(
-              icon: Icon(_showToc ? Icons.view_sidebar : Icons.view_sidebar_outlined),
+              icon: Icon(
+                _showToc ? Icons.view_sidebar : Icons.view_sidebar_outlined,
+              ),
               color: iconColor,
               tooltip: Strings.t('toc'),
               onPressed: () {
@@ -1164,13 +1175,21 @@ class _EbookReaderPageState extends State<EbookReaderPage>
   String _positionLabel() {
     final total = _book?.chapters.length ?? 0;
     if (_book?.format == 'txt' && _mode == EbookReadMode.paginated) {
-      final pagePart = _pages.isEmpty ? '' : '  ·  ${_pageIndex + 1}/${_pages.length}';
+      final pagePart = _pages.isEmpty
+          ? ''
+          : '  ·  ${_pageIndex + 1}/${_pages.length}';
       return '${Strings.tn('chapterXOfY', {'cur': '${_chapterIndex + 1}', 'total': '$total'})}$pagePart';
     }
     if (_book?.format == 'pdf') {
-      return Strings.tn('pageXOfY', {'cur': '${_chapterIndex + 1}', 'total': '$total'});
+      return Strings.tn('pageXOfY', {
+        'cur': '${_chapterIndex + 1}',
+        'total': '$total',
+      });
     }
-    return Strings.tn('chapterXOfY', {'cur': '${_chapterIndex + 1}', 'total': '$total'});
+    return Strings.tn('chapterXOfY', {
+      'cur': '${_chapterIndex + 1}',
+      'total': '$total',
+    });
   }
 
   Widget _modeButton(Color iconColor) {
@@ -1191,7 +1210,11 @@ class _EbookReaderPageState extends State<EbookReaderPage>
         SettingsService.saveEbookReadMode(m);
       },
       itemBuilder: (ctx) => [
-        _modeItem(EbookReadMode.paginated, Icons.view_agenda, Strings.t('modePaginated')),
+        _modeItem(
+          EbookReadMode.paginated,
+          Icons.view_agenda,
+          Strings.t('modePaginated'),
+        ),
         _modeItem(EbookReadMode.scroll, Icons.article, Strings.t('modeScroll')),
       ],
     );
@@ -1201,21 +1224,20 @@ class _EbookReaderPageState extends State<EbookReaderPage>
     EbookReadMode m,
     IconData icon,
     String label,
-  ) =>
-      PopupMenuItem<EbookReadMode>(
-        value: m,
-        child: Row(
-          children: [
-            Icon(icon, size: 16),
-            const SizedBox(width: 8),
-            Text(label),
-            if (m == _mode) ...[
-              const SizedBox(width: 8),
-              const Icon(Icons.check, size: 14),
-            ],
-          ],
-        ),
-      );
+  ) => PopupMenuItem<EbookReadMode>(
+    value: m,
+    child: Row(
+      children: [
+        Icon(icon, size: 16),
+        const SizedBox(width: 8),
+        Text(label),
+        if (m == _mode) ...[
+          const SizedBox(width: 8),
+          const Icon(Icons.check, size: 14),
+        ],
+      ],
+    ),
+  );
 
   // ===== 设置对话框 =====
 
@@ -1241,19 +1263,34 @@ class _EbookReaderPageState extends State<EbookReaderPage>
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(Strings.t('theme'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                        Strings.t('theme'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 6),
                       SegmentedButton<EbookTheme>(
                         segments: [
-                          ButtonSegment(value: EbookTheme.light, label: Text(Strings.t('themeLight'))),
-                          ButtonSegment(value: EbookTheme.dark, label: Text(Strings.t('themeDark'))),
-                          ButtonSegment(value: EbookTheme.sepia, label: Text(Strings.t('themeSepia'))),
+                          ButtonSegment(
+                            value: EbookTheme.light,
+                            label: Text(Strings.t('themeLight')),
+                          ),
+                          ButtonSegment(
+                            value: EbookTheme.dark,
+                            label: Text(Strings.t('themeDark')),
+                          ),
+                          ButtonSegment(
+                            value: EbookTheme.sepia,
+                            label: Text(Strings.t('themeSepia')),
+                          ),
                         ],
                         selected: {theme},
                         onSelectionChanged: (s) => setD(() => theme = s.first),
                       ),
                       const SizedBox(height: 12),
-                      Text(Strings.t('fontFamily'), style: const TextStyle(fontWeight: FontWeight.bold)),
+                      Text(
+                        Strings.t('fontFamily'),
+                        style: const TextStyle(fontWeight: FontWeight.bold),
+                      ),
                       const SizedBox(height: 6),
                       SegmentedButton<String>(
                         segments: const [
@@ -1262,12 +1299,34 @@ class _EbookReaderPageState extends State<EbookReaderPage>
                           ButtonSegment(value: 'mono', label: Text('等宽')),
                         ],
                         selected: {fontFamily},
-                        onSelectionChanged: (s) => setD(() => fontFamily = s.first),
+                        onSelectionChanged: (s) =>
+                            setD(() => fontFamily = s.first),
                       ),
                       const SizedBox(height: 16),
-                      _sliderRow(Strings.t('fontSize'), fontSize, 10, 40, (v) => setD(() => fontSize = v), cs),
-                      _sliderRow(Strings.t('lineHeight'), lineHeight, 1.0, 3.0, (v) => setD(() => lineHeight = v), cs),
-                      _sliderRow(Strings.t('pageMargin'), margin, 0, 80, (v) => setD(() => margin = v), cs),
+                      _sliderRow(
+                        Strings.t('fontSize'),
+                        fontSize,
+                        10,
+                        40,
+                        (v) => setD(() => fontSize = v),
+                        cs,
+                      ),
+                      _sliderRow(
+                        Strings.t('lineHeight'),
+                        lineHeight,
+                        1.0,
+                        3.0,
+                        (v) => setD(() => lineHeight = v),
+                        cs,
+                      ),
+                      _sliderRow(
+                        Strings.t('pageMargin'),
+                        margin,
+                        0,
+                        80,
+                        (v) => setD(() => margin = v),
+                        cs,
+                      ),
                       const SizedBox(height: 8),
                       SwitchListTile(
                         contentPadding: EdgeInsets.zero,
@@ -1380,8 +1439,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 6,
+                  ),
                 ),
               ),
             ),
@@ -1391,8 +1452,8 @@ class _EbookReaderPageState extends State<EbookReaderPage>
             child: book == null
                 ? const SizedBox.shrink()
                 : (book.format == 'pdf' || _query.isEmpty)
-                    ? _chapterList(cs)
-                    : _resultList(cs),
+                ? _chapterList(cs)
+                : _resultList(cs),
           ),
         ],
       ),
@@ -1414,10 +1475,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
         children: [
           Icon(icon, size: 16, color: cs.onSurfaceVariant),
           const SizedBox(width: 6),
-          Text(
-            title,
-            style: TextStyle(fontSize: 13, color: cs.onSurface),
-          ),
+          Text(title, style: TextStyle(fontSize: 13, color: cs.onSurface)),
           const Spacer(),
           Text(
             count,
@@ -1441,9 +1499,7 @@ class _EbookReaderPageState extends State<EbookReaderPage>
           controller: controller,
           physics: physics,
           padding: const EdgeInsets.symmetric(vertical: 4),
-          children: [
-            for (final r in tree) _treeNode(r, cs, 0, isRoot: true),
-          ],
+          children: [for (final r in tree) _treeNode(r, cs, 0, isRoot: true)],
         ),
       ),
     );
@@ -1452,8 +1508,12 @@ class _EbookReaderPageState extends State<EbookReaderPage>
   /// 递归渲染文件夹树节点（含展开/收起）。
   /// 开启「单文件文件夹折叠」时，单文件节点（及向上整条单子项链）渲染为
   /// 单条折叠文件叶，显示名拼接「文件夹/书文件」，点击仍切换到链末端那本书。
-  Widget _treeNode(EbookFolderNode node, ColorScheme cs, int depth,
-      {bool isRoot = false}) {
+  Widget _treeNode(
+    EbookFolderNode node,
+    ColorScheme cs,
+    int depth, {
+    bool isRoot = false,
+  }) {
     final collapse = SettingsService.loadCollapseSingleFileFoldersSync();
     if (!isRoot && collapse) {
       final leaf = collapseLeafFile(
@@ -1484,12 +1544,12 @@ class _EbookReaderPageState extends State<EbookReaderPage>
         InkWell(
           onTap: hasKids
               ? () => setState(() {
-                    if (expanded) {
-                      _expandedNodes.remove(node.path);
-                    } else {
-                      _expandedNodes.add(node.path);
-                    }
-                  })
+                  if (expanded) {
+                    _expandedNodes.remove(node.path);
+                  } else {
+                    _expandedNodes.add(node.path);
+                  }
+                })
               : null,
           child: Container(
             padding: EdgeInsets.only(
@@ -1526,18 +1586,21 @@ class _EbookReaderPageState extends State<EbookReaderPage>
             ),
           ),
         ),
-        if (hasKids && expanded)
-          ...[
-            for (final c in node.children) _treeNode(c, cs, depth + 1),
-            for (final f in node.files) _fileLeaf(f, cs, depth + 1),
-          ],
+        if (hasKids && expanded) ...[
+          for (final c in node.children) _treeNode(c, cs, depth + 1),
+          for (final f in node.files) _fileLeaf(f, cs, depth + 1),
+        ],
       ],
     );
   }
 
   /// 树中的电子书文件叶（点击切换到该书；当前书高亮）。
-  Widget _fileLeaf(EbookFileEntry f, ColorScheme cs, int depth,
-      {String? displayName}) {
+  Widget _fileLeaf(
+    EbookFileEntry f,
+    ColorScheme cs,
+    int depth, {
+    String? displayName,
+  }) {
     final idx = widget.playlist.entries.indexOf(f.path);
     final isCurrent = idx >= 0 && idx == _bookIndex;
     return InkWell(
@@ -1546,40 +1609,40 @@ class _EbookReaderPageState extends State<EbookReaderPage>
         message: displayName ?? f.name,
         waitDuration: const Duration(milliseconds: 500),
         child: Container(
-        decoration: isCurrent
-            ? BoxDecoration(
-                border: Border(left: BorderSide(color: cs.primary, width: 3)),
-                color: cs.primary.withValues(alpha: 0.16),
-              )
-            : null,
-        padding: EdgeInsets.only(
-          left: 8.0 + depth * 14 + 14,
-          right: 8,
-          top: 6,
-          bottom: 6,
-        ),
-        child: Row(
-          children: [
-            Icon(
-              _formatIcon(f.path),
-              size: 14,
-              color: isCurrent ? cs.primary : cs.onSurfaceVariant,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                displayName != null
-                    ? ellipsizePathMiddle(displayName)
-                    : f.name,
-                style: TextStyle(
-                  fontSize: 12,
-                  color: isCurrent ? cs.primary : cs.onSurface,
-                ),
-                overflow: TextOverflow.ellipsis,
+          decoration: isCurrent
+              ? BoxDecoration(
+                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
+                  color: cs.primary.withValues(alpha: 0.16),
+                )
+              : null,
+          padding: EdgeInsets.only(
+            left: 8.0 + depth * 14 + 14,
+            right: 8,
+            top: 6,
+            bottom: 6,
+          ),
+          child: Row(
+            children: [
+              Icon(
+                _formatIcon(f.path),
+                size: 14,
+                color: isCurrent ? cs.primary : cs.onSurfaceVariant,
               ),
-            ),
-          ],
-        ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  displayName != null
+                      ? ellipsizePathMiddle(displayName)
+                      : f.name,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: isCurrent ? cs.primary : cs.onSurface,
+                  ),
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1616,8 +1679,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
             return InkWell(
               onTap: () => _jumpToChapter(i),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: isCurrent
                     ? BoxDecoration(
                         border: Border(
@@ -1670,8 +1735,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
             return InkWell(
               onTap: () => _gotoResult(r),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
                 decoration: BoxDecoration(
                   border: Border(
                     bottom: BorderSide(
@@ -1697,8 +1764,10 @@ class _EbookReaderPageState extends State<EbookReaderPage>
                       r.snippet,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style:
-                          TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: cs.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),

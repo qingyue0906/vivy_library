@@ -117,6 +117,7 @@ class LibraryState extends ChangeNotifier {
     _modalDropActive = value;
     notifyListeners();
   }
+
   /// 是否有带自身 DropTarget 的模态对话框（如创建项目对话框）正处于打开状态。
   /// 打开时，底层的网格区/底部文件面板不应再显示拖放高亮或接收拖放，避免叠加误亮/误复制。
   bool _modalDropActive = false;
@@ -217,7 +218,8 @@ class LibraryState extends ChangeNotifier {
   /// 当前快照是否记录了子目录内容（格式版本 >= 2）。
   /// 旧快照只能浏览项目顶层，进入文件夹时应给出"请重新创建快照"的提示。
   bool get snapshotSupportsNestedBrowsing =>
-      _snapshotMode && _snapshotTreeVersion >= SnapshotService.treeVersionWithNested;
+      _snapshotMode &&
+      _snapshotTreeVersion >= SnapshotService.treeVersionWithNested;
 
   /// 快照模式禁止一切编辑/写操作。
   bool get canEdit => !_snapshotMode;
@@ -243,7 +245,8 @@ class LibraryState extends ChangeNotifier {
   Set<String> get expandedPaths => Set.unmodifiable(_expandedPaths);
   Set<String> get selectedPaths => Set.unmodifiable(_selectedPaths);
   Set<String> get selectedFolderPaths => Set.unmodifiable(_selectedFolderPaths);
-  Set<String> get selectedBrowserPaths => Set.unmodifiable(_selectedBrowserPaths);
+  Set<String> get selectedBrowserPaths =>
+      Set.unmodifiable(_selectedBrowserPaths);
 
   CategoryNode get categoryRoot => _categoryRoot;
 
@@ -362,8 +365,7 @@ class LibraryState extends ChangeNotifier {
     List<DirectFile> result;
     if (_searchQuery.isNotEmpty) {
       result = const [];
-    } else if (_selectedClass == kAllClass ||
-        _selectedClass == kUnclassified) {
+    } else if (_selectedClass == kAllClass || _selectedClass == kUnclassified) {
       result = currentDirectFiles;
     } else {
       result = const [];
@@ -618,12 +620,8 @@ class LibraryState extends ChangeNotifier {
 
     // 1.5 椤堕儴 class 瀵艰埅绛涢€夛紙鐢ㄦ湁鏁?info 浠ュ懡涓户鎵垮€硷級
     result = _classSource == ClassSource.folder
-        ? result
-            .where((e) => _matchesFolderClass(e.categoryPath))
-            .toList()
-        : result
-            .where((e) => _matchesClassFilter(effectiveInfo(e)))
-            .toList();
+        ? result.where((e) => _matchesFolderClass(e.categoryPath)).toList()
+        : result.where((e) => _matchesClassFilter(effectiveInfo(e))).toList();
 
     // 2 鎼滅储杩囨护
     if (_searchQuery.isNotEmpty) {
@@ -764,14 +762,20 @@ class LibraryState extends ChangeNotifier {
     final hasSource = parsed.qualified.containsKey('source')
         ? itemHasSource(item)
         : false;
-    return _matchesSearchForInfo(effectiveInfo(item), parsed,
-        hasSource: hasSource);
+    return _matchesSearchForInfo(
+      effectiveInfo(item),
+      parsed,
+      hasSource: hasSource,
+    );
   }
 
   /// [hasSource] 只在查询含 `source:` 时有意义；子目录（文件夹）恒为 false
   /// —— 文件夹不是项目，没有"自己的来源"。
-  bool _matchesSearchForInfo(ItemInfo? info, SearchQuery parsed,
-      {bool hasSource = false}) {
+  bool _matchesSearchForInfo(
+    ItemInfo? info,
+    SearchQuery parsed, {
+    bool hasSource = false,
+  }) {
     if (info == null)
       return parsed.freeTokens.isEmpty && parsed.qualified.isEmpty;
     final i = info;
@@ -1227,8 +1231,9 @@ class LibraryState extends ChangeNotifier {
     _selectedBrowserPaths
       ..clear()
       ..addAll(currentList);
-    _browserSelectionAnchorPath =
-        currentList.isNotEmpty ? currentList.last : null;
+    _browserSelectionAnchorPath = currentList.isNotEmpty
+        ? currentList.last
+        : null;
     notifyListeners();
   }
 
@@ -1252,7 +1257,10 @@ class LibraryState extends ChangeNotifier {
   }
 
   /// 拖入：将一组文件/文件夹复制到 [destDir]，处理同名冲突，完成后刷新面板。
-  Future<void> copyFilesToDirectory(List<String> srcPaths, String destDir) async {
+  Future<void> copyFilesToDirectory(
+    List<String> srcPaths,
+    String destDir,
+  ) async {
     if (!canEdit) return;
     if (srcPaths.isEmpty) return;
     // 过滤掉已在目标目录内的源路径（防止拖入自身导致重复复制）
@@ -1622,13 +1630,14 @@ class LibraryState extends ChangeNotifier {
       final srcName = src.replaceAll('\\', '/').split('/').last;
       final dest = _uniqueName(destDir, srcName);
       try {
-        await _copySingle(src, dest, onFileDone: () {
-          done++;
-          updateCopyProgress(
-            done / total,
-            'Copying $srcName ($done/$total)',
-          );
-        });
+        await _copySingle(
+          src,
+          dest,
+          onFileDone: () {
+            done++;
+            updateCopyProgress(done / total, 'Copying $srcName ($done/$total)');
+          },
+        );
       } catch (e) {
         debugPrint('copy error for $src: $e');
       }
@@ -1786,7 +1795,11 @@ class LibraryState extends ChangeNotifier {
         rating: rating,
         tags: _mergeList(base.tags, tags, tagsMode),
         classes: _mergeList(base.classes, classes, classMode),
-        references: _mergeReferences(base.references, references, referenceMode),
+        references: _mergeReferences(
+          base.references,
+          references,
+          referenceMode,
+        ),
         define: define,
         preview: preview,
         star: star,
@@ -1862,7 +1875,11 @@ class LibraryState extends ChangeNotifier {
         rating: rating,
         tags: _mergeList(base.tags, tags, tagsMode),
         classes: _mergeList(base.classes, classes, classMode),
-        references: _mergeReferences(base.references, references, referenceMode),
+        references: _mergeReferences(
+          base.references,
+          references,
+          referenceMode,
+        ),
         define: define,
         preview: preview,
         star: star,
@@ -2016,8 +2033,7 @@ class LibraryState extends ChangeNotifier {
         name: name,
         note: note,
         nestedFiles: nestedFiles,
-        enumeratingMessage:
-            nestedFiles ? Strings.t('snapshotEnumerating') : '',
+        enumeratingMessage: nestedFiles ? Strings.t('snapshotEnumerating') : '',
         onProgress: (done, total, title) {
           // total <= 0 表示阶段提示（耗时最长的文件采集阶段），无逐项进度
           if (total <= 0) {

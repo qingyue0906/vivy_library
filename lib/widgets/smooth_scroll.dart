@@ -14,7 +14,8 @@ class SmoothScroll extends StatefulWidget {
     BuildContext context,
     ScrollController controller,
     ScrollPhysics physics,
-  ) builder;
+  )
+  builder;
 
   /// Optional external controller. If omitted, a controller is created and
   /// disposed internally.
@@ -112,8 +113,9 @@ class _SmoothScrollState extends State<SmoothScroll>
     }
     _lastDeltaDown = goingDown;
 
-    _futurePosition =
-        (_futurePosition! + delta * widget.scrollSpeed).clamp(min, max).toDouble();
+    _futurePosition = (_futurePosition! + delta * widget.scrollSpeed)
+        .clamp(min, max)
+        .toDouble();
 
     // Register first with the pointer signal resolver so that the underlying
     // Scrollable/RawScrollbar default wheel handling is skipped.

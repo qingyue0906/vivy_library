@@ -39,7 +39,8 @@ void main() {
   late String srcName;
 
   /// 导入后应落在 `.source/files/` 下的绝对路径。
-  String destPathOf(String name) => '${SourceService.filesDirOf(root.path)}'
+  String destPathOf(String name) =>
+      '${SourceService.filesDirOf(root.path)}'
       '${Platform.pathSeparator}$name';
 
   setUp(() {
@@ -64,15 +65,14 @@ void main() {
       ..writeAsStringSync('拖进来的内容');
 
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
-        .setMockMethodCallHandler(
-      const MethodChannel('window_manager'),
-      (call) async {
-        if (call.method == 'isMaximized') return false;
-        if (call.method == 'isFullScreen') return false;
-        if (call.method == 'isMinimized') return false;
-        return null;
-      },
-    );
+        .setMockMethodCallHandler(const MethodChannel('window_manager'), (
+          call,
+        ) async {
+          if (call.method == 'isMaximized') return false;
+          if (call.method == 'isFullScreen') return false;
+          if (call.method == 'isMinimized') return false;
+          return null;
+        });
   });
 
   tearDown(() {
@@ -89,10 +89,12 @@ void main() {
   Future<void> sendDropEvent(String method, Object? args) async {
     await TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .handlePlatformMessage(
-      'desktop_drop',
-      const StandardMethodCodec().encodeMethodCall(MethodCall(method, args)),
-      (ByteData? _) {},
-    );
+          'desktop_drop',
+          const StandardMethodCodec().encodeMethodCall(
+            MethodCall(method, args),
+          ),
+          (ByteData? _) {},
+        );
   }
 
   /// 投放区中心点，换算成平台侧坐标（raw = 逻辑坐标 × dpr）。
@@ -231,8 +233,7 @@ void main() {
     expect(find.text(srcName), findsOneWidget);
   });
 
-  testWidgets('管理页拖入不会连带触发下层投放区（真实症状：弹出「创建项目」）',
-      (tester) async {
+  testWidgets('管理页拖入不会连带触发下层投放区（真实症状：弹出「创建项目」）', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1300, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -276,10 +277,12 @@ void main() {
     // 挂载阶段不能在 build 中 notifyListeners —— 那会触发
     // "setState() or markNeedsBuild() called during build"，框架拒绝重建，
     // 抑制标志就传不到下层投放区（表现为抑制完全失效）。
-    expect(tester.takeException(), isNull,
-        reason: '来源页挂载触发了异常（常见于 initState 里同步 notifyListeners）');
-    expect(state.modalDropActive, isTrue,
-        reason: '来源页打开后应置位 modalDropActive');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: '来源页挂载触发了异常（常见于 initState 里同步 notifyListeners）',
+    );
+    expect(state.modalDropActive, isTrue, reason: '来源页打开后应置位 modalDropActive');
 
     // 只取管理页附件区自己那个投放区
     final zone = find.descendant(
@@ -291,8 +294,7 @@ void main() {
     await hoverOver(tester, zone);
     await releaseOnto(tester, zone, [srcFile.path], untilText: srcName);
 
-    expect(leaked, isEmpty,
-        reason: '来源页的投放区应独占事件，不能连带触发下层的"创建项目"投放区');
+    expect(leaked, isEmpty, reason: '来源页的投放区应独占事件，不能连带触发下层的"创建项目"投放区');
     // 该导入的还是要导入
     expect(File(destPathOf(srcName)).existsSync(), isTrue);
 
@@ -306,10 +308,12 @@ void main() {
       if (find.byType(SourceManagerPage).evaluate().isEmpty) break;
     }
     expect(find.byType(SourceManagerPage), findsNothing);
-    expect(tester.takeException(), isNull,
-        reason: '退出来源页触发了异常（常见于 dispose 里同步 notifyListeners）');
-    expect(state.modalDropActive, isFalse,
-        reason: '来源页卸载后应复位 modalDropActive');
+    expect(
+      tester.takeException(),
+      isNull,
+      reason: '退出来源页触发了异常（常见于 dispose 里同步 notifyListeners）',
+    );
+    expect(state.modalDropActive, isFalse, reason: '来源页卸载后应复位 modalDropActive');
   });
 
   testWidgets('管理页 · 拖入文件夹被忽略（附件只收文件）', (tester) async {
@@ -324,8 +328,11 @@ void main() {
 
     expect(tester.takeException(), isNull);
     final filesDir = Directory(SourceService.filesDirOf(root.path));
-    expect(filesDir.existsSync() && filesDir.listSync().isNotEmpty, isFalse,
-        reason: '拖入目录不应导入任何附件');
+    expect(
+      filesDir.existsSync() && filesDir.listSync().isNotEmpty,
+      isFalse,
+      reason: '拖入目录不应导入任何附件',
+    );
     expect(find.textContaining('暂无附件'), findsWidgets);
   });
 
@@ -334,8 +341,7 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpManager(tester, state: _SnapshotState());
 
-    expect(find.byType(DropTarget), findsNothing,
-        reason: '快照只读模式下不应接受拖入');
+    expect(find.byType(DropTarget), findsNothing, reason: '快照只读模式下不应接受拖入');
     expect(find.textContaining('暂无附件'), findsWidgets);
   });
 
@@ -423,8 +429,11 @@ void main() {
     expect(find.text(srcName), findsOneWidget);
     expect(find.text('无附件'), findsNothing);
     // 关键：文件还在外面，没有复制进 .source/files/
-    expect(File(destPathOf(srcName)).existsSync(), isFalse,
-        reason: '对话框里的附件应当延迟到保存时才落盘');
+    expect(
+      File(destPathOf(srcName)).existsSync(),
+      isFalse,
+      reason: '对话框里的附件应当延迟到保存时才落盘',
+    );
   });
 
   testWidgets('编辑对话框 · 点保存才复制进来，并回传新的附件清单', (tester) async {
@@ -440,11 +449,15 @@ void main() {
 
     await tapDialogAndSettle(tester, '保存');
 
-    expect(File(destPathOf(srcName)).existsSync(), isTrue,
-        reason: '保存后才应真正复制进 .source/files/');
+    expect(
+      File(destPathOf(srcName)).existsSync(),
+      isTrue,
+      reason: '保存后才应真正复制进 .source/files/',
+    );
     expect(results, hasLength(1));
-    expect(results.single?.attachments,
-        ['${SourceService.filesDirName}/$srcName']);
+    expect(results.single?.attachments, [
+      '${SourceService.filesDirName}/$srcName',
+    ]);
   });
 
   testWidgets('编辑对话框 · 点取消不落盘（草稿不留痕）', (tester) async {
@@ -462,8 +475,11 @@ void main() {
     expect(results, [null]);
     expect(File(destPathOf(srcName)).existsSync(), isFalse);
     final filesDir = Directory(SourceService.filesDirOf(root.path));
-    expect(filesDir.existsSync() && filesDir.listSync().isNotEmpty, isFalse,
-        reason: '取消后不该在 .source/files/ 留下任何东西');
+    expect(
+      filesDir.existsSync() && filesDir.listSync().isNotEmpty,
+      isFalse,
+      reason: '取消后不该在 .source/files/ 留下任何东西',
+    );
   });
 
   testWidgets('编辑对话框 · 拖入多个文件一次全部暂存并随保存导入', (tester) async {
@@ -476,8 +492,10 @@ void main() {
       ..writeAsStringSync('second');
     final zone = find.byType(DropTarget);
     await hoverOver(tester, zone);
-    await releaseOnto(tester, zone, [srcFile.path, second.path],
-        untilText: 'b.txt');
+    await releaseOnto(tester, zone, [
+      srcFile.path,
+      second.path,
+    ], untilText: 'b.txt');
 
     expect(File(destPathOf('b.txt')).existsSync(), isFalse);
 
@@ -488,8 +506,7 @@ void main() {
     expect(results.single?.attachments, hasLength(2));
   });
 
-  testWidgets('编辑对话框打开时，管理页附件区让位（同一批文件不会被导入两遍）',
-      (tester) async {
+  testWidgets('编辑对话框打开时，管理页附件区让位（同一批文件不会被导入两遍）', (tester) async {
     await tester.binding.setSurfaceSize(const Size(1300, 900));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await pumpManager(tester);
@@ -512,8 +529,11 @@ void main() {
     await releaseOnto(tester, dialogZone, [srcFile.path], untilText: srcName);
 
     // 管理页那层已被 `enable: false` 摘掉监听：磁盘上不应该有东西
-    expect(File(destPathOf(srcName)).existsSync(), isFalse,
-        reason: '对话框打开时，背后的管理页附件区不应抢走这次 drop');
+    expect(
+      File(destPathOf(srcName)).existsSync(),
+      isFalse,
+      reason: '对话框打开时，背后的管理页附件区不应抢走这次 drop',
+    );
     expect(find.text(srcName), findsOneWidget, reason: '应由对话框暂存');
   });
 }
