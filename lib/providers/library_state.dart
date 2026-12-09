@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +9,7 @@ import '../models/direct_file.dart';
 import '../models/subproject_entry.dart';
 import '../models/snapshot_meta.dart';
 import '../services/file_import_service.dart';
+import '../services/item_info_writer.dart';
 import '../services/library_scanner.dart';
 import '../services/settings_service.dart';
 import '../services/subproject_service.dart';
@@ -569,11 +569,7 @@ class LibraryState extends ChangeNotifier {
     final uuid = const Uuid().v4();
     final newInfo = oldItem.info.copyWith(uuid: uuid);
     try {
-      final jsonFile = File('$itemPath${Platform.pathSeparator}info.json');
-      await jsonFile.writeAsString(
-        const JsonEncoder.withIndent('  ').convert(newInfo.toJson()),
-        encoding: utf8,
-      );
+      await ItemInfoWriter.write(itemPath, newInfo);
     } catch (_) {
       return null;
     }
@@ -683,16 +679,8 @@ class LibraryState extends ChangeNotifier {
     final index = _allItems.indexWhere((e) => e.path == itemPath);
     if (index == -1) return false;
 
-    // uuid 为空时自动生成
-    ItemInfo finalInfo = newInfo;
-    if (newInfo.uuid == null || newInfo.uuid!.isEmpty) {
-      finalInfo = newInfo.copyWith(uuid: const Uuid().v4());
-    }
-
-    final jsonFile = File('$itemPath${Platform.pathSeparator}info.json');
-    await jsonFile.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(finalInfo.toJson()),
-    );
+    final finalInfo = ItemInfoWriter.ensureUuid(newInfo);
+    await ItemInfoWriter.write(itemPath, finalInfo);
 
     final oldItem = _allItems[index];
     final defineChanged = oldItem.info.define != finalInfo.define;
@@ -791,10 +779,7 @@ class LibraryState extends ChangeNotifier {
     }
     try {
       await Directory(itemPath).create(recursive: true);
-      ItemInfo finalInfo = info;
-      if (info.uuid == null || info.uuid!.isEmpty) {
-        finalInfo = info.copyWith(uuid: const Uuid().v4());
-      }
+      ItemInfo finalInfo = ItemInfoWriter.ensureUuid(info);
       if (croppedImage != null) {
         final previewFile = File(
           '$itemPath${Platform.pathSeparator}preview.png',
@@ -802,10 +787,7 @@ class LibraryState extends ChangeNotifier {
         await previewFile.writeAsBytes(croppedImage);
         finalInfo = finalInfo.copyWith(preview: 'preview.png');
       }
-      final jsonFile = File('$itemPath${Platform.pathSeparator}info.json');
-      await jsonFile.writeAsString(
-        const JsonEncoder.withIndent('  ').convert(finalInfo.toJson()),
-      );
+      await ItemInfoWriter.write(itemPath, finalInfo);
       if (importedPaths.isNotEmpty) {
         startCopy("Copying ${importedPaths.length} item(s)...");
         await FileImportService.copyAll(
@@ -826,16 +808,8 @@ class LibraryState extends ChangeNotifier {
   /// 保存文件夹（CategoryNode）的 info.json。返回 define 是否变化（需重扫）。
   Future<bool> saveFolderInfo(String folderPath, ItemInfo newInfo) async {
     if (!canEdit) return false;
-    // uuid 为空时自动生成
-    ItemInfo finalInfo = newInfo;
-    if (newInfo.uuid == null || newInfo.uuid!.isEmpty) {
-      finalInfo = newInfo.copyWith(uuid: const Uuid().v4());
-    }
-
-    final jsonFile = File('$folderPath${Platform.pathSeparator}info.json');
-    await jsonFile.writeAsString(
-      const JsonEncoder.withIndent('  ').convert(finalInfo.toJson()),
-    );
+    final finalInfo = ItemInfoWriter.ensureUuid(newInfo);
+    await ItemInfoWriter.write(folderPath, finalInfo);
 
     // 更新树中的节点 info
     final node = _categoryRoot.findByPath(folderPath);
@@ -871,7 +845,7 @@ class LibraryState extends ChangeNotifier {
     return node.copyWith(subDirs: newSubDirs);
   }
 
-  /// 鎵归噺缂栬緫:瀵规墍鏈夐€変腑椤瑰簲鐢ㄥ悓涓€鎵瑰瓧娈靛彉鏇淬€?
+  /// 批量编辑：对所有选中项应用同一批字段变更。
   /// 列表字段（tags/classes/references）支持 overwrite/append/remove 模式。
   /// 返回是否有 define 变化（需要重扫）。
   Future<bool> batchEditItems({
@@ -924,15 +898,8 @@ class LibraryState extends ChangeNotifier {
         star: star,
       );
 
-      // uuid 为空时自动生成
-      if (newInfo.uuid == null || newInfo.uuid!.isEmpty) {
-        newInfo = newInfo.copyWith(uuid: const Uuid().v4());
-      }
-
-      final jsonFile = File('$path${Platform.pathSeparator}info.json');
-      await jsonFile.writeAsString(
-        const JsonEncoder.withIndent('  ').convert(newInfo.toJson()),
-      );
+      newInfo = ItemInfoWriter.ensureUuid(newInfo);
+      await ItemInfoWriter.write(path, newInfo);
 
       _allItems[index] = LibraryItem(
         category: oldItem.category,
@@ -1002,15 +969,8 @@ class LibraryState extends ChangeNotifier {
         star: star,
       );
 
-      // uuid 为空时自动生成
-      if (newInfo.uuid == null || newInfo.uuid!.isEmpty) {
-        newInfo = newInfo.copyWith(uuid: const Uuid().v4());
-      }
-
-      final jsonFile = File('$path${Platform.pathSeparator}info.json');
-      await jsonFile.writeAsString(
-        const JsonEncoder.withIndent('  ').convert(newInfo.toJson()),
-      );
+      newInfo = ItemInfoWriter.ensureUuid(newInfo);
+      await ItemInfoWriter.write(path, newInfo);
 
       _categoryRoot = _updateFolderInfoInTree(_categoryRoot, path, newInfo);
 
