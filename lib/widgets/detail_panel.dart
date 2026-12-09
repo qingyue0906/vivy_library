@@ -13,6 +13,7 @@ import '../services/library_scanner.dart' show previewExtensions;
 import '../services/script_service.dart';
 import '../services/subproject_service.dart';
 import '../services/settings_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../utils/formatters.dart';
 import 'compact_level.dart';
@@ -1741,7 +1742,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   }
 
   void _openUrl(String url) {
-    Process.run('cmd', ['/c', 'start', url]);
+    SystemShell.openUrl(url);
   }
 }
 

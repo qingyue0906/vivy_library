@@ -1,10 +1,9 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 
 import '../models/snapshot_meta.dart';
 import '../providers/library_state.dart';
 import '../services/snapshot_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../utils/formatters.dart';
 import 'smooth_scroll.dart';
@@ -334,13 +333,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
   }
 
   void _openSnapshotRoot() {
-    // explorer 会把参数里的 /xxx 段当命令行开关解析；baseDir 用 '/' 拼接使
-    // snapshotRoot 混用分隔符，需转成原生反斜杠，否则会回退打开"文档"。
-    final dir = SnapshotService.snapshotRoot.replaceAll(
-      '/',
-      Platform.pathSeparator,
-    );
-    Process.run('explorer', [dir]);
+    SystemShell.openDirectory(SnapshotService.snapshotRoot);
   }
 
   Widget _buildTile(

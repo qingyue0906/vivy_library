@@ -16,6 +16,7 @@ import '../services/comic_playlist_service.dart';
 import '../services/ebook_service.dart';
 import '../services/audio_tag_service.dart';
 import '../services/source_service.dart';
+import '../services/system_shell.dart';
 import '../services/version_service.dart';
 import 'exe_picker_dialog.dart';
 import 'file_properties_dialog.dart';
@@ -1242,7 +1243,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
             builder: (_) => const ExePickerDialog(),
           );
           if (record != null) {
-            Process.run(record.path, [file.path]);
+            SystemShell.openWith(record.path, file.path);
           }
         case 'source':
           await _openSourceManager(
@@ -1256,9 +1257,9 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
         case 'locate':
           if (isBatch) {
             // 批量定位到当前浏览目录（可能在子目录内），而非项目根目录
-            Process.run('explorer', [_currentDir]);
+            SystemShell.openDirectory(_currentDir);
           } else {
-            Process.run('explorer', ['/select,', file.path]);
+            SystemShell.revealInExplorer(file.path);
           }
         case 'export':
           await _exportPaths(context, paths);
@@ -1389,7 +1390,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
   }
 
   void _openFile(String path) {
-    Process.run('cmd', ['/c', 'start', '', path]);
+    SystemShell.openPath(path);
   }
 
   /// 判断是否为网页文件（.html/.htm/.mhtml/.mht），供 edgehtml 类型的

@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +6,7 @@ import 'package:webview_flutter_windows/webview_flutter_windows.dart';
 import 'package:window_manager/window_manager.dart';
 
 import '../services/edge_html_server.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import 'compact_level.dart';
 
@@ -161,7 +161,7 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
 
   void _openInSystemBrowser() {
     if (widget.htmlFiles.isEmpty) return;
-    Process.run('cmd', ['/c', 'start', '', widget.htmlFiles[_index]]);
+    SystemShell.openPath(widget.htmlFiles[_index]);
   }
 
   @override

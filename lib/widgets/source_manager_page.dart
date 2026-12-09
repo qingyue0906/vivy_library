@@ -16,6 +16,7 @@ import '../services/ebook_playlist_service.dart';
 import '../services/ebook_service.dart';
 import '../services/settings_service.dart';
 import '../services/source_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../services/video_playlist_service.dart';
 import 'audio_player_page.dart';
@@ -1405,9 +1406,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   void _revealInExplorer(_Attachment a) {
     final abs = a.absPath;
     if (abs == null) return;
-    // explorer 对含 '/' 的参数按命令行开关解析，必须全反斜杠。
-    final normalized = abs.replaceAll('/', Platform.pathSeparator);
-    Process.run('explorer.exe', ['/select,', normalized]);
+    SystemShell.revealInExplorer(abs);
   }
 
   // ====================== 附件预览路由 ======================
@@ -1551,7 +1550,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
         return;
       }
       // 其余交给系统默认程序
-      Process.run('cmd', ['/c', 'start', '', abs]);
+      SystemShell.openPath(abs);
     } catch (_) {
       if (mounted) _toast(Strings.t('srcOpenFailed'), error: true);
     }
@@ -1652,7 +1651,7 @@ class _SourceManagerPageState extends State<SourceManagerPage>
   void _openUrl(String url) {
     // rundll32 直调 URL 协议处理器，避免 cmd start 对 URL 中
     // & 等字符的转义问题。
-    Process.run('rundll32', ['url.dll,FileProtocolHandler', url]);
+    SystemShell.openUrl(url);
   }
 
   void _toast(String msg, {bool error = false}) {

@@ -1,9 +1,10 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+
 import '../models/library_root.dart';
 import '../providers/library_state.dart';
 import '../services/library_root_service.dart';
-import 'dart:io';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import 'compact_level.dart';
 import 'smooth_scroll.dart';
@@ -296,7 +297,7 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
       onConfirmRename: () => _confirmRename(root),
       onCancelRename: _cancelRename,
       onRemove: () => _removeRoot(root),
-      onOpenExplorer: () => Process.run('explorer', [root.path]),
+      onOpenExplorer: () => SystemShell.openDirectory(root.path),
     );
   }
 

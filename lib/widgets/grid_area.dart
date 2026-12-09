@@ -9,6 +9,7 @@ import '../models/category_node.dart';
 import '../models/direct_file.dart';
 import '../providers/library_state.dart';
 import '../services/settings_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../services/version_service.dart';
 import 'item_card.dart';
@@ -1759,7 +1760,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
   }
 
   void _openInExplorer(String path) {
-    Process.run('explorer', [path]);
+    SystemShell.openDirectory(path);
   }
 
   Future<void> _saveAsVersion(LibraryItem item) async {
@@ -1823,7 +1824,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
   }
 
   void _openFile(String path) {
-    Process.run('cmd', ['/c', 'start', '', path]);
+    SystemShell.openPath(path);
   }
 
   void _showFileContextMenu(
@@ -1936,12 +1937,12 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
           );
           if (!context.mounted) return;
           if (record != null) {
-            Process.run(record.path, [file.path]);
+            SystemShell.openWith(record.path, file.path);
           }
         case 'rename':
           _showRenameDialog(context, file);
         case 'locate':
-          Process.run('explorer', ['/select,', file.path]);
+          SystemShell.revealInExplorer(file.path);
         case 'properties':
           showDialog(
             context: context,

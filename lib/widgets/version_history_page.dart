@@ -10,6 +10,7 @@ import '../models/library_item.dart';
 import '../services/settings_service.dart';
 import '../services/source_service.dart';
 import '../services/subproject_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../services/version_service.dart';
 import '../utils/formatters.dart';
@@ -125,7 +126,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
       return;
     }
     try {
-      await Process.run('explorer.exe', [path.replaceAll('/', r'\')]);
+      await SystemShell.openDirectory(path);
     } catch (_) {
       _toast(Strings.t('versionLoadFailed'), error: true);
     }
@@ -147,7 +148,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
     try {
       // 版本归档里的附件统一交给系统默认程序打开；不启动项目内置播放器，
       // 避免把版本目录误当成当前项目的来源附件目录。
-      await Process.run('cmd', ['/c', 'start', '', absPath]);
+      await SystemShell.openPath(absPath);
     } catch (_) {
       _toast(Strings.t('srcOpenFailed'), error: true);
     }

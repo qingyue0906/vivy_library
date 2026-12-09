@@ -12,6 +12,7 @@ import 'package:window_manager/window_manager.dart';
 import '../services/app_data_service.dart';
 import '../services/script_service.dart';
 import '../services/settings_service.dart';
+import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../utils/app_quit.dart';
 import 'smooth_scroll.dart';
@@ -1467,7 +1468,7 @@ class _SettingsPageState extends State<SettingsPage>
 
   Future<void> _editScript(ScriptEntry script) async {
     final scriptPath = '${_resolveScriptsDir()}/${script.fileName}';
-    await Process.run('cmd', ['/c', 'start', '', scriptPath]);
+    await SystemShell.openPath(scriptPath);
   }
 
   String get _baseDir => AppDataService.baseDir;
@@ -1572,11 +1573,9 @@ class _SettingsPageState extends State<SettingsPage>
                 MouseRegion(
                   cursor: SystemMouseCursors.click,
                   child: GestureDetector(
-                    onTap: () => Process.run('cmd', [
-                      '/c',
-                      'start',
+                    onTap: () => SystemShell.openUrl(
                       'https://github.com/qingyue0906/vivy_library',
-                    ]),
+                    ),
                     child: Text(
                       'https://github.com/qingyue0906/vivy_library',
                       style: TextStyle(fontSize: 12, color: cs.primary),
