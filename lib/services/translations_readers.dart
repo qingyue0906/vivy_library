@@ -1,0 +1,211 @@
+part of 'translations.dart';
+
+const Map<String, Map<AppLocale, String>> _readerStrings = {
+  // ======== 电子书阅读器 ========
+  'ebookReader': {
+    AppLocale.zhHans: '电子书阅读器',
+    AppLocale.zhHant: '電子書閱讀器',
+    AppLocale.en: 'E-book Reader',
+    AppLocale.ja: '電子書リーダー',
+  },
+  'openProjectEbook': {
+    AppLocale.zhHans: '阅读项目内电子书',
+    AppLocale.zhHant: '閱讀項目內電子書',
+    AppLocale.en: 'Read project e-books',
+    AppLocale.ja: 'プロジェクトの電子書籍を読む',
+  },
+  'noEbookFiles': {
+    AppLocale.zhHans: '该项目内没有找到电子书文件',
+    AppLocale.zhHant: '該項目內沒有找到電子書文件',
+    AppLocale.en: 'No e-book files found in this project',
+    AppLocale.ja: 'このプロジェクトに電子書籍が見つかりません',
+  },
+  'toc': {
+    AppLocale.zhHans: '目录',
+    AppLocale.zhHant: '目錄',
+    AppLocale.en: 'Contents',
+    AppLocale.ja: '目次',
+  },
+  'bookList': {
+    AppLocale.zhHans: '书籍列表',
+    AppLocale.zhHant: '書籍列表',
+    AppLocale.en: 'Book List',
+    AppLocale.ja: '書籍一覧',
+  },
+  'searchInBook': {
+    AppLocale.zhHans: '书内搜索',
+    AppLocale.zhHant: '書內搜尋',
+    AppLocale.en: 'Search in book',
+    AppLocale.ja: '本文内検索',
+  },
+  'noSearchResults': {
+    AppLocale.zhHans: '没有找到结果',
+    AppLocale.zhHant: '沒有找到結果',
+    AppLocale.en: 'No results',
+    AppLocale.ja: '結果がありません',
+  },
+  'readingMode': {
+    AppLocale.zhHans: '阅读模式',
+    AppLocale.zhHant: '閱讀模式',
+    AppLocale.en: 'Reading Mode',
+    AppLocale.ja: '読書モード',
+  },
+  'modePaginated': {
+    AppLocale.zhHans: '翻页',
+    AppLocale.zhHant: '翻頁',
+    AppLocale.en: 'Paginated',
+    AppLocale.ja: 'ページ送り',
+  },
+  'modeScroll': {
+    AppLocale.zhHans: '滚动',
+    AppLocale.zhHant: '滾動',
+    AppLocale.en: 'Scroll',
+    AppLocale.ja: 'スクロール',
+  },
+  'fontSettings': {
+    AppLocale.zhHans: '字体设置',
+    AppLocale.zhHant: '字體設定',
+    AppLocale.en: 'Font Settings',
+    AppLocale.ja: 'フォント設定',
+  },
+  'fontSize': {
+    AppLocale.zhHans: '字号',
+    AppLocale.zhHant: '字號',
+    AppLocale.en: 'Font Size',
+    AppLocale.ja: '文字サイズ',
+  },
+  'lineHeight': {
+    AppLocale.zhHans: '行距',
+    AppLocale.zhHant: '行距',
+    AppLocale.en: 'Line Spacing',
+    AppLocale.ja: '行間',
+  },
+  'fontFamily': {
+    AppLocale.zhHans: '字体',
+    AppLocale.zhHant: '字體',
+    AppLocale.en: 'Font',
+    AppLocale.ja: 'フォント',
+  },
+  'pageMargin': {
+    AppLocale.zhHans: '页边距',
+    AppLocale.zhHant: '頁邊距',
+    AppLocale.en: 'Margin',
+    AppLocale.ja: '余白',
+  },
+  'justifyText': {
+    AppLocale.zhHans: '两端对齐',
+    AppLocale.zhHant: '兩端對齊',
+    AppLocale.en: 'Justify',
+    AppLocale.ja: '両端揃え',
+  },
+  'theme': {
+    AppLocale.zhHans: '主题',
+    AppLocale.zhHant: '主題',
+    AppLocale.en: 'Theme',
+    AppLocale.ja: 'テーマ',
+  },
+  'themeLight': {
+    AppLocale.zhHans: '浅色',
+    AppLocale.zhHant: '淺色',
+    AppLocale.en: 'Light',
+    AppLocale.ja: 'ライト',
+  },
+  'themeDark': {
+    AppLocale.zhHans: '深色',
+    AppLocale.zhHant: '深色',
+    AppLocale.en: 'Dark',
+    AppLocale.ja: 'ダーク',
+  },
+  'themeSepia': {
+    AppLocale.zhHans: '护眼',
+    AppLocale.zhHant: '護眼',
+    AppLocale.en: 'Sepia',
+    AppLocale.ja: 'セピア',
+  },
+  'prevChapter': {
+    AppLocale.zhHans: '上一章',
+    AppLocale.zhHant: '上一章',
+    AppLocale.en: 'Previous Chapter',
+    AppLocale.ja: '前の章',
+  },
+  'nextChapter': {
+    AppLocale.zhHans: '下一章',
+    AppLocale.zhHant: '下一章',
+    AppLocale.en: 'Next Chapter',
+    AppLocale.ja: '次の章',
+  },
+  'chapterXOfY': {
+    AppLocale.zhHans: '第 {cur} / {total} 章',
+    AppLocale.zhHant: '第 {cur} / {total} 章',
+    AppLocale.en: 'Chapter {cur} / {total}',
+    AppLocale.ja: '章 {cur} / {total}',
+  },
+  'pageXOfY': {
+    AppLocale.zhHans: '第 {cur} / {total} 页',
+    AppLocale.zhHant: '第 {cur} / {total} 頁',
+    AppLocale.en: 'Page {cur} / {total}',
+    AppLocale.ja: 'ページ {cur} / {total}',
+  },
+  // ======== 内置网页浏览器 (edgehtml) ========
+  'openProjectHtml': {
+    AppLocale.zhHans: '浏览项目内网页',
+    AppLocale.zhHant: '瀏覽項目內網頁',
+    AppLocale.en: 'Browse Project HTML',
+    AppLocale.ja: 'プロジェクトのHTMLを閲覧',
+  },
+  'htmlBrowser': {
+    AppLocale.zhHans: '网页浏览器',
+    AppLocale.zhHant: '網頁瀏覽器',
+    AppLocale.en: 'Web Browser',
+    AppLocale.ja: 'Webブラウザ',
+  },
+  'noHtmlFiles': {
+    AppLocale.zhHans: '未找到网页文件',
+    AppLocale.zhHant: '未找到網頁文件',
+    AppLocale.en: 'No HTML files found',
+    AppLocale.ja: 'HTMLファイルが見つかりません',
+  },
+  'openInSystemBrowser': {
+    AppLocale.zhHans: '系统浏览器打开',
+    AppLocale.zhHant: '系統瀏覽器打開',
+    AppLocale.en: 'Open in System Browser',
+    AppLocale.ja: 'システムブラウザで開く',
+  },
+  'browserBack': {
+    AppLocale.zhHans: '后退',
+    AppLocale.zhHant: '後退',
+    AppLocale.en: 'Back',
+    AppLocale.ja: '戻る',
+  },
+  'browserForward': {
+    AppLocale.zhHans: '前进',
+    AppLocale.zhHant: '前進',
+    AppLocale.en: 'Forward',
+    AppLocale.ja: '進む',
+  },
+  'browserReload': {
+    AppLocale.zhHans: '刷新',
+    AppLocale.zhHant: '刷新',
+    AppLocale.en: 'Reload',
+    AppLocale.ja: '再読み込み',
+  },
+  'browserInitFailed': {
+    AppLocale.zhHans: '浏览器初始化失败，请确认已安装 WebView2 运行时',
+    AppLocale.zhHant: '瀏覽器初始化失敗，請確認已安裝 WebView2 運行時',
+    AppLocale.en: 'Browser init failed, check the WebView2 Runtime',
+    AppLocale.ja: 'ブラウザ初期化に失敗しました。WebView2 Runtime を確認してください',
+  },
+  // ======== Markdown 文档 (markdown) ========
+  'openProjectMarkdown': {
+    AppLocale.zhHans: '浏览项目内文档',
+    AppLocale.zhHant: '瀏覽項目內文件',
+    AppLocale.en: 'Browse Project Markdown',
+    AppLocale.ja: 'プロジェクトのMarkdownを閲覧',
+  },
+  'noMarkdownFiles': {
+    AppLocale.zhHans: '未找到 Markdown 文件',
+    AppLocale.zhHant: '未找到 Markdown 檔案',
+    AppLocale.en: 'No Markdown files found',
+    AppLocale.ja: 'Markdown ファイルが見つかりません',
+  },
+};
