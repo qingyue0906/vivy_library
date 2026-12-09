@@ -17,6 +17,7 @@ import '../services/playlist_sort.dart';
 import '../providers/library_state.dart';
 import '../utils/folder_collapse.dart';
 import 'smooth_scroll.dart';
+import 'window_maximize_state.dart';
 
 enum _RepeatMode { off, all, one, shuffle }
 
@@ -38,12 +39,11 @@ class AudioPlayerPage extends StatefulWidget {
   State<AudioPlayerPage> createState() => _AudioPlayerPageState();
 }
 
-class _AudioPlayerPageState extends State<AudioPlayerPage> with WindowListener {
+class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
   late final FvpPlayer player;
 
   late int _currentIndex;
   bool _isFullscreen = false;
-  bool _isMaximized = false;
   bool _showTop = false;
   bool _showBottom = false;
   bool _showPlaylist = SettingsService.loadAudioShowPlaylistSync();
@@ -143,7 +143,6 @@ class _AudioPlayerPageState extends State<AudioPlayerPage> with WindowListener {
         (v) => setState(() => _playlistWidth = v),
       );
     }
-    windowManager.isMaximized().then((v) => setState(() => _isMaximized = v));
     () async {
       _volume = await SettingsService.loadAudioVolume();
       _muted = await SettingsService.loadAudioMuted();
@@ -463,24 +462,6 @@ class _AudioPlayerPageState extends State<AudioPlayerPage> with WindowListener {
         _showTop = false;
         _showBottom = false;
       });
-    }
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
     }
   }
 
@@ -949,14 +930,14 @@ class _AudioPlayerPageState extends State<AudioPlayerPage> with WindowListener {
           onPressed: () => windowManager.minimize(),
         ),
         IconButton(
-          icon: Icon(_isMaximized ? Icons.crop_square : Icons.crop_16_9),
+          icon: Icon(isMaximized ? Icons.crop_square : Icons.crop_16_9),
           color: iconColor,
           iconSize: 18,
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           tooltip: Strings.t('maximize'),
-          onPressed: _toggleMaximize,
+          onPressed: toggleMaximize,
         ),
         IconButton(
           icon: Icon(_isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen),

@@ -19,6 +19,7 @@ import '../providers/library_state.dart';
 import '../utils/folder_collapse.dart';
 import 'player_settings_page.dart';
 import 'smooth_scroll.dart';
+import 'window_maximize_state.dart';
 
 enum _RepeatMode { off, all, one, shuffle }
 
@@ -52,12 +53,11 @@ class VideoPlayerPage extends StatefulWidget {
   State<VideoPlayerPage> createState() => _VideoPlayerPageState();
 }
 
-class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
+class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
   late final FvpPlayer player;
 
   late int _currentIndex;
   bool _isFullscreen = false;
-  bool _isMaximized = false;
   bool _showTop = false;
   bool _showBottom = false;
   bool _showPlaylist = SettingsService.loadPlayerShowPlaylistSync();
@@ -146,7 +146,6 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
         (v) => setState(() => _playlistWidth = v),
       );
     }
-    windowManager.isMaximized().then((v) => setState(() => _isMaximized = v));
     // 载入并应用持久化的音量与静音状态。
     () async {
       _volume = await SettingsService.loadPlayerVolume();
@@ -507,16 +506,6 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
   }
 
   @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  @override
   void onWindowMove() {
     // 拖动窗口时暂停后台探测，GPU/平台线程让给窗口合成，避免一卡一卡。
     _pauseScanThenResumeLater();
@@ -528,14 +517,6 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
     // 缩放窗口时暂停后台探测，GPU/平台线程让给窗口合成，避免一卡一卡。
     _pauseScanThenResumeLater();
     super.onWindowResize();
-  }
-
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
   }
 
   /// 全屏模式：按鼠标所在区域（顶部/底部）分别显示对应浮层，静止后自动隐藏。
@@ -863,14 +844,14 @@ class _VideoPlayerPageState extends State<VideoPlayerPage> with WindowListener {
           onPressed: () => windowManager.minimize(),
         ),
         IconButton(
-          icon: Icon(_isMaximized ? Icons.crop_square : Icons.crop_16_9),
+          icon: Icon(isMaximized ? Icons.crop_square : Icons.crop_16_9),
           color: iconColor,
           iconSize: 18,
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           tooltip: Strings.t('maximize'),
-          onPressed: _toggleMaximize,
+          onPressed: toggleMaximize,
         ),
         IconButton(
           icon: Icon(_isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen),

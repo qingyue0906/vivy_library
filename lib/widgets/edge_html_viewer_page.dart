@@ -9,6 +9,7 @@ import '../services/edge_html_server.dart';
 import '../services/system_shell.dart';
 import '../services/translations.dart';
 import 'compact_level.dart';
+import 'window_maximize_state.dart';
 
 /// 内置网页浏览器：以本地 HTTP 服务同源打开 Edge 保存的网页，
 /// 解决 file:// 直开时 CSS 被 CORS 拦截、`.js.下载` 脚本不执行的问题。
@@ -33,8 +34,7 @@ class EdgeHtmlViewerPage extends StatefulWidget {
   State<EdgeHtmlViewerPage> createState() => _EdgeHtmlViewerPageState();
 }
 
-class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
-    with WindowListener {
+class _EdgeHtmlViewerPageState extends WindowMaximizeState<EdgeHtmlViewerPage> {
   final WebviewController _controller = WebviewController();
   EdgeHtmlServer? _server;
   late int _index;
@@ -43,7 +43,6 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
   bool _initFailed = false;
   bool _canGoBack = false;
   bool _canGoForward = false;
-  bool _isMaximized = false;
 
   /// 网页内容区长按右键（超过该时长）快捷退出页面。
   /// 短按右键保留给浏览器原生右键菜单，不做拦截。
@@ -54,9 +53,6 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
   void initState() {
     super.initState();
     windowManager.addListener(this);
-    windowManager.isMaximized().then((v) {
-      if (mounted) setState(() => _isMaximized = v);
-    });
     _index = widget.htmlFiles.isEmpty
         ? 0
         : widget.initialIndex.clamp(0, widget.htmlFiles.length - 1);
@@ -70,24 +66,6 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
     _controller.dispose();
     _server?.stop();
     super.dispose();
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
   }
 
   /// 网页内容区右键按下时启动长按计时；短按右键不拦截，
@@ -267,11 +245,11 @@ class _EdgeHtmlViewerPageState extends State<EdgeHtmlViewerPage>
                 _toolbarIconButton(
                   c: c,
                   cs: cs,
-                  icon: _isMaximized ? Icons.crop_square : Icons.crop_16_9,
+                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
                   tooltip: Strings.t('maximize'),
                   padding: 8,
                   iconSize: 16,
-                  onTap: _toggleMaximize,
+                  onTap: toggleMaximize,
                 ),
                 SizedBox(width: 4 * c),
                 _toolbarIconButton(

@@ -12,6 +12,7 @@ import '../services/translations.dart';
 import '../services/ebook_playlist_service.dart';
 import '../utils/folder_collapse.dart';
 import 'smooth_scroll.dart';
+import 'window_maximize_state.dart';
 
 /// 内置电子书阅读器。窗口/全屏骨架、顶栏拖拽+窗口控件、右侧可拖拽面板、点击分区
 /// 翻页、键盘、右键退出 均复用漫画阅读器同一套交互；内容区按格式与阅读模式渲染。
@@ -33,7 +34,7 @@ class EbookReaderPage extends StatefulWidget {
   State<EbookReaderPage> createState() => _EbookReaderPageState();
 }
 
-class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
+class _EbookReaderPageState extends WindowMaximizeState<EbookReaderPage> {
   late int _bookIndex;
   EbookBook? _book;
   bool _loadingBook = false;
@@ -80,7 +81,6 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
   }
 
   bool _isFullscreen = false;
-  bool _isMaximized = false;
   bool _showTop = false;
   bool _showBottom = false;
   Timer? _hideTimer;
@@ -107,9 +107,6 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
     for (final root in widget.playlist.tree) {
       _collectTreePaths(root);
     }
-    windowManager.isMaximized().then((v) {
-      if (mounted) setState(() => _isMaximized = v);
-    });
   }
 
   @override
@@ -455,14 +452,6 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
     await windowManager.setFullScreen(_isFullscreen);
   }
 
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
-  }
-
   @override
   void onWindowEnterFullScreen() {
     if (mounted) setState(() => _isFullscreen = true);
@@ -471,16 +460,6 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
   @override
   void onWindowLeaveFullScreen() {
     if (mounted) setState(() => _isFullscreen = false);
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
   }
 
   void _onHover(PointerHoverEvent event) {
@@ -1057,14 +1036,14 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
           onPressed: () => windowManager.minimize(),
         ),
         IconButton(
-          icon: Icon(_isMaximized ? Icons.crop_square : Icons.crop_16_9),
+          icon: Icon(isMaximized ? Icons.crop_square : Icons.crop_16_9),
           color: iconColor,
           iconSize: 18,
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           tooltip: Strings.t('maximize'),
-          onPressed: _toggleMaximize,
+          onPressed: toggleMaximize,
         ),
         IconButton(
           icon: Icon(_isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen),

@@ -17,6 +17,7 @@ import '../utils/formatters.dart';
 import 'compact_level.dart';
 import 'gif_image.dart';
 import 'smooth_scroll.dart';
+import 'window_maximize_state.dart';
 
 /// 单个项目的过往版本浏览页。
 ///
@@ -31,8 +32,7 @@ class VersionHistoryPage extends StatefulWidget {
   State<VersionHistoryPage> createState() => _VersionHistoryPageState();
 }
 
-class _VersionHistoryPageState extends State<VersionHistoryPage>
-    with WindowListener {
+class _VersionHistoryPageState extends WindowMaximizeState<VersionHistoryPage> {
   bool _loading = true;
   String? _error;
   List<ItemVersionMeta> _versions = const [];
@@ -40,7 +40,6 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
   ItemVersionData? _selectedData;
   bool _detailLoading = false;
   int _loadSeq = 0;
-  bool _isMaximized = false;
 
   String? _selectedSourceFile;
   DateTime? _lastSourceTapTime;
@@ -50,9 +49,6 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
   void initState() {
     super.initState();
     windowManager.addListener(this);
-    windowManager.isMaximized().then((v) {
-      if (mounted) setState(() => _isMaximized = v);
-    });
     _loadVersions();
   }
 
@@ -60,24 +56,6 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
   void dispose() {
     windowManager.removeListener(this);
     super.dispose();
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
   }
 
   Future<void> _loadVersions() async {
@@ -315,11 +293,11 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                 SizedBox(width: 4 * c),
                 _toolbarButton(
                   c: c,
-                  icon: _isMaximized ? Icons.crop_square : Icons.crop_16_9,
+                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
                   tooltip: Strings.t('maximize'),
                   padding: 8,
                   iconSize: 16,
-                  onTap: _toggleMaximize,
+                  onTap: toggleMaximize,
                 ),
                 SizedBox(width: 4 * c),
                 _toolbarButton(

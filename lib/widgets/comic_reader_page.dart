@@ -10,6 +10,7 @@ import '../services/settings_service.dart';
 import '../services/translations.dart';
 import '../utils/folder_collapse.dart';
 import 'smooth_scroll.dart';
+import 'window_maximize_state.dart';
 
 /// 内置图片/漫画阅读器。参考 Komikku（平板分页阅读：点击左右分区翻页、
 /// LTR/RTL/垂直方向）与 NeeView（中央大图 + 侧边页码/缩略图列表、适应模式、
@@ -32,10 +33,9 @@ class ComicReaderPage extends StatefulWidget {
   State<ComicReaderPage> createState() => _ComicReaderPageState();
 }
 
-class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
+class _ComicReaderPageState extends WindowMaximizeState<ComicReaderPage> {
   late int _currentIndex;
   bool _isFullscreen = false;
-  bool _isMaximized = false;
   bool _showTop = false;
   bool _showBottom = false;
   Timer? _hideTimer;
@@ -81,9 +81,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
     if (widget.initialThumbnailWidth != null) {
       _thumbWidth = widget.initialThumbnailWidth!;
     }
-    windowManager.isMaximized().then((v) {
-      if (mounted) setState(() => _isMaximized = v);
-    });
     WidgetsBinding.instance.addPostFrameCallback((_) => _ensureThumbVisible());
   }
 
@@ -441,14 +438,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
     await windowManager.setFullScreen(_isFullscreen);
   }
 
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
-  }
-
   @override
   void onWindowEnterFullScreen() {
     if (mounted) setState(() => _isFullscreen = true);
@@ -457,16 +446,6 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
   @override
   void onWindowLeaveFullScreen() {
     if (mounted) setState(() => _isFullscreen = false);
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
   }
 
   void _onHover(PointerHoverEvent event) {
@@ -895,14 +874,14 @@ class _ComicReaderPageState extends State<ComicReaderPage> with WindowListener {
           onPressed: () => windowManager.minimize(),
         ),
         IconButton(
-          icon: Icon(_isMaximized ? Icons.crop_square : Icons.crop_16_9),
+          icon: Icon(isMaximized ? Icons.crop_square : Icons.crop_16_9),
           color: iconColor,
           iconSize: 18,
           splashRadius: 16,
           padding: EdgeInsets.zero,
           constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
           tooltip: Strings.t('maximize'),
-          onPressed: _toggleMaximize,
+          onPressed: toggleMaximize,
         ),
         IconButton(
           icon: Icon(_isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen),

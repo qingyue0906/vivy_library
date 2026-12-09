@@ -28,6 +28,7 @@ import 'gif_image.dart';
 import 'smooth_scroll.dart';
 import 'source_edit_dialog.dart';
 import 'video_player_page.dart';
+import 'window_maximize_state.dart';
 
 /// 项目来源信息管理页（全屏）。
 ///
@@ -53,12 +54,10 @@ class SourceManagerPage extends StatefulWidget {
   State<SourceManagerPage> createState() => _SourceManagerPageState();
 }
 
-class _SourceManagerPageState extends State<SourceManagerPage>
-    with WindowListener {
+class _SourceManagerPageState extends WindowMaximizeState<SourceManagerPage> {
   bool _loading = true;
   SourceBundle _bundle = SourceBundle.empty();
   List<_Attachment> _attachments = [];
-  bool _isMaximized = false;
   String? _selectedAttachment;
   DateTime? _lastTileTapTime;
 
@@ -103,9 +102,6 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     _filterPaths = Set.of(widget.filterPaths);
     windowManager.addListener(this);
     _setModalDropActive(true);
-    windowManager.isMaximized().then((v) {
-      if (mounted) setState(() => _isMaximized = v);
-    });
     _reload();
   }
 
@@ -143,24 +139,6 @@ class _SourceManagerPageState extends State<SourceManagerPage>
     WidgetsBinding.instance.addPostFrameCallback((_) {
       state.setModalDropActive(value);
     });
-  }
-
-  @override
-  void onWindowMaximize() {
-    if (mounted) setState(() => _isMaximized = true);
-  }
-
-  @override
-  void onWindowUnmaximize() {
-    if (mounted) setState(() => _isMaximized = false);
-  }
-
-  Future<void> _toggleMaximize() async {
-    if (_isMaximized) {
-      await windowManager.unmaximize();
-    } else {
-      await windowManager.maximize();
-    }
   }
 
   // ====================== 数据加载 ======================
@@ -455,11 +433,11 @@ class _SourceManagerPageState extends State<SourceManagerPage>
                 _toolbarIconButton(
                   c: c,
                   cs: cs,
-                  icon: _isMaximized ? Icons.crop_square : Icons.crop_16_9,
+                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
                   tooltip: Strings.t('maximize'),
                   padding: 8,
                   iconSize: 16,
-                  onTap: _toggleMaximize,
+                  onTap: toggleMaximize,
                 ),
                 SizedBox(width: 4 * c),
                 _toolbarIconButton(
