@@ -8,7 +8,6 @@ import '../models/library_item.dart';
 import '../models/item_info.dart';
 import '../models/direct_file.dart';
 import '../models/subproject_entry.dart';
-import '../models/search_query.dart';
 import '../models/snapshot_meta.dart';
 import '../services/library_scanner.dart';
 import '../services/settings_service.dart';
@@ -16,12 +15,11 @@ import '../services/subproject_service.dart';
 import '../services/snapshot_service.dart';
 import '../services/source_service.dart';
 import '../services/translations.dart';
+import 'library_query.dart';
+import 'library_types.dart';
 
-class GroupedEntries<T> {
-  final String groupLabel;
-  final List<T> entries;
-  const GroupedEntries(this.groupLabel, this.entries);
-}
+export 'library_query.dart' show GroupedEntries;
+export 'library_types.dart';
 
 /// 子项目懒加载状态（按项目路径缓存）。
 class SubprojectLoadState {
@@ -40,13 +38,7 @@ class SubprojectLoadState {
   });
 }
 
-enum SortField { name, size, date }
-
-enum SortOrder { ascending, descending }
-
 class LibraryState extends ChangeNotifier {
-  static const kAllClass = '__all__';
-  static const kUnclassified = '__unclass__';
   CategoryNode _categoryRoot = CategoryNode(path: '', name: '');
   List<LibraryItem> _allItems = [];
   Map<String, LibraryItem> _itemByUuid = {};
@@ -176,18 +168,8 @@ class LibraryState extends ChangeNotifier {
         '$_groupingEnabled';
   }
 
-  List<LibraryItem>? _cachedFilteredItems;
-  String? _cachedFilteredItemsKey;
-  List<CategoryNode>? _cachedFilteredSubDirs;
-  String? _cachedFilteredSubDirsKey;
-  List<DirectFile>? _cachedFilteredFiles;
-  String? _cachedFilteredFilesKey;
-  List<GroupedEntries<CategoryNode>>? _cachedGroupedSubDirs;
-  String? _cachedGroupedSubDirsKey;
-  List<GroupedEntries<LibraryItem>>? _cachedGroupedItems;
-  String? _cachedGroupedItemsKey;
-  List<GroupedEntries<DirectFile>>? _cachedGroupedFiles;
-  String? _cachedGroupedFilesKey;
+  LibraryQuery? _queryCache;
+  String? _queryCacheKey;
 
   /// 「有来源项目」集合（纯内存缓存，**不落盘**）。
   ///
@@ -258,469 +240,49 @@ class LibraryState extends ChangeNotifier {
       .whereType<CategoryNode>()
       .toList();
 
-  /// 当前选中文件夹是否在中间区显示"直接子文件夹 + 直接项目"。
-  /// - null（全部项目）：不显示子文件夹。
-  /// - 根目录：无展开概念，恒显示直接内容。
-  /// - 普通文件夹：折叠时不显示子文件夹（中间区递归显示其全部项目），
-  ///   展开时显示直接子文件夹 + 直接项目。
-  bool get _selectedShowsSubDirs {
-    if (_selectedCategoryPath == null) return false;
-    if (_selectedCategoryPath == _categoryRoot.path) return true;
-    return _expandedPaths.contains(_selectedCategoryPath!);
-  }
+  // ===== 查询门面（实现见 library_query.dart） =====
 
-  /// 当前选中分类下的项目集合（供网格与 class 导航统一取数）。
-  /// - null（全部项目）：全库。
-  /// - 文件夹展开 / 根目录：仅直接项目。
-  /// - 文件夹折叠：该文件夹下所有递归项目。
-  List<LibraryItem> get _itemsInSelectedCategory {
-    if (_selectedCategoryPath == null) return _allItems;
-    if (_selectedShowsSubDirs) {
-      return _allItems
-          .where((e) => e.categoryPath == _selectedCategoryPath)
-          .toList();
-    }
-    final node = _categoryRoot.findByPath(_selectedCategoryPath!);
-    if (node == null) {
-      // 节点已不存在（如刚被删/改名），回退到精确匹配。
-      return _allItems
-          .where((e) => e.categoryPath == _selectedCategoryPath)
-          .toList();
-    }
-    final paths = node.allItems.map((e) => e.path).toSet();
-    return _allItems.where((e) => paths.contains(e.path)).toList();
-  }
-
-  /// 当前选中文件夹的直接子文件夹。
-  /// 仅当展开态下（或选中根目录）才返回；折叠/"全部"时返回空。
-  List<CategoryNode> get currentSubDirs {
-    if (!_selectedShowsSubDirs) return [];
-    final node = _categoryRoot.findByPath(_selectedCategoryPath!);
-    final result = node?.subDirs ?? [];
-    return result.toList()..sort((a, b) {
-      final cmp = a.name.compareTo(b.name);
-      return _sortOrder == SortOrder.ascending ? cmp : -cmp;
-    });
-  }
-
-  /// 当前选中分类下的直接文件（逻辑与 _itemsInSelectedCategory 对等）。
-  /// - null（全部项目）：全库。
-  /// - 文件夹展开 / 根目录：仅直接文件。
-  /// - 文件夹折叠：该文件夹下所有递归文件。
-  List<DirectFile> get currentDirectFiles {
-    List<DirectFile> result;
-    if (_selectedCategoryPath == null) {
-      result = _categoryRoot.allFiles;
-    } else if (_selectedShowsSubDirs) {
-      final node = _categoryRoot.findByPath(_selectedCategoryPath!);
-      result = node?.files.toList() ?? [];
-    } else {
-      final node = _categoryRoot.findByPath(_selectedCategoryPath!);
-      result = node?.allFiles ?? [];
-    }
-    return result..sort((a, b) {
-      int cmp;
-      switch (_sortField) {
-        case SortField.name:
-          cmp = a.name.compareTo(b.name);
-        case SortField.size:
-          cmp = a.sizeInBytes.compareTo(b.sizeInBytes);
-        case SortField.date:
-          cmp = a.modifiedTime.compareTo(b.modifiedTime);
-      }
-      return _sortOrder == SortOrder.ascending ? cmp : -cmp;
-    });
-  }
-
-  List<CategoryNode> get filteredSubDirs {
+  LibraryQuery get _query {
     final key = _dataFingerprint;
-    if (key == _cachedFilteredSubDirsKey && _cachedFilteredSubDirs != null) {
-      return _cachedFilteredSubDirs!;
-    }
-    var result = currentSubDirs;
-    if (_classSource != ClassSource.folder) {
-      result = result.where((n) => _matchesClassFilter(n.info)).toList();
-    }
-    if (_searchQuery.isNotEmpty) {
-      final parsed = SearchQuery.parse(
-        _searchQuery,
-        knownFields: SearchScope.qualifiedFields,
-      );
-      if (!parsed.isEmpty) {
-        result = result
-            .where((n) => _matchesSearchForInfo(n.info, parsed))
-            .toList();
-      }
-    }
-    _cachedFilteredSubDirs = result;
-    _cachedFilteredSubDirsKey = key;
-    return result;
+    if (key == _queryCacheKey && _queryCache != null) return _queryCache!;
+    final query = LibraryQuery(
+      categoryRoot: _categoryRoot,
+      allItems: _allItems,
+      selectedCategoryPath: _selectedCategoryPath,
+      expandedPaths: _expandedPaths,
+      selectedClass: _selectedClass,
+      classSource: _classSource,
+      searchQuery: _searchQuery,
+      searchScope: _searchScope,
+      filter: _filter,
+      sortField: _sortField,
+      sortOrder: _sortOrder,
+      groupingEnabled: _groupingEnabled,
+      hasSource: itemHasSource,
+    );
+    _queryCache = query;
+    _queryCacheKey = key;
+    return query;
   }
 
-  List<DirectFile> get filteredDirectFiles {
-    final key = _dataFingerprint;
-    if (key == _cachedFilteredFilesKey && _cachedFilteredFiles != null) {
-      return _cachedFilteredFiles!;
-    }
-    List<DirectFile> result;
-    if (_searchQuery.isNotEmpty) {
-      result = const [];
-    } else if (_selectedClass == kAllClass || _selectedClass == kUnclassified) {
-      result = currentDirectFiles;
-    } else {
-      result = const [];
-    }
-    _cachedFilteredFiles = result;
-    _cachedFilteredFilesKey = key;
-    return result;
-  }
-
-  List<GroupedEntries<CategoryNode>> get groupedSubDirs {
-    final key = _dataFingerprint;
-    if (key == _cachedGroupedSubDirsKey && _cachedGroupedSubDirs != null) {
-      return _cachedGroupedSubDirs!;
-    }
-    final result = !_groupingEnabled
-        ? [GroupedEntries('', filteredSubDirs)]
-        : _groupBy(
-            filteredSubDirs,
-            (n) => _groupKey(n.name, n.modifiedTime, n.sizeInBytes),
-          );
-    _cachedGroupedSubDirs = result;
-    _cachedGroupedSubDirsKey = key;
-    return result;
-  }
-
-  List<GroupedEntries<LibraryItem>> get groupedItems {
-    final key = _dataFingerprint;
-    if (key == _cachedGroupedItemsKey && _cachedGroupedItems != null) {
-      return _cachedGroupedItems!;
-    }
-    final result = !_groupingEnabled
-        ? [GroupedEntries('', filteredAndSortedItems)]
-        : _groupBy(
-            filteredAndSortedItems,
-            (i) => _groupKey(i.info.title, i.modifiedTime, i.sizeInBytes),
-          );
-    _cachedGroupedItems = result;
-    _cachedGroupedItemsKey = key;
-    return result;
-  }
-
-  List<GroupedEntries<DirectFile>> get groupedFiles {
-    final key = _dataFingerprint;
-    if (key == _cachedGroupedFilesKey && _cachedGroupedFiles != null) {
-      return _cachedGroupedFiles!;
-    }
-    final result = !_groupingEnabled
-        ? [GroupedEntries('', filteredDirectFiles)]
-        : _groupBy(
-            filteredDirectFiles,
-            (f) => _groupKey(f.name, f.modifiedTime, f.sizeInBytes),
-          );
-    _cachedGroupedFiles = result;
-    _cachedGroupedFilesKey = key;
-    return result;
-  }
-
-  List<GroupedEntries<T>> _groupBy<T>(List<T> items, String Function(T) keyFn) {
-    if (items.isEmpty) return [];
-    final result = <GroupedEntries<T>>[];
-    String? lastKey;
-    List<T>? currentGroup;
-    for (final item in items) {
-      final key = keyFn(item);
-      if (key != lastKey) {
-        if (currentGroup != null) {
-          result.add(GroupedEntries(lastKey!, currentGroup));
-        }
-        lastKey = key;
-        currentGroup = [item];
-      } else {
-        currentGroup!.add(item);
-      }
-    }
-    if (currentGroup != null) {
-      result.add(GroupedEntries(lastKey!, currentGroup));
-    }
-    return result;
-  }
-
-  String _groupKey(String name, DateTime dt, int size) {
-    switch (_sortField) {
-      case SortField.name:
-        if (name.isEmpty) return '#';
-        final first = name[0].toUpperCase();
-        if (RegExp(r'[A-Z]').hasMatch(first)) return first;
-        if (RegExp(r'[0-9]').hasMatch(first)) return '0-9';
-        return '#';
-      case SortField.size:
-        final mb = size / (1024 * 1024);
-        if (mb < 4) return '< 4 MB';
-        if (mb < 8) return '4 - 8 MB';
-        if (mb < 16) return '8 - 16 MB';
-        if (mb < 32) return '16 - 32 MB';
-        if (mb < 64) return '32 - 64 MB';
-        if (mb < 128) return '64 - 128 MB';
-        if (mb < 256) return '128 - 256 MB';
-        if (mb < 512) return '256 - 512 MB';
-        if (mb < 1024) return '512 MB - 1 GB';
-        if (mb < 2048) return '1 - 2 GB';
-        if (mb < 4096) return '2 - 4 GB';
-        if (mb < 8192) return '4 - 8 GB';
-        if (mb < 16384) return '8 - 16 GB';
-        if (mb < 32768) return '16 - 32 GB';
-        if (mb < 65536) return '32 - 64 GB';
-        return '> 64 GB';
-      case SortField.date:
-        return '${dt.year}${Strings.t('year')}${dt.month}${Strings.t('month')}${dt.day}${Strings.t('day')}';
-    }
-  }
-
-  /// 顶部 class 导航的选项列表，统计当前左侧分类下的项目和文件夹。
-  List<MapEntry<String, int>> get classNavOptions {
-    final inCategory = _itemsInSelectedCategory;
-    final inFolders = currentSubDirs;
-
-    int totalCount = inCategory.length + inFolders.length;
-    int uncategorizedCount = 0;
-    final counts = <String, int>{};
-
-    void add(String key) {
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-
-    void addUncategorized() {
-      uncategorizedCount++;
-    }
-
-    void processInfo(ItemInfo? info) {
-      switch (_classSource) {
-        case ClassSource.creator:
-          final v = info?.creator;
-          if (v == null || v.isEmpty) {
-            addUncategorized();
-          } else {
-            add(v);
-          }
-        case ClassSource.type:
-          final v = info?.type;
-          if (v == null || v.isEmpty) {
-            addUncategorized();
-          } else {
-            add(v);
-          }
-        case ClassSource.contentrating:
-          final v = info?.contentRating;
-          if (v == null || v.isEmpty) {
-            addUncategorized();
-          } else {
-            add(v);
-          }
-        case ClassSource.rating:
-          add((info?.rating ?? 0).toString());
-        case ClassSource.class_:
-          final vals = info?.classes ?? [];
-          if (vals.isEmpty) {
-            addUncategorized();
-          } else {
-            for (final v in vals) {
-              add(v);
-            }
-          }
-        case ClassSource.tags:
-          final vals = info?.tags ?? [];
-          if (vals.isEmpty) {
-            addUncategorized();
-          } else {
-            for (final v in vals) {
-              add(v);
-            }
-          }
-        case ClassSource.folder:
-          break;
-      }
-    }
-
-    if (_classSource == ClassSource.folder) {
-      for (final item in inCategory) {
-        final key = _folderClassKey(item.categoryPath);
-        if (key.isEmpty) {
-          addUncategorized();
-        } else {
-          add(key);
-        }
-      }
-    } else {
-      for (final item in inCategory) {
-        processInfo(item.info);
-      }
-      for (final node in inFolders) {
-        processInfo(node.info);
-      }
-    }
-
-    final sortedKeys = counts.keys.toList()..sort();
-
-    final entries = <MapEntry<String, int>>[MapEntry(kAllClass, totalCount)];
-    if (_classSource != ClassSource.rating) {
-      entries.add(MapEntry(kUnclassified, uncategorizedCount));
-    }
-    for (final k in sortedKeys) {
-      entries.add(MapEntry(k, counts[k]!));
-    }
-    return entries;
-  }
-
-  List<String> get uniqueTypes {
-    return _itemsInSelectedCategory
-        .map((e) => effectiveInfo(e).type)
-        .where((t) => t.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-  }
-
-  List<String> get uniqueContentRatings {
-    return _itemsInSelectedCategory
-        .map((e) => e.info.contentRating)
-        .where((r) => r.isNotEmpty)
-        .toSet()
-        .toList()
-      ..sort();
-  }
-
-  List<String> get uniqueCreators {
-    return _itemsInSelectedCategory
-        .map((e) => e.info.creator)
-        .where((c) => c != null && c.isNotEmpty)
-        .cast<String>()
-        .toSet()
-        .toList()
-      ..sort();
-  }
-
-  List<String> get uniqueClasses {
-    return _itemsInSelectedCategory
-        .expand((e) => e.info.classes)
-        .toSet()
-        .toList()
-      ..sort();
-  }
-
-  List<String> get uniqueTags {
-    return _itemsInSelectedCategory.expand((e) => e.info.tags).toSet().toList()
-      ..sort();
-  }
-
-  List<LibraryItem> get filteredAndSortedItems {
-    final key = _dataFingerprint;
-    if (key == _cachedFilteredItemsKey && _cachedFilteredItems != null) {
-      return _cachedFilteredItems!;
-    }
-    var result = _itemsInSelectedCategory;
-
-    // 1.5 顶部 class 导航筛选（用有效 info 以命中继承值）
-    result = _classSource == ClassSource.folder
-        ? result.where((e) => _matchesFolderClass(e.categoryPath)).toList()
-        : result.where((e) => _matchesClassFilter(effectiveInfo(e))).toList();
-
-    // 2 鎼滅储杩囨护
-    if (_searchQuery.isNotEmpty) {
-      final parsed = SearchQuery.parse(
-        _searchQuery,
-        knownFields: SearchScope.qualifiedFields,
-      );
-      if (!parsed.isEmpty) {
-        result = result.where((item) => _matchesSearch(item, parsed)).toList();
-      }
-    }
-    // 2.5 内容筛选（分级 / 类型 / 来源 / 标星 四个白名单维度）
-    // 来源维度处于「全选」时短路，避免为一次筛选去扫整个库的 .source/
-    //（itemHasSource 首次调用会构建内存集合，见 [_sourcePaths]）。
-    final sourceAll = _filter.sources.containsAll(ItemFilter.presetSources);
-    result = result.where((e) {
-      final info = effectiveInfo(e);
-      return _filter.matchesType(info.type) &&
-          _filter.matchesRating(info.contentRating) &&
-          (sourceAll || _filter.matchesSource(itemHasSource(e))) &&
-          _filter.matchesStar(info.star);
-    }).toList();
-    result.sort((a, b) {
-      int cmp;
-      switch (_sortField) {
-        case SortField.name:
-          cmp = a.info.title.compareTo(b.info.title);
-        case SortField.size:
-          cmp = a.sizeInBytes.compareTo(b.sizeInBytes);
-        case SortField.date:
-          cmp = a.modifiedTime.compareTo(b.modifiedTime);
-      }
-      return _sortOrder == SortOrder.ascending ? cmp : -cmp;
-    });
-    _cachedFilteredItems = result;
-    _cachedFilteredItemsKey = key;
-    return result;
-  }
-
-  bool _matchesClassFilter(ItemInfo? info) {
-    if (_selectedClass == kAllClass) return true;
-    switch (_classSource) {
-      case ClassSource.creator:
-        if (_selectedClass == kUnclassified) {
-          return info?.creator == null || (info?.creator ?? '').isEmpty;
-        }
-        return info?.creator == _selectedClass;
-      case ClassSource.type:
-        if (_selectedClass == kUnclassified) return (info?.type ?? '').isEmpty;
-        return info?.type == _selectedClass;
-      case ClassSource.contentrating:
-        if (_selectedClass == kUnclassified) {
-          return (info?.contentRating ?? '').isEmpty;
-        }
-        return info?.contentRating == _selectedClass;
-      case ClassSource.rating:
-        return info?.rating.toString() == _selectedClass;
-      case ClassSource.class_:
-        if (_selectedClass == kUnclassified) {
-          return (info?.classes ?? []).isEmpty;
-        }
-        return info?.classes.contains(_selectedClass) ?? false;
-      case ClassSource.tags:
-        if (_selectedClass == kUnclassified) return (info?.tags ?? []).isEmpty;
-        return info?.tags.contains(_selectedClass) ?? false;
-      case ClassSource.folder:
-        return _selectedClass == kAllClass;
-    }
-  }
-
-  /// 文件夹分类基准：当前树选中路径；"全部项目"时以资源库根为基准。
-  String _folderClassBase() {
-    final selected = _selectedCategoryPath;
-    return selected ?? _categoryRoot.path;
-  }
-
-  /// 项目所在文件夹相对当前分类基准的键（空串 = 直接位于基准目录）。
-  /// 统一转 `/` 分隔并去除尾分隔符；不匹配基准时回退完整路径。
-  String _folderClassKey(String categoryPath) {
-    final base = _folderClassBase().replaceAll('\\', '/');
-    final cat = categoryPath.replaceAll('\\', '/');
-    String strip(String s) => s.replaceFirst(RegExp(r'/+$'), '');
-    final b = strip(base).toLowerCase();
-    final c = strip(cat);
-    if (c.toLowerCase() == b) return '';
-    if (c.toLowerCase().startsWith('$b/')) {
-      return c.substring(b.length + 1);
-    }
-    return c;
-  }
-
-  bool _matchesFolderClass(String categoryPath) {
-    if (_selectedClass == kAllClass) return true;
-    final key = _folderClassKey(categoryPath);
-    if (_selectedClass == kUnclassified) return key.isEmpty;
-    return key == _selectedClass;
-  }
+  List<CategoryNode> get currentSubDirs => _query.currentSubDirs;
+  List<DirectFile> get currentDirectFiles => _query.currentDirectFiles;
+  List<CategoryNode> get filteredSubDirs => _query.filteredSubDirs;
+  List<DirectFile> get filteredDirectFiles => _query.filteredDirectFiles;
+  List<GroupedEntries<CategoryNode>> get groupedSubDirs =>
+      _query.groupedSubDirs;
+  List<GroupedEntries<LibraryItem>> get groupedItems => _query.groupedItems;
+  List<GroupedEntries<DirectFile>> get groupedFiles => _query.groupedFiles;
+  List<MapEntry<String, int>> get classNavOptions => _query.classNavOptions;
+  List<String> get uniqueTypes => _query.uniqueTypes;
+  List<String> get uniqueContentRatings => _query.uniqueContentRatings;
+  List<String> get uniqueCreators => _query.uniqueCreators;
+  List<String> get uniqueClasses => _query.uniqueClasses;
+  List<String> get uniqueTags => _query.uniqueTags;
+  List<LibraryItem> get filteredAndSortedItems => _query.filteredAndSortedItems;
+  ItemInfo? parentInfoOf(String categoryPath) =>
+      _query.parentInfoOf(categoryPath);
+  ItemInfo effectiveInfo(LibraryItem item) => _query.effectiveInfo(item);
 
   /// 项目是否有来源：磁盘上存在 `.source/` 目录。
   ///
@@ -754,183 +316,13 @@ class LibraryState extends ChangeNotifier {
   void invalidateSourceCache() {
     _sourcePathsCache = null;
     _sourcePathsCacheKey = null;
+    _queryCache = null;
+    _queryCacheKey = null;
   }
 
   /// 版本历史写入后通知界面刷新（文件面板的“版本”磁贴需要重新判定）。
   void notifyVersionHistoryChanged() {
     notifyListeners();
-  }
-
-  bool _matchesSearch(LibraryItem item, SearchQuery parsed) {
-    // hasSource 依赖项目路径（ItemInfo 里没有），只能在这一层算；
-    // 只有查询里真的出现 source: 时才去碰缓存。
-    final hasSource = parsed.qualified.containsKey('source')
-        ? itemHasSource(item)
-        : false;
-    return _matchesSearchForInfo(
-      effectiveInfo(item),
-      parsed,
-      hasSource: hasSource,
-    );
-  }
-
-  /// [hasSource] 只在查询含 `source:` 时有意义；子目录（文件夹）恒为 false
-  /// —— 文件夹不是项目，没有"自己的来源"。
-  bool _matchesSearchForInfo(
-    ItemInfo? info,
-    SearchQuery parsed, {
-    bool hasSource = false,
-  }) {
-    if (info == null) {
-      return parsed.freeTokens.isEmpty && parsed.qualified.isEmpty;
-    }
-    final i = info;
-
-    // 绮惧噯闄愬畾 (涓嶄緷璧栨悳绱㈣寖鍥村紑鍏?
-    for (final e in parsed.qualified.entries) {
-      final field = e.key;
-      final value = e.value;
-      final lv = value.toLowerCase();
-      switch (field) {
-        case 'uuid':
-          if ((i.uuid ?? '').toLowerCase() != lv) return false;
-        case 'define':
-          if (i.define.toLowerCase() != lv) return false;
-        case 'title':
-          if (!i.title.toLowerCase().contains(lv)) return false;
-        case 'description':
-          if (!i.description.toLowerCase().contains(lv)) return false;
-        case 'creator':
-          if (!(i.creator ?? '').toLowerCase().contains(lv)) return false;
-        case 'type':
-          if (!i.type.toLowerCase().contains(lv)) return false;
-        case 'contentrating':
-          if (!i.contentRating.toLowerCase().contains(lv)) return false;
-        case 'rating':
-          {
-            final r = int.tryParse(value);
-            if (r == null || i.rating != r) return false;
-          }
-        case 'class':
-          if (!i.classes.any((c) => c.toLowerCase().contains(lv))) return false;
-        case 'tags':
-          if (!i.tags.any((t) => t.toLowerCase().contains(lv))) return false;
-        case 'star':
-          {
-            final b = _parseBool(value);
-            if (b == null || i.star != b) return false;
-          }
-        case 'source':
-          {
-            final b = _parseBool(value);
-            if (b == null || hasSource != b) return false;
-          }
-      }
-    }
-
-    // 瀹芥澗 token (闇€鍛戒腑鑷冲皯涓€涓紑鍚殑鑼冨洿瀛楁)
-    for (final token in parsed.freeTokens) {
-      bool tokenMatched = false;
-      final lt = token.toLowerCase();
-      if (_searchScope.isEnabled('uuid') &&
-          (i.uuid ?? '').toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('define') &&
-          i.define.toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('title') &&
-          i.title.toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('description') &&
-          i.description.toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('creator') &&
-          (i.creator ?? '').toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('type') &&
-          i.type.toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('contentrating') &&
-          i.contentRating.toLowerCase().contains(lt)) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched && _searchScope.isEnabled('rating')) {
-        final r = int.tryParse(token);
-        if (r != null && i.rating == r) tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('class') &&
-          i.classes.any((c) => c.toLowerCase().contains(lt))) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched &&
-          _searchScope.isEnabled('tags') &&
-          i.tags.any((t) => t.toLowerCase().contains(lt))) {
-        tokenMatched = true;
-      }
-      if (!tokenMatched && _searchScope.isEnabled('star')) {
-        final b = _parseBool(token);
-        if (b != null && i.star == b) tokenMatched = true;
-      }
-      if (!tokenMatched) return false;
-    }
-
-    return true;
-  }
-
-  static bool? _parseBool(String value) {
-    switch (value.toLowerCase()) {
-      case 'true':
-      case 'yes':
-      case '1':
-        return true;
-      case 'false':
-      case 'no':
-      case '0':
-        return false;
-      default:
-        return null;
-    }
-  }
-
-  /// 判断 item 是否有自己的 info.json（5 个可继承字段任一非哨兵值）。
-  static bool _hasOwnInfo(LibraryItem item) {
-    final i = item.info;
-    return i.type.isNotEmpty ||
-        i.contentRating.isNotEmpty ||
-        i.rating > 0 ||
-        i.classes.isNotEmpty ||
-        i.tags.isNotEmpty;
-  }
-
-  /// 获取父文件夹的 ItemInfo。
-  ItemInfo? parentInfoOf(String categoryPath) {
-    return _categoryRoot.findByPath(categoryPath)?.info;
-  }
-
-  /// 获取 item 的有效 info：三链回退（自身 → 父文件夹 → 硬编码保底）。
-  /// - 有自身 info.json → 不继承父文件夹，仅空字段走硬编码保底。
-  /// - 无自身 info.json → 从父文件夹继承 5 个字段，再走硬编码保底。
-  ItemInfo effectiveInfo(LibraryItem item) {
-    if (_hasOwnInfo(item)) {
-      return item.info.inheritedFrom(ItemInfo.hardcodedDefaults);
-    }
-    final parentInfo = parentInfoOf(item.categoryPath);
-    return item.info
-        .inheritedFrom(parentInfo ?? ItemInfo.hardcodedDefaults)
-        .inheritedFrom(ItemInfo.hardcodedDefaults);
   }
 
   bool get fileBrowserVisible => _fileBrowserVisible;

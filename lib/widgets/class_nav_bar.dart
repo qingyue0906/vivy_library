@@ -110,8 +110,8 @@ class ClassNavBar extends StatelessWidget {
   Widget _buildChip(String label, int count, ColorScheme cs, double c) {
     final isSelected = state.selectedClass == label;
     final displayLabel = switch (label) {
-      LibraryState.kAllClass => Strings.t('allClass'),
-      LibraryState.kUnclassified => Strings.t('unclassified'),
+      kAllClass => Strings.t('allClass'),
+      kUnclassified => Strings.t('unclassified'),
       _ => label,
     };
     final chipBg = isSelected
