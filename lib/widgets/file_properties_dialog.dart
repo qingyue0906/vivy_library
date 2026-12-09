@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import '../services/translations.dart';
+import '../utils/formatters.dart';
 
 /// 简易文件属性对话框,展示路径/大小/创建时间/修改时间。
 /// 不依赖系统原生属性窗口,避免 Windows Shell 在不同版本上的兼容性问题。
@@ -32,19 +33,22 @@ class FilePropertiesDialog extends StatelessWidget {
               children: [
                 _buildRow(Strings.t('propFileName'), _baseName(file.path)),
                 _buildRow(Strings.t('propLocation'), _dirName(file.path)),
-                _buildRow(Strings.t('propSize'), _formatSize(size)),
+                _buildRow(Strings.t('propSize'), formatFileSize(size)),
                 _buildRow(
                   Strings.t('propModified'),
-                  _formatDate(stat.modified),
+                  formatDateTime(stat.modified, withSeconds: true),
                 ),
                 _buildRow(
                   Strings.t('propAccessed'),
-                  _formatDate(stat.accessed),
+                  formatDateTime(stat.accessed, withSeconds: true),
                 ),
                 // 注意:Windows 上 FileStat 没有单独的"创建时间"字段,
                 // changed 在 Windows 上实际反映的是文件元数据变化时间,
                 // 不完全等价于资源管理器属性框里的"创建时间",这里如实标注用途
-                _buildRow(Strings.t('propChanged'), _formatDate(stat.changed)),
+                _buildRow(
+                  Strings.t('propChanged'),
+                  formatDateTime(stat.changed, withSeconds: true),
+                ),
               ],
             );
           },
@@ -116,22 +120,6 @@ class FilePropertiesDialog extends StatelessWidget {
     final segments = fullPath.replaceAll('\\', '/').split('/')..removeLast();
     return segments.join('\\');
   }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
-
-  String _formatDate(DateTime dt) {
-    return '${dt.year}-${_pad(dt.month)}-${_pad(dt.day)} '
-        '${_pad(dt.hour)}:${_pad(dt.minute)}:${_pad(dt.second)}';
-  }
-
-  String _pad(int n) => n.toString().padLeft(2, '0');
 }
 
 class _SizeAndStat {

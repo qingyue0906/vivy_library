@@ -12,6 +12,7 @@ import '../services/source_service.dart';
 import '../services/subproject_service.dart';
 import '../services/translations.dart';
 import '../services/version_service.dart';
+import '../utils/formatters.dart';
 import 'compact_level.dart';
 import 'gif_image.dart';
 import 'smooth_scroll.dart';
@@ -434,7 +435,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                       ),
                       SizedBox(height: 3 * c),
                       Text(
-                        _formatDate(meta.createdAt),
+                        formatDateTime(meta.createdAt),
                         style: TextStyle(
                           fontSize: 10 * c,
                           color: cs.onSurfaceVariant,
@@ -696,7 +697,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
           SizedBox(height: 14 * c),
           _metaRow(
             Strings.t('versionCreatedAt'),
-            _formatDate(data.meta.createdAt),
+            formatDateTime(data.meta.createdAt),
             c,
             cs,
           ),
@@ -1053,7 +1054,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
               SizedBox(width: 10 * c),
               if (!f.isDir)
                 Text(
-                  _formatSize(f.sizeInBytes),
+                  formatFileSize(f.sizeInBytes),
                   style: TextStyle(
                     fontSize: 10 * c,
                     color: cs.onSurfaceVariant,
@@ -1061,7 +1062,7 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
                 ),
               SizedBox(width: 12 * c),
               Text(
-                _formatDate(f.modifiedTime),
+                formatDateTime(f.modifiedTime),
                 style: TextStyle(fontSize: 10 * c, color: cs.onSurfaceVariant),
               ),
             ],
@@ -1089,17 +1090,5 @@ class _VersionHistoryPageState extends State<VersionHistoryPage>
         ],
       ),
     );
-  }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
-  String _formatDate(DateTime dt) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
-        '${two(dt.hour)}:${two(dt.minute)}';
   }
 }

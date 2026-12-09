@@ -14,6 +14,7 @@ import '../services/script_service.dart';
 import '../services/subproject_service.dart';
 import '../services/settings_service.dart';
 import '../services/translations.dart';
+import '../utils/formatters.dart';
 import 'compact_level.dart';
 import 'drag_select.dart';
 import 'file_browser_panel.dart';
@@ -718,7 +719,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           context,
           c,
           cs,
-          '${widget.file!.extension.isNotEmpty ? '.${widget.file!.extension}' : Strings.t('noExt')} · ${_formatSize(widget.file!.sizeInBytes)}',
+          '${widget.file!.extension.isNotEmpty ? '.${widget.file!.extension}' : Strings.t('noExt')} · ${formatFileSize(widget.file!.sizeInBytes)}',
         ),
       );
     }
@@ -786,7 +787,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           c,
           cs,
           Strings.t('size'),
-          _formatSize(widget.item!.sizeInBytes),
+          formatFileSize(widget.item!.sizeInBytes),
         ),
       );
       rows.add(
@@ -795,7 +796,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           c,
           cs,
           Strings.t('modifiedTime'),
-          _formatDate(widget.item!.modifiedTime),
+          formatDateTime(widget.item!.modifiedTime),
         ),
       );
       rows.add(
@@ -852,7 +853,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           c,
           cs,
           Strings.t('size'),
-          _formatSize(widget.folder!.sizeInBytes),
+          formatFileSize(widget.folder!.sizeInBytes),
         ),
       );
       rows.add(
@@ -890,7 +891,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           c,
           cs,
           Strings.t('size'),
-          _formatSize(f.sizeInBytes),
+          formatFileSize(f.sizeInBytes),
         ),
       );
       rows.add(
@@ -899,7 +900,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
           c,
           cs,
           Strings.t('modifiedTime'),
-          _formatDate(f.modifiedTime),
+          formatDateTime(f.modifiedTime),
         ),
       );
       rows.add(_copyableRow(context, c, cs, Strings.t('path'), f.path));
@@ -1742,22 +1743,6 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
   void _openUrl(String url) {
     Process.run('cmd', ['/c', 'start', url]);
   }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    if (bytes < 1024 * 1024 * 1024) {
-      return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-    }
-    return '${(bytes / (1024 * 1024 * 1024)).toStringAsFixed(2)} GB';
-  }
-
-  String _formatDate(DateTime dt) {
-    return '${dt.year}-${_pad(dt.month)}-${_pad(dt.day)} '
-        '${_pad(dt.hour)}:${_pad(dt.minute)}';
-  }
-
-  String _pad(int n) => n.toString().padLeft(2, '0');
 }
 
 class _TabSpec {

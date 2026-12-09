@@ -6,6 +6,7 @@ import '../models/snapshot_meta.dart';
 import '../providers/library_state.dart';
 import '../services/snapshot_service.dart';
 import '../services/translations.dart';
+import '../utils/formatters.dart';
 import 'smooth_scroll.dart';
 
 /// 资源库按钮右键弹出的快照面板：
@@ -371,7 +372,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
             overflow: TextOverflow.ellipsis,
           ),
           subtitle: Text(
-            '${_formatDate(meta.createdAt)} · ${_formatSize(meta.sizeBytes)}',
+            '${formatDateTime(meta.createdAt)} · ${formatFileSize(meta.sizeBytes)}',
             style: TextStyle(
               fontSize: 10,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -508,18 +509,6 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
         ),
       ),
     );
-  }
-
-  String _formatSize(int bytes) {
-    if (bytes < 1024) return '$bytes B';
-    if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
-    return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
-  }
-
-  String _formatDate(DateTime dt) {
-    String two(int v) => v.toString().padLeft(2, '0');
-    return '${dt.year}-${two(dt.month)}-${two(dt.day)} '
-        '${two(dt.hour)}:${two(dt.minute)}';
   }
 }
 
