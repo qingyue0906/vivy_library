@@ -9,6 +9,7 @@ import '../models/item_info.dart';
 import '../models/direct_file.dart';
 import '../models/subproject_entry.dart';
 import '../models/snapshot_meta.dart';
+import '../services/file_import_service.dart';
 import '../services/library_scanner.dart';
 import '../services/settings_service.dart';
 import '../services/subproject_service.dart';
@@ -679,7 +680,11 @@ class LibraryState extends ChangeNotifier {
     }).toList();
     if (filtered.isEmpty) return;
     startCopy('Copying ${filtered.length} item(s)...');
-    await _copyAll(filtered, destDir);
+    await FileImportService.copyAll(
+      filtered,
+      destDir,
+      onProgress: updateCopyProgress,
+    );
     showCopyComplete('Copy complete');
   }
 
@@ -964,107 +969,6 @@ class LibraryState extends ChangeNotifier {
     super.dispose();
   }
 
-  Future<void> _copySingle(
-    String src,
-    String dest, {
-    void Function()? onFileDone,
-  }) async {
-    final entity = FileSystemEntity.typeSync(src);
-    if (entity == FileSystemEntityType.directory) {
-      await _copyDirectory(
-        Directory(src),
-        Directory(dest),
-        onFileDone: onFileDone,
-      );
-    } else {
-      // 目标父目录可能不存在（如拖入已被删除的项目文件夹），先创建再复制。
-      await File(dest).parent.create(recursive: true);
-      await File(src).copy(dest);
-      onFileDone?.call();
-    }
-  }
-
-  Future<void> _copyDirectory(
-    Directory src,
-    Directory dest, {
-    void Function()? onFileDone,
-  }) async {
-    await dest.create(recursive: true);
-    await for (final entity in src.list()) {
-      if (entity is File) {
-        final relative = entity.path.substring(src.path.length + 1);
-        await entity.copy("${dest.path}${Platform.pathSeparator}$relative");
-        onFileDone?.call();
-      } else if (entity is Directory) {
-        final relative = entity.path.substring(src.path.length + 1);
-        await _copyDirectory(
-          entity,
-          Directory("${dest.path}${Platform.pathSeparator}$relative"),
-          onFileDone: onFileDone,
-        );
-      }
-    }
-  }
-
-  /// 统计路径下的文件总数（目录递归统计；单文件计 1）。
-  Future<int> _countFiles(String path) async {
-    if (FileSystemEntity.typeSync(path) != FileSystemEntityType.directory) {
-      return 1;
-    }
-    var count = 0;
-    try {
-      await for (final entity in Directory(path).list()) {
-        if (entity is File) {
-          count++;
-        } else if (entity is Directory) {
-          count += await _countFiles(entity.path);
-        }
-      }
-    } catch (_) {}
-    return count;
-  }
-
-  /// 复制全部导入项到 [destDir]：先统计总文件数，按文件粒度汇报进度
-  /// （文件夹内逐文件推进，进度 = 已完成文件 / 总文件数）。
-  Future<void> _copyAll(List<String> srcPaths, String destDir) async {
-    var total = 0;
-    for (final src in srcPaths) {
-      total += await _countFiles(src);
-    }
-    if (total <= 0) total = 1;
-    var done = 0;
-    for (final src in srcPaths) {
-      final srcName = src.replaceAll('\\', '/').split('/').last;
-      final dest = _uniqueName(destDir, srcName);
-      try {
-        await _copySingle(
-          src,
-          dest,
-          onFileDone: () {
-            done++;
-            updateCopyProgress(done / total, 'Copying $srcName ($done/$total)');
-          },
-        );
-      } catch (e) {
-        debugPrint('copy error for $src: $e');
-      }
-    }
-  }
-
-  String _uniqueName(String destDir, String name) {
-    final dest = "$destDir${Platform.pathSeparator}$name";
-    if (!Directory(dest).existsSync() && !File(dest).existsSync()) return dest;
-    final dotIndex = name.lastIndexOf('.');
-    final base = dotIndex > 0 ? name.substring(0, dotIndex) : name;
-    final ext = dotIndex > 0 ? name.substring(dotIndex) : '';
-    int counter = 1;
-    while (true) {
-      final alt = "$destDir${Platform.pathSeparator}${base}_$counter$ext";
-      if (!Directory(alt).existsSync() && !File(alt).existsSync()) return alt;
-      counter++;
-    }
-  }
-
   Future<String?> createItem({
     required String parentPath,
     required String folderName,
@@ -1101,7 +1005,11 @@ class LibraryState extends ChangeNotifier {
       );
       if (importedPaths.isNotEmpty) {
         startCopy("Copying ${importedPaths.length} item(s)...");
-        await _copyAll(importedPaths, itemPath);
+        await FileImportService.copyAll(
+          importedPaths,
+          itemPath,
+          onProgress: updateCopyProgress,
+        );
         showCopyComplete("Copy complete");
       }
       await rescan();
