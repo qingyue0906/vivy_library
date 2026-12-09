@@ -17,11 +17,10 @@ import '../services/video_metadata_service.dart';
 import '../services/playlist_sort.dart';
 import '../providers/library_state.dart';
 import '../utils/folder_collapse.dart';
+import 'player_common.dart';
 import 'player_settings_page.dart';
 import 'smooth_scroll.dart';
 import 'window_maximize_state.dart';
-
-enum _RepeatMode { off, all, one, shuffle }
 
 /// 音轨菜单的选项：自动(Auto) / 指定音轨 / 关闭音频。
 enum _AudioChoiceKind { auto, track, off }
@@ -77,7 +76,7 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
   double _volume = 100;
   bool _muted = false;
   double _rate = 1.0;
-  _RepeatMode _repeat = _RepeatMode.all;
+  PlayerRepeatMode _repeat = PlayerRepeatMode.all;
 
   /// 已展开的文件夹路径集合（用于树形播放列表的收起/展开）。
   final Set<String> _expanded = {};
@@ -337,14 +336,14 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
       return;
     }
     switch (_repeat) {
-      case _RepeatMode.one:
+      case PlayerRepeatMode.one:
         player.seek(Duration.zero);
         player.play();
-      case _RepeatMode.all:
+      case PlayerRepeatMode.all:
         _next(loop: true);
-      case _RepeatMode.shuffle:
+      case PlayerRepeatMode.shuffle:
         _playRandom();
-      case _RepeatMode.off:
+      case PlayerRepeatMode.off:
         if (_currentIndex < widget.playlist.entries.length - 1) {
           _next();
         }
@@ -411,8 +410,8 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
   }
 
   void _cycleRepeat() {
-    _repeat =
-        _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
+    _repeat = PlayerRepeatMode
+        .values[(_repeat.index + 1) % PlayerRepeatMode.values.length];
     setState(() {});
   }
 
@@ -1019,12 +1018,14 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
   /// 进度条：独立 StatefulWidget，自身订阅位置流。
   /// 拖拽时暂停外部流更新，避免父级频繁 setState 重建 Slider 导致拖拽中断/卡死。
   Widget _buildProgress(ColorScheme cs, {bool overlay = false}) {
-    return _ProgressSlider(
+    return PlayerProgressSlider(
       player,
       cs,
       overlay: overlay,
-      showMilliseconds: _showMilliseconds,
       freeze: _switchingDecode,
+      formatTime: (d) => _showMilliseconds
+          ? VideoMeta.formatClock(d)
+          : VideoMeta.formatDuration(d),
     );
   }
 
@@ -1094,16 +1095,16 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
     IconData icon;
     String tip;
     switch (_repeat) {
-      case _RepeatMode.off:
+      case PlayerRepeatMode.off:
         icon = Icons.repeat_one;
         tip = Strings.t('repeatOff');
-      case _RepeatMode.all:
+      case PlayerRepeatMode.all:
         icon = Icons.repeat;
         tip = Strings.t('repeatAll');
-      case _RepeatMode.one:
+      case PlayerRepeatMode.one:
         icon = Icons.repeat_one_on;
         tip = Strings.t('repeatOne');
-      case _RepeatMode.shuffle:
+      case PlayerRepeatMode.shuffle:
         icon = Icons.shuffle;
         tip = Strings.t('shuffle');
     }
@@ -1237,7 +1238,7 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
   /// 播放区与播放列表之间的拖拽热区：平时不可见，悬停时显示一条细高亮线作提示，
   /// 左右拖动改变播放列表宽度。
   Widget _buildResizeHandle() {
-    return _ResizeHandle(
+    return PlayerResizeHandle(
       onDrag: (dx) {
         // 播放列表在右侧，热区左移(dx<0)时列表变宽。
         final next = (_playlistWidth - dx).clamp(220.0, 640.0);
@@ -1787,139 +1788,4 @@ String _metaLine(VideoEntry f) {
     f.meta?.resolutionText ?? '--',
     f.meta?.fpsText ?? '--',
   ].join(' · ');
-}
-
-/// 播放区与播放列表之间的可拖拽分隔条。常驻显示一条细线，左/右拖动通过 [onDrag]
-/// 回调上报位移量（dx），由父级换算为播放列表宽度；拖拽结束时触发 [onDragEnd]。
-class _ResizeHandle extends StatefulWidget {
-  final void Function(double dx) onDrag;
-  final VoidCallback? onDragEnd;
-
-  const _ResizeHandle({required this.onDrag, this.onDragEnd});
-
-  @override
-  State<_ResizeHandle> createState() => _ResizeHandleState();
-}
-
-class _ResizeHandleState extends State<_ResizeHandle> {
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onPanUpdate: (d) => widget.onDrag(d.delta.dx),
-      onPanEnd: (_) => widget.onDragEnd?.call(),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeLeftRight,
-        child: SizedBox(
-          width: 5,
-          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-        ),
-      ),
-    );
-  }
-}
-
-/// 进度条组件：独立状态，自身订阅播放位置流。
-/// 拖拽期间忽略外部流更新，避免父级重建打断拖拽手势导致进度条卡死。
-class _ProgressSlider extends StatefulWidget {
-  final FvpPlayer player;
-  final ColorScheme cs;
-  final bool showMilliseconds;
-  final bool freeze;
-  final bool overlay;
-
-  const _ProgressSlider(
-    this.player,
-    this.cs, {
-    this.showMilliseconds = false,
-    this.freeze = false,
-    this.overlay = false,
-  });
-
-  @override
-  State<_ProgressSlider> createState() => _ProgressSliderState();
-}
-
-class _ProgressSliderState extends State<_ProgressSlider> {
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-  bool _dragging = false;
-  double _dragValue = 0;
-  StreamSubscription<Duration>? _posSub;
-  StreamSubscription<Duration>? _durSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _position = widget.player.state.position;
-    _duration = widget.player.state.duration;
-    _posSub = widget.player.positionStream.listen((p) {
-      if (!_dragging && mounted && !widget.freeze) {
-        setState(() => _position = p);
-      }
-    });
-    _durSub = widget.player.durationStream.listen((d) {
-      if (mounted && !widget.freeze) setState(() => _duration = d);
-    });
-  }
-
-  @override
-  void dispose() {
-    _posSub?.cancel();
-    _durSub?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = _duration;
-    final position = _dragging
-        ? Duration(seconds: _dragValue.round())
-        : _position;
-    final max = duration.inSeconds.toDouble();
-    final value = max > 0
-        ? position.inSeconds.toDouble().clamp(0, max).toDouble()
-        : 0.0;
-    // 全屏浮层背景为深色 → 用白色；窗口模式跟随主题(surface)，用 onSurfaceVariant 保证亮色下可读。
-    final timeColor = widget.overlay
-        ? Colors.white70
-        : widget.cs.onSurfaceVariant;
-    return Row(
-      children: [
-        Text(
-          widget.showMilliseconds
-              ? VideoMeta.formatClock(position)
-              : VideoMeta.formatDuration(position),
-          style: TextStyle(color: timeColor, fontSize: 11),
-        ),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-            ),
-            child: Slider(
-              value: value,
-              max: max > 0 ? max : 1.0,
-              activeColor: widget.cs.primary,
-              onChangeStart: (_) => setState(() => _dragging = true),
-              onChanged: (v) => setState(() => _dragValue = v),
-              onChangeEnd: (v) {
-                _dragging = false;
-                widget.player.seek(Duration(seconds: v.round()));
-              },
-            ),
-          ),
-        ),
-        Text(
-          widget.showMilliseconds
-              ? VideoMeta.formatClock(duration)
-              : VideoMeta.formatDuration(duration),
-          style: TextStyle(color: timeColor, fontSize: 11),
-        ),
-      ],
-    );
-  }
 }

@@ -16,10 +16,9 @@ import '../services/fvp_player.dart';
 import '../services/playlist_sort.dart';
 import '../providers/library_state.dart';
 import '../utils/folder_collapse.dart';
+import 'player_common.dart';
 import 'smooth_scroll.dart';
 import 'window_maximize_state.dart';
-
-enum _RepeatMode { off, all, one, shuffle }
 
 class AudioPlayerPage extends StatefulWidget {
   final AudioPlaylist playlist;
@@ -57,7 +56,7 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
   double _volume = 100;
   bool _muted = false;
   double _rate = 1.0;
-  _RepeatMode _repeat = _RepeatMode.all;
+  PlayerRepeatMode _repeat = PlayerRepeatMode.all;
 
   final Set<String> _expanded = {};
   final Random _random = Random();
@@ -147,7 +146,7 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
       _volume = await SettingsService.loadAudioVolume();
       _muted = await SettingsService.loadAudioMuted();
       _rate = await SettingsService.loadAudioSpeed();
-      _repeat = _RepeatMode
+      _repeat = PlayerRepeatMode
           .values[(await SettingsService.loadAudioRepeatMode()).clamp(0, 3)];
       player.setVolume(_muted ? 0 : _volume);
       player.setRate(_rate);
@@ -340,14 +339,14 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
       return;
     }
     switch (_repeat) {
-      case _RepeatMode.one:
+      case PlayerRepeatMode.one:
         player.seek(Duration.zero);
         player.play();
-      case _RepeatMode.all:
+      case PlayerRepeatMode.all:
         _next(loop: true);
-      case _RepeatMode.shuffle:
+      case PlayerRepeatMode.shuffle:
         _playRandom();
-      case _RepeatMode.off:
+      case PlayerRepeatMode.off:
         if (_currentIndex < widget.playlist.entries.length - 1) {
           _next();
         }
@@ -420,8 +419,8 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
   }
 
   void _cycleRepeat() {
-    _repeat =
-        _RepeatMode.values[(_repeat.index + 1) % _RepeatMode.values.length];
+    _repeat = PlayerRepeatMode
+        .values[(_repeat.index + 1) % PlayerRepeatMode.values.length];
     SettingsService.saveAudioRepeatMode(_repeat.index);
     setState(() {});
   }
@@ -1095,7 +1094,12 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
   }
 
   Widget _buildProgress(ColorScheme cs) {
-    return _ProgressSlider(player, cs);
+    return PlayerProgressSlider(
+      player,
+      cs,
+      timeColor: cs.onSurface.withValues(alpha: 0.8),
+      formatTime: AudioMeta.formatDuration,
+    );
   }
 
   Widget _buildVolume(ColorScheme cs, Color iconColor) {
@@ -1160,16 +1164,16 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
     IconData icon;
     String tip;
     switch (_repeat) {
-      case _RepeatMode.off:
+      case PlayerRepeatMode.off:
         icon = Icons.repeat_one;
         tip = Strings.t('repeatOff');
-      case _RepeatMode.all:
+      case PlayerRepeatMode.all:
         icon = Icons.repeat;
         tip = Strings.t('repeatAll');
-      case _RepeatMode.one:
+      case PlayerRepeatMode.one:
         icon = Icons.repeat_one_on;
         tip = Strings.t('repeatOne');
-      case _RepeatMode.shuffle:
+      case PlayerRepeatMode.shuffle:
         icon = Icons.shuffle;
         tip = Strings.t('shuffle');
     }
@@ -1182,7 +1186,7 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
   }
 
   Widget _buildResizeHandle() {
-    return _ResizeHandle(
+    return PlayerResizeHandle(
       onDrag: (dx) {
         final next = (_playlistWidth - dx).clamp(220.0, 640.0);
         if (next != _playlistWidth) {
@@ -1795,124 +1799,4 @@ Widget _audioFileIcon(
         ? (isCurrent ? cs.primary : cs.onSurfaceVariant)
         : cs.onSurfaceVariant.withValues(alpha: 0.6),
   );
-}
-
-/// 播放区与播放列表之间的可拖拽分隔条。
-class _ResizeHandle extends StatefulWidget {
-  final void Function(double dx) onDrag;
-  final VoidCallback? onDragEnd;
-
-  const _ResizeHandle({required this.onDrag, this.onDragEnd});
-
-  @override
-  State<_ResizeHandle> createState() => _ResizeHandleState();
-}
-
-class _ResizeHandleState extends State<_ResizeHandle> {
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return GestureDetector(
-      behavior: HitTestBehavior.translucent,
-      onPanUpdate: (d) => widget.onDrag(d.delta.dx),
-      onPanEnd: (_) => widget.onDragEnd?.call(),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.resizeLeftRight,
-        child: SizedBox(
-          width: 5,
-          child: Center(child: Container(width: 1, color: cs.outlineVariant)),
-        ),
-      ),
-    );
-  }
-}
-
-/// 进度条组件：独立状态，自身订阅播放位置流。
-class _ProgressSlider extends StatefulWidget {
-  final FvpPlayer player;
-  final ColorScheme cs;
-
-  const _ProgressSlider(this.player, this.cs);
-
-  @override
-  State<_ProgressSlider> createState() => _ProgressSliderState();
-}
-
-class _ProgressSliderState extends State<_ProgressSlider> {
-  Duration _position = Duration.zero;
-  Duration _duration = Duration.zero;
-  bool _dragging = false;
-  double _dragValue = 0;
-  StreamSubscription<Duration>? _posSub;
-  StreamSubscription<Duration>? _durSub;
-
-  @override
-  void initState() {
-    super.initState();
-    _position = widget.player.state.position;
-    _duration = widget.player.state.duration;
-    _posSub = widget.player.positionStream.listen((p) {
-      if (!_dragging && mounted) setState(() => _position = p);
-    });
-    _durSub = widget.player.durationStream.listen((d) {
-      if (mounted) setState(() => _duration = d);
-    });
-  }
-
-  @override
-  void dispose() {
-    _posSub?.cancel();
-    _durSub?.cancel();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final duration = _duration;
-    final position = _dragging
-        ? Duration(seconds: _dragValue.round())
-        : _position;
-    final max = duration.inSeconds.toDouble();
-    final value = max > 0
-        ? position.inSeconds.toDouble().clamp(0, max).toDouble()
-        : 0.0;
-    return Row(
-      children: [
-        Text(
-          AudioMeta.formatDuration(position),
-          style: TextStyle(
-            color: widget.cs.onSurface.withValues(alpha: 0.8),
-            fontSize: 11,
-          ),
-        ),
-        Expanded(
-          child: SliderTheme(
-            data: SliderTheme.of(context).copyWith(
-              trackHeight: 3,
-              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 6),
-              overlayShape: const RoundSliderOverlayShape(overlayRadius: 12),
-            ),
-            child: Slider(
-              value: value,
-              max: max > 0 ? max : 1.0,
-              activeColor: widget.cs.primary,
-              onChangeStart: (_) => setState(() => _dragging = true),
-              onChanged: (v) => setState(() => _dragValue = v),
-              onChangeEnd: (v) {
-                _dragging = false;
-                widget.player.seek(Duration(seconds: v.round()));
-              },
-            ),
-          ),
-        ),
-        Text(
-          AudioMeta.formatDuration(duration),
-          style: TextStyle(
-            color: widget.cs.onSurface.withValues(alpha: 0.8),
-            fontSize: 11,
-          ),
-        ),
-      ],
-    );
-  }
 }
