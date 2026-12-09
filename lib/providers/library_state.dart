@@ -17,6 +17,7 @@ import '../services/snapshot_service.dart';
 import '../services/source_service.dart';
 import '../services/translations.dart';
 import 'library_query.dart';
+import 'library_selection.dart';
 import 'library_types.dart';
 import 'snapshot_session.dart';
 
@@ -62,9 +63,7 @@ class LibraryState extends ChangeNotifier {
   SortOrder _sortOrder = SortOrder.ascending;
   bool _groupingEnabled = false;
 
-  LibraryItem? _selectedItem;
-  CategoryNode? _selectedFolder; // 选中的文件夹节点（用于右侧显示文件夹 info）
-  DirectFile? _selectedFile;
+  final LibrarySelection _selection = LibrarySelection();
 
   // 左侧文件夹树的展开状态（已从 widget 层上移，便于刷新/编辑后保留）。
   final Set<String> _expandedPaths = {};
@@ -106,17 +105,8 @@ class LibraryState extends ChangeNotifier {
   /// 打开时，底层的网格区/底部文件面板不应再显示拖放高亮或接收拖放，避免叠加误亮/误复制。
   bool _modalDropActive = false;
 
-  final Set<String> _selectedPaths = {};
-  String? _selectionAnchorPath;
-
   // 文件夹多选状态（与项目多选分开，二者互斥）
-  final Set<String> _selectedFolderPaths = {};
-  String? _folderSelectionAnchorPath;
-
   // 底部文件面板多选状态（与项目/文件夹多选互斥）
-  final Set<String> _selectedBrowserPaths = {};
-  String? _browserSelectionAnchorPath;
-
   // R-18 网格预览图的解锁状态：纯内存，不落盘；刷新/切库等由 scan/rescan 清空。
   final Set<String> _revealedR18Paths = {};
   int _r18RevealVersion = 0;
@@ -211,21 +201,20 @@ class LibraryState extends ChangeNotifier {
   String get selectedClass => _selectedClass;
   SortField get sortField => _sortField;
   SortOrder get sortOrder => _sortOrder;
-  LibraryItem? get selectedItem => _selectedItem;
-  CategoryNode? get selectedFolder => _selectedFolder;
-  DirectFile? get selectedFile => _selectedFile;
+  LibraryItem? get selectedItem => _selection.item;
+  CategoryNode? get selectedFolder => _selection.folder;
+  DirectFile? get selectedFile => _selection.file;
   Set<String> get expandedPaths => Set.unmodifiable(_expandedPaths);
-  Set<String> get selectedPaths => Set.unmodifiable(_selectedPaths);
-  Set<String> get selectedFolderPaths => Set.unmodifiable(_selectedFolderPaths);
-  Set<String> get selectedBrowserPaths =>
-      Set.unmodifiable(_selectedBrowserPaths);
+  Set<String> get selectedPaths => _selection.itemPaths;
+  Set<String> get selectedFolderPaths => _selection.folderPaths;
+  Set<String> get selectedBrowserPaths => _selection.browserPaths;
 
   CategoryNode get categoryRoot => _categoryRoot;
 
   List<LibraryItem> get selectedItems =>
-      _allItems.where((e) => _selectedPaths.contains(e.path)).toList();
+      _allItems.where((e) => _selection.itemPaths.contains(e.path)).toList();
 
-  List<CategoryNode> get selectedFolders => _selectedFolderPaths
+  List<CategoryNode> get selectedFolders => _selection.folderPaths
       .map((p) => _categoryRoot.findByPath(p))
       .whereType<CategoryNode>()
       .toList();
@@ -325,8 +314,7 @@ class LibraryState extends ChangeNotifier {
 
   void hideFileBrowser() {
     _fileBrowserVisible = false;
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.clearBrowserSelection();
     notifyListeners();
   }
 
@@ -371,16 +359,8 @@ class LibraryState extends ChangeNotifier {
   void setSelectedCategory(String? path) {
     _selectedCategoryPath = path;
     _selectedClass = kAllClass;
-    _selectedItem = null;
-    _selectedFolder = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.selectCategory(path, _categoryRoot);
     _fileBrowserVisible = false;
-    if (path != null) {
-      _selectedFolder = _categoryRoot.findByPath(path);
-    }
     notifyListeners();
   }
 
@@ -391,12 +371,7 @@ class LibraryState extends ChangeNotifier {
     _expandedPaths.addAll(ancestors);
     _selectedCategoryPath = folderPath;
     _selectedClass = kAllClass;
-    _selectedItem = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
-    _selectedFolder = _categoryRoot.findByPath(folderPath);
+    _selection.locateFolder(folderPath, _categoryRoot);
     _fileBrowserVisible = false;
     notifyListeners();
   }
@@ -414,11 +389,7 @@ class LibraryState extends ChangeNotifier {
 
   void setSelectedClass(String className) {
     _selectedClass = className;
-    _selectedItem = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.clearForClassChange();
     _fileBrowserVisible = false;
     notifyListeners();
   }
@@ -452,46 +423,20 @@ class LibraryState extends ChangeNotifier {
   }
 
   void setSelectedItem(LibraryItem item) {
-    if (_selectedItem?.path != item.path) {
-      _selectedBrowserPaths.clear();
-      _browserSelectionAnchorPath = null;
-    }
-    _selectedItem = item;
-    _selectedFolder = null;
-    _selectedFile = null;
-    _selectedPaths
-      ..clear()
-      ..add(item.path);
-    _selectionAnchorPath = item.path;
-    _selectedFolderPaths.clear();
+    _selection.selectItem(item);
     _fileBrowserVisible = true;
     notifyListeners();
   }
 
   /// 选中一个文件夹节点（用于单击文件夹卡片：显示文件夹 info，不进底部）。
   void setSelectedFolder(CategoryNode node) {
-    _selectedFolder = node;
-    _selectedItem = null;
-    _selectedFile = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths
-      ..clear()
-      ..add(node.path);
-    _folderSelectionAnchorPath = node.path;
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.selectFolder(node);
     _fileBrowserVisible = false;
     notifyListeners();
   }
 
   void setSelectedFile(DirectFile file) {
-    _selectedFile = file;
-    _selectedItem = null;
-    _selectedFolder = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.selectFile(file);
     _fileBrowserVisible = false;
     notifyListeners();
   }
@@ -502,155 +447,71 @@ class LibraryState extends ChangeNotifier {
   /// [_selectedFolder] 重新指向当前 [_selectedCategoryPath] 对应的节点；
   /// 若当前为"全部"视图（[_selectedCategoryPath] == null）则为 null，显示空状态。
   void clearSelection() {
-    _selectedItem = null;
-    _selectedFile = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectionAnchorPath = null;
-    _folderSelectionAnchorPath = null;
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.clearSelection(
+      fallbackFolder: _selectedCategoryPath == null
+          ? null
+          : _categoryRoot.findByPath(_selectedCategoryPath!),
+    );
     _fileBrowserVisible = false;
-    _selectedFolder = _selectedCategoryPath == null
-        ? null
-        : _categoryRoot.findByPath(_selectedCategoryPath!);
     notifyListeners();
   }
 
-  bool isFolderSelected(String path) => _selectedFolderPaths.contains(path);
+  bool isFolderSelected(String path) => _selection.isFolderSelected(path);
 
   void toggleFolderSelection(CategoryNode node) {
-    if (_selectedFolderPaths.contains(node.path)) {
-      _selectedFolderPaths.remove(node.path);
-      if (_selectedFolder?.path == node.path) _selectedFolder = null;
-    } else {
-      _selectedFolderPaths.add(node.path);
-      _selectedFolder = node;
-      _folderSelectionAnchorPath = node.path;
-    }
-    _selectedItem = null;
-    _selectedPaths.clear();
+    _selection.toggleFolder(node);
     _fileBrowserVisible = false;
     notifyListeners();
   }
 
   void selectFolderRange(CategoryNode node, List<CategoryNode> currentList) {
-    if (_folderSelectionAnchorPath == null) {
-      setSelectedFolder(node);
-      return;
-    }
-    final anchorIndex = currentList.indexWhere(
-      (e) => e.path == _folderSelectionAnchorPath,
-    );
-    final targetIndex = currentList.indexWhere((e) => e.path == node.path);
-    if (anchorIndex == -1 || targetIndex == -1) {
-      setSelectedFolder(node);
-      return;
-    }
-    final start = anchorIndex < targetIndex ? anchorIndex : targetIndex;
-    final end = anchorIndex < targetIndex ? targetIndex : anchorIndex;
-
-    _selectedFolderPaths
-      ..clear()
-      ..addAll(currentList.sublist(start, end + 1).map((e) => e.path));
-    _selectedFolder = node;
-    _selectedItem = null;
-    _selectedPaths.clear();
+    _selection.selectFolderRange(node, currentList);
     _fileBrowserVisible = false;
     notifyListeners();
   }
 
   void selectAllFolders(List<CategoryNode> currentList) {
-    _selectedFolderPaths
-      ..clear()
-      ..addAll(currentList.map((e) => e.path));
-    _selectedFolder = currentList.isNotEmpty ? currentList.last : null;
-    _selectedItem = null;
-    _selectedPaths.clear();
+    _selection.selectAllFolders(currentList);
     _fileBrowserVisible = false;
     notifyListeners();
   }
 
   void selectFolderForContextMenu(CategoryNode node) {
-    if (!_selectedFolderPaths.contains(node.path)) {
-      _selectedFolderPaths
-        ..clear()
-        ..add(node.path);
-      _selectedFolder = node;
-      _selectedItem = null;
-      _selectedPaths.clear();
-      notifyListeners();
-    }
+    _selection.selectFolderForContextMenu(node);
+    notifyListeners();
   }
 
   // ====== 底部文件面板多选 ======
 
-  bool isBrowserSelected(String path) => _selectedBrowserPaths.contains(path);
+  bool isBrowserSelected(String path) => _selection.isBrowserSelected(path);
 
   void setSelectedBrowserFile(String path) {
-    _selectedBrowserPaths
-      ..clear()
-      ..add(path);
-    _browserSelectionAnchorPath = path;
+    _selection.selectBrowserFile(path);
     notifyListeners();
   }
 
   void toggleBrowserSelection(String path) {
-    if (_selectedBrowserPaths.contains(path)) {
-      _selectedBrowserPaths.remove(path);
-    } else {
-      _selectedBrowserPaths.add(path);
-      _browserSelectionAnchorPath = path;
-    }
+    _selection.toggleBrowserSelection(path);
     notifyListeners();
   }
 
   void selectBrowserRange(String path, List<String> currentList) {
-    if (_browserSelectionAnchorPath == null) {
-      setSelectedBrowserFile(path);
-      return;
-    }
-    final anchorIndex = currentList.indexOf(_browserSelectionAnchorPath!);
-    final targetIndex = currentList.indexOf(path);
-    if (anchorIndex == -1 || targetIndex == -1) {
-      setSelectedBrowserFile(path);
-      return;
-    }
-    final start = anchorIndex < targetIndex ? anchorIndex : targetIndex;
-    final end = anchorIndex < targetIndex ? targetIndex : anchorIndex;
-    _selectedBrowserPaths
-      ..clear()
-      ..addAll(currentList.sublist(start, end + 1));
+    _selection.selectBrowserRange(path, currentList);
     notifyListeners();
   }
 
   void selectAllBrowserFiles(List<String> currentList) {
-    _selectedBrowserPaths
-      ..clear()
-      ..addAll(currentList);
-    _browserSelectionAnchorPath = currentList.isNotEmpty
-        ? currentList.last
-        : null;
+    _selection.selectAllBrowserFiles(currentList);
     notifyListeners();
   }
 
   void selectBrowserForContextMenu(String path) {
-    if (!_selectedBrowserPaths.contains(path)) {
-      _selectedBrowserPaths
-        ..clear()
-        ..add(path);
-      _browserSelectionAnchorPath = path;
-      notifyListeners();
-    }
+    _selection.selectBrowserForContextMenu(path);
+    notifyListeners();
   }
 
   void clearBrowserSelection() {
-    if (_selectedBrowserPaths.isEmpty && _browserSelectionAnchorPath == null) {
-      return;
-    }
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
-    notifyListeners();
+    if (_selection.clearBrowserSelection()) notifyListeners();
   }
 
   /// 拖入：将一组文件/文件夹复制到 [destDir]，处理同名冲突，完成后刷新面板。
@@ -729,9 +590,7 @@ class LibraryState extends ChangeNotifier {
       subprojects: oldItem.subprojects,
       subprojectsTruncated: oldItem.subprojectsTruncated,
     );
-    if (_selectedItem?.path == itemPath) {
-      _selectedItem = _allItems[index];
-    }
+    _selection.replaceSelectedItem(_allItems[index]);
     _rebuildUuidIndex();
     _bumpDataVersion();
     notifyListeners();
@@ -796,69 +655,26 @@ class LibraryState extends ChangeNotifier {
   String _baseName(String p) => p.replaceAll('\\', '/').split('/').last;
 
   void toggleItemSelection(LibraryItem item) {
-    if (_selectedPaths.contains(item.path)) {
-      _selectedPaths.remove(item.path);
-      if (_selectedItem?.path == item.path) _selectedItem = null;
-    } else {
-      _selectedPaths.add(item.path);
-      _selectedItem = item;
-      _selectionAnchorPath = item.path;
-    }
-    _selectedFolderPaths.clear();
-    _selectedFolder = null;
+    _selection.toggleItem(item);
     notifyListeners();
   }
 
   void selectRange(LibraryItem item, List<LibraryItem> currentList) {
-    if (_selectionAnchorPath == null) {
-      setSelectedItem(item);
-      return;
-    }
-
-    final anchorIndex = currentList.indexWhere(
-      (e) => e.path == _selectionAnchorPath,
-    );
-    final targetIndex = currentList.indexWhere((e) => e.path == item.path);
-    if (anchorIndex == -1 || targetIndex == -1) {
-      setSelectedItem(item);
-      return;
-    }
-
-    final start = anchorIndex < targetIndex ? anchorIndex : targetIndex;
-    final end = anchorIndex < targetIndex ? targetIndex : anchorIndex;
-
-    _selectedPaths
-      ..clear()
-      ..addAll(currentList.sublist(start, end + 1).map((e) => e.path));
-    _selectedItem = item;
-    _selectedFolderPaths.clear();
-    _selectedFolder = null;
+    _selection.selectItemRange(item, currentList);
     notifyListeners();
   }
 
   void selectAll(List<LibraryItem> currentList) {
-    _selectedPaths
-      ..clear()
-      ..addAll(currentList.map((e) => e.path));
-    _selectedItem = currentList.isNotEmpty ? currentList.last : null;
-    _selectedFolderPaths.clear();
-    _selectedFolder = null;
+    _selection.selectAllItems(currentList);
     notifyListeners();
   }
 
   void selectItemForContextMenu(LibraryItem item) {
-    if (!_selectedPaths.contains(item.path)) {
-      _selectedPaths
-        ..clear()
-        ..add(item.path);
-      _selectedItem = item;
-      _selectedFolderPaths.clear();
-      _selectedFolder = null;
-      notifyListeners();
-    }
+    _selection.selectItemForContextMenu(item);
+    notifyListeners();
   }
 
-  bool isItemSelected(String path) => _selectedPaths.contains(path);
+  bool isItemSelected(String path) => _selection.isItemSelected(path);
 
   /// 保存单项编辑结果：用新的 ItemInfo 替换对应项目的 info，并写回 info.json。
   /// uuid 为空时自动生成。
@@ -896,9 +712,7 @@ class LibraryState extends ChangeNotifier {
     _rebuildUuidIndex();
     _bumpDataVersion();
 
-    if (_selectedItem?.path == itemPath) {
-      _selectedItem = _allItems[index];
-    }
+    _selection.replaceSelectedItem(_allItems[index]);
 
     notifyListeners();
 
@@ -1033,9 +847,10 @@ class LibraryState extends ChangeNotifier {
         finalInfo,
       );
     }
-    if (_selectedFolder?.path == folderPath) {
-      _selectedFolder = _categoryRoot.findByPath(folderPath);
-    }
+    _selection.replaceSelectedFolder(
+      folderPath,
+      _categoryRoot.findByPath(folderPath),
+    );
     _bumpDataVersion();
     notifyListeners();
     return defineChanged;
@@ -1132,9 +947,7 @@ class LibraryState extends ChangeNotifier {
         subprojectsTruncated: oldItem.subprojectsTruncated,
       );
 
-      if (_selectedItem?.path == path) {
-        _selectedItem = _allItems[index];
-      }
+      _selection.replaceSelectedItem(_allItems[index]);
     }
     _rebuildUuidIndex();
     _bumpDataVersion();
@@ -1201,9 +1014,7 @@ class LibraryState extends ChangeNotifier {
 
       _categoryRoot = _updateFolderInfoInTree(_categoryRoot, path, newInfo);
 
-      if (_selectedFolder?.path == path) {
-        _selectedFolder = _categoryRoot.findByPath(path);
-      }
+      _selection.replaceSelectedFolder(path, _categoryRoot.findByPath(path));
     }
     _bumpDataVersion();
     notifyListeners();
@@ -1388,12 +1199,7 @@ class LibraryState extends ChangeNotifier {
     _error = null;
     _selectedCategoryPath = null;
     _selectedClass = kAllClass;
-    _selectedItem = null;
-    _selectedFolder = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.resetForLibraryLoad();
     _expandedPaths.clear();
     _fileBrowserVisible = false;
     notifyListeners();
@@ -1425,12 +1231,7 @@ class LibraryState extends ChangeNotifier {
     _error = null;
     _selectedCategoryPath = null;
     _selectedClass = kAllClass;
-    _selectedItem = null;
-    _selectedFolder = null;
-    _selectedPaths.clear();
-    _selectedFolderPaths.clear();
-    _selectedBrowserPaths.clear();
-    _browserSelectionAnchorPath = null;
+    _selection.resetForLibraryLoad();
     _expandedPaths.clear();
     _fileBrowserVisible = false;
     notifyListeners();
@@ -1473,14 +1274,7 @@ class LibraryState extends ChangeNotifier {
       } else {
         _selectedCategoryPath = keepCategoryPath;
       }
-      _selectedFolder = _selectedCategoryPath == null
-          ? null
-          : _categoryRoot.findByPath(_selectedCategoryPath!);
-      _selectedItem = null;
-      _selectedPaths.clear();
-      _selectedFolderPaths.clear();
-      _selectedBrowserPaths.clear();
-      _browserSelectionAnchorPath = null;
+      _selection.selectCategory(_selectedCategoryPath, _categoryRoot);
       _fileBrowserVisible = false;
       _searchQuery = keepSearch;
     } catch (e) {
