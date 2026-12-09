@@ -18,6 +18,7 @@ import '../services/source_service.dart';
 import '../services/translations.dart';
 import 'library_query.dart';
 import 'library_types.dart';
+import 'snapshot_session.dart';
 
 export 'library_query.dart' show GroupedEntries;
 export 'library_types.dart';
@@ -73,17 +74,7 @@ class LibraryState extends ChangeNotifier {
   // ===== 快照模式 =====
   // 进入快照后，浏览/搜索/筛选等只读功能照常工作；所有写操作与
   // 内置打开能力通过 canEdit / isSnapshotMode 门禁禁用（UI 层 toast 提示）。
-  bool _snapshotMode = false;
-  SnapshotMeta? _activeSnapshot;
-  Map<String, List<SnapshotFileEntry>> _snapshotItemFiles = {};
-
-  /// 快照内联的来源信息（tree.json item 节点 'source' 字段），
-  /// 键为 item.path；供来源管理页在快照模式下只读展示。
-  Map<String, Map<String, dynamic>> _snapshotSourceData = {};
-
-  /// 当前快照的 tree.json 格式版本：>= 2 表示记录了子目录内容（可逐层下钻），
-  /// 1（旧快照）只能浏览项目顶层。见 `snapshotSupportsNestedBrowsing`。
-  int _snapshotTreeVersion = 1;
+  final SnapshotSession _snapshot = SnapshotSession();
 
   bool _fileBrowserVisible = false;
   bool _showSystemFiles = false;
@@ -184,28 +175,26 @@ class LibraryState extends ChangeNotifier {
   String get currentRootPath => _currentRootPath;
 
   /// 是否处于快照预览模式（只读）。
-  bool get isSnapshotMode => _snapshotMode;
-  SnapshotMeta? get activeSnapshot => _activeSnapshot;
+  bool get isSnapshotMode => _snapshot.isActive;
+  SnapshotMeta? get activeSnapshot => _snapshot.meta;
 
   /// 快照中记录的文件清单（key=目录绝对路径）。
   ///
   /// 含每个项目的根目录；若快照格式版本 >= 2，还含项目内各层子目录，
   /// 供文件面板按"当前目录"查表、逐层下钻浏览（只读虚拟列表）。
   Map<String, List<SnapshotFileEntry>> get snapshotItemFiles =>
-      _snapshotItemFiles;
+      _snapshot.itemFiles;
 
   /// 快照内联的来源信息（键为 item.path，值为 source.json 全文 + 附件清单）。
   Map<String, Map<String, dynamic>> get snapshotSourceData =>
-      _snapshotSourceData;
+      _snapshot.sourceData;
 
   /// 当前快照是否记录了子目录内容（格式版本 >= 2）。
   /// 旧快照只能浏览项目顶层，进入文件夹时应给出"请重新创建快照"的提示。
-  bool get snapshotSupportsNestedBrowsing =>
-      _snapshotMode &&
-      _snapshotTreeVersion >= SnapshotService.treeVersionWithNested;
+  bool get snapshotSupportsNestedBrowsing => _snapshot.supportsNestedBrowsing;
 
   /// 快照模式禁止一切编辑/写操作。
-  bool get canEdit => !_snapshotMode;
+  bool get canEdit => !_snapshot.isActive;
   String get searchQuery => _searchQuery;
   SearchScope get searchScope => _searchScope;
   ClassSource get classSource => _classSource;
@@ -291,7 +280,7 @@ class LibraryState extends ChangeNotifier {
   /// 完全一致；快照模式则看快照是否内联了该项目的来源数据。
   /// 供内容筛选、`source:` 搜索与网格的来源徽章共用。
   bool itemHasSource(LibraryItem item) {
-    if (_snapshotMode) return _snapshotSourceData.containsKey(item.path);
+    if (_snapshot.isActive) return _snapshot.hasSourceFor(item.path);
     return _sourcePaths().contains(item.path);
   }
 
@@ -755,7 +744,7 @@ class LibraryState extends ChangeNotifier {
 
   /// 懒加载指定项目的子项目。只会在打开“引用”标签页等需要的时机调用。
   Future<void> ensureSubprojects(String itemPath) async {
-    if (_snapshotMode) return;
+    if (_snapshot.isActive) return;
     final cached = _subprojectCache[itemPath];
     if (cached != null && (cached.loading || cached.loaded)) return;
 
@@ -787,7 +776,7 @@ class LibraryState extends ChangeNotifier {
 
   /// 打开子项目：即时构建临时 LibraryItem 并选中。
   Future<bool> selectSubproject(SubprojectEntry entry) async {
-    if (_snapshotMode) return false;
+    if (_snapshot.isActive) return false;
     final dir = Directory(entry.path);
     if (!await dir.exists()) return false;
     try {
@@ -1337,7 +1326,7 @@ class LibraryState extends ChangeNotifier {
     required String name,
     required String note,
   }) async {
-    if (_currentRootPath.isEmpty || _snapshotMode) return null;
+    if (_currentRootPath.isEmpty || _snapshot.isActive) return null;
     final rootPath = _currentRootPath;
     final nestedFiles = await SettingsService.loadSnapshotNestedFiles();
     startCopy(Strings.t('snapshotCreating'));
@@ -1389,11 +1378,7 @@ class LibraryState extends ChangeNotifier {
     if (tree == null) return false;
     clearR18Reveals();
     _subprojectCache.clear();
-    _snapshotMode = true;
-    _activeSnapshot = meta;
-    _snapshotItemFiles = tree.itemFiles;
-    _snapshotSourceData = tree.sourceData;
-    _snapshotTreeVersion = tree.version;
+    _snapshot.enter(meta, tree);
     _currentRootPath = meta.sourcePath;
     _categoryRoot = tree.root;
     _allItems = _categoryRoot.allItems;
@@ -1418,13 +1403,8 @@ class LibraryState extends ChangeNotifier {
   /// 退出快照模式，返回源资源库。源路径已不存在时进入"未选择资源库"状态，
   /// 并返回 false（调用方可提示用户）。
   Future<bool> exitSnapshot() async {
-    if (!_snapshotMode) return true;
-    _snapshotMode = false;
-    _activeSnapshot = null;
-    _snapshotItemFiles = {};
-    _snapshotSourceData = {};
-    _snapshotTreeVersion = 1;
-    _snapshotCreatingCleanup();
+    if (!_snapshot.isActive) return true;
+    _snapshot.reset();
     final source = _currentRootPath;
     if (source.isNotEmpty && Directory(source).existsSync()) {
       await scan(source);
@@ -1435,19 +1415,12 @@ class LibraryState extends ChangeNotifier {
     return false;
   }
 
-  /// 退出快照时的清理钩子（当前无额外状态需要清理，保留供后续扩展）。
-  void _snapshotCreatingCleanup() {}
-
   Future<void> scan(String rootDir) async {
     clearR18Reveals();
     _subprojectCache.clear();
     _currentRootPath = rootDir;
     // 切库/重扫天然退出快照模式
-    _snapshotMode = false;
-    _activeSnapshot = null;
-    _snapshotItemFiles = {};
-    _snapshotSourceData = {};
-    _snapshotTreeVersion = 1;
+    _snapshot.reset();
     _isLoading = true;
     _error = null;
     _selectedCategoryPath = null;
