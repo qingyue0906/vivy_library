@@ -170,16 +170,18 @@ class ImageCropperState extends State<ImageCropper> {
         r += delta.dx;
     }
     if (r - l < _minCrop) {
-      if (handle == 'tr' || handle == 'r' || handle == 'br')
+      if (handle == 'tr' || handle == 'r' || handle == 'br') {
         r = l + _minCrop;
-      else
+      } else {
         l = r - _minCrop;
+      }
     }
     if (b - t < _minCrop) {
-      if (handle == 'br' || handle == 'b' || handle == 'bl')
+      if (handle == 'br' || handle == 'b' || handle == 'bl') {
         b = t + _minCrop;
-      else
+      } else {
         t = b - _minCrop;
+      }
     }
     return Rect.fromLTRB(l, t, r, b);
   }

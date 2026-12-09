@@ -50,7 +50,7 @@ class AppDataService {
       await previous;
       final dir = Directory(baseDir);
       if (!await dir.exists()) await dir.create(recursive: true);
-      final tmp = File('$targetPath.${pid}.${_writeSeq++}.tmp');
+      final tmp = File('$targetPath.$pid.${_writeSeq++}.tmp');
       await tmp.writeAsString(content, encoding: utf8);
       for (var attempt = 0; attempt < 3; attempt++) {
         try {

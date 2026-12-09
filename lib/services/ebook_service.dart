@@ -7,7 +7,6 @@ import 'package:markdown/markdown.dart' as md;
 import 'package:pdfrx/pdfrx.dart';
 import 'package:path/path.dart' as p;
 import '../models/ebook_book.dart';
-import '../models/library_item.dart';
 
 /// 电子书解析服务：将 txt / epub / pdf / md 文件解析为 [EbookBook]（含章节/TOC）。
 /// 解析结果交给阅读器页面渲染；epub 的内嵌图片由页面侧通过 [EbookBook.archive] 解析。
@@ -244,7 +243,7 @@ class EbookService {
   static String _utf8(List<int> bytes) =>
       utf8.decode(bytes, allowMalformed: true);
 
-  /// 提取 <body> 内部，去掉 <head> 中的样式/脚本，交给 flutter_html 渲染。
+  /// 提取 `<body>` 内部，去掉 `<head>` 中的样式/脚本，交给 flutter_html 渲染。
   static String _extractBody(String doc) {
     final m = RegExp(
       r'<body[^>]*>([\s\S]*)</body>',

@@ -158,8 +158,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     await _refresh();
   }
 
-  Future<void> _onReorder(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
+  Future<void> _onReorderItem(int oldIndex, int newIndex) async {
     final item = _snapshots.removeAt(oldIndex);
     _snapshots.insert(newIndex, item);
     await SnapshotService.reorder(
@@ -275,7 +274,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                                   scrollController: controller,
                                   physics: physics,
                                   buildDefaultDragHandles: false,
-                                  onReorder: _onReorder,
+                                  onReorderItem: _onReorderItem,
                                   proxyDecorator: (child, index, animation) {
                                     final cs = Theme.of(context).colorScheme;
                                     return Material(

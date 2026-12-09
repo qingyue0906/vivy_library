@@ -1874,8 +1874,9 @@ class _ProgressSliderState extends State<_ProgressSlider> {
     _position = widget.player.state.position;
     _duration = widget.player.state.duration;
     _posSub = widget.player.positionStream.listen((p) {
-      if (!_dragging && mounted && !widget.freeze)
+      if (!_dragging && mounted && !widget.freeze) {
         setState(() => _position = p);
+      }
     });
     _durSub = widget.player.durationStream.listen((d) {
       if (mounted && !widget.freeze) setState(() => _duration = d);

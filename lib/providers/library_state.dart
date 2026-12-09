@@ -166,14 +166,14 @@ class LibraryState extends ChangeNotifier {
         '${identityHashCode(_categoryRoot)}|'
         '${_selectedCategoryPath ?? ''}|'
         '${_expandedPaths.hashCode}|'
-        '${_selectedClass}|'
-        '${_classSource}|'
-        '${_searchQuery}|'
+        '$_selectedClass|'
+        '$_classSource|'
+        '$_searchQuery|'
         '${identityHashCode(_searchScope)}|'
         '${_filter.types.hashCode}|${_filter.ratings.hashCode}|'
         '${_filter.sources.hashCode}|${_filter.stars.hashCode}|'
-        '${_sortField}|${_sortOrder}|'
-        '${_groupingEnabled}';
+        '$_sortField|$_sortOrder|'
+        '$_groupingEnabled';
   }
 
   List<LibraryItem>? _cachedFilteredItems;
@@ -431,16 +431,18 @@ class LibraryState extends ChangeNotifier {
     for (final item in items) {
       final key = keyFn(item);
       if (key != lastKey) {
-        if (currentGroup != null)
+        if (currentGroup != null) {
           result.add(GroupedEntries(lastKey!, currentGroup));
+        }
         lastKey = key;
         currentGroup = [item];
       } else {
         currentGroup!.add(item);
       }
     }
-    if (currentGroup != null)
+    if (currentGroup != null) {
       result.add(GroupedEntries(lastKey!, currentGroup));
+    }
     return result;
   }
 
@@ -665,21 +667,24 @@ class LibraryState extends ChangeNotifier {
     if (_selectedClass == kAllClass) return true;
     switch (_classSource) {
       case ClassSource.creator:
-        if (_selectedClass == kUnclassified)
+        if (_selectedClass == kUnclassified) {
           return info?.creator == null || (info?.creator ?? '').isEmpty;
+        }
         return info?.creator == _selectedClass;
       case ClassSource.type:
         if (_selectedClass == kUnclassified) return (info?.type ?? '').isEmpty;
         return info?.type == _selectedClass;
       case ClassSource.contentrating:
-        if (_selectedClass == kUnclassified)
+        if (_selectedClass == kUnclassified) {
           return (info?.contentRating ?? '').isEmpty;
+        }
         return info?.contentRating == _selectedClass;
       case ClassSource.rating:
         return info?.rating.toString() == _selectedClass;
       case ClassSource.class_:
-        if (_selectedClass == kUnclassified)
+        if (_selectedClass == kUnclassified) {
           return (info?.classes ?? []).isEmpty;
+        }
         return info?.classes.contains(_selectedClass) ?? false;
       case ClassSource.tags:
         if (_selectedClass == kUnclassified) return (info?.tags ?? []).isEmpty;
@@ -776,8 +781,9 @@ class LibraryState extends ChangeNotifier {
     SearchQuery parsed, {
     bool hasSource = false,
   }) {
-    if (info == null)
+    if (info == null) {
       return parsed.freeTokens.isEmpty && parsed.qualified.isEmpty;
+    }
     final i = info;
 
     // 绮惧噯闄愬畾 (涓嶄緷璧栨悳绱㈣寖鍥村紑鍏?
@@ -827,44 +833,53 @@ class LibraryState extends ChangeNotifier {
       bool tokenMatched = false;
       final lt = token.toLowerCase();
       if (_searchScope.isEnabled('uuid') &&
-          (i.uuid ?? '').toLowerCase().contains(lt))
+          (i.uuid ?? '').toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('define') &&
-          i.define.toLowerCase().contains(lt))
+          i.define.toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('title') &&
-          i.title.toLowerCase().contains(lt))
+          i.title.toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('description') &&
-          i.description.toLowerCase().contains(lt))
+          i.description.toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('creator') &&
-          (i.creator ?? '').toLowerCase().contains(lt))
+          (i.creator ?? '').toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('type') &&
-          i.type.toLowerCase().contains(lt))
+          i.type.toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('contentrating') &&
-          i.contentRating.toLowerCase().contains(lt))
+          i.contentRating.toLowerCase().contains(lt)) {
         tokenMatched = true;
+      }
       if (!tokenMatched && _searchScope.isEnabled('rating')) {
         final r = int.tryParse(token);
         if (r != null && i.rating == r) tokenMatched = true;
       }
       if (!tokenMatched &&
           _searchScope.isEnabled('class') &&
-          i.classes.any((c) => c.toLowerCase().contains(lt)))
+          i.classes.any((c) => c.toLowerCase().contains(lt))) {
         tokenMatched = true;
+      }
       if (!tokenMatched &&
           _searchScope.isEnabled('tags') &&
-          i.tags.any((t) => t.toLowerCase().contains(lt)))
+          i.tags.any((t) => t.toLowerCase().contains(lt))) {
         tokenMatched = true;
+      }
       if (!tokenMatched && _searchScope.isEnabled('star')) {
         final b = _parseBool(token);
         if (b != null && i.star == b) tokenMatched = true;

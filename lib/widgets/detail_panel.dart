@@ -482,7 +482,7 @@ class _DetailPanelBodyState extends State<_DetailPanelBody>
                 File(imagePath),
                 width: double.infinity,
                 fit: BoxFit.contain,
-                errorBuilder: (_, __, ___) =>
+                errorBuilder: (_, _, _) =>
                     _tintedPlaceholder(c, cs, tint, icon),
               ),
             )

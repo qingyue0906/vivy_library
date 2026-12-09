@@ -129,7 +129,7 @@ class ItemInfo {
     return result;
   }
 
-  /// 把 dynamic 类型的 JSON 列表安全转换成 List<String>。
+  /// 把 `dynamic` 类型的 JSON 列表安全转换成 `List<String>`。
   /// 抽成静态方法是因为 tags 和 classes 两个字段做的事完全一样,避免重复代码。
   static List<String>? _parseStringList(dynamic value) {
     if (value is List) {

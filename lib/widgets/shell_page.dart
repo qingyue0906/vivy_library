@@ -283,7 +283,7 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                 child: Image.file(
                   File(bg.path!),
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
                 ),
               ),
             Listener(
@@ -315,8 +315,9 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                   ListenableBuilder(
                     listenable: _state,
                     builder: (context, _) {
-                      if (_state.copyProgress < 0)
+                      if (_state.copyProgress < 0) {
                         return const SizedBox.shrink();
+                      }
                       final cs = Theme.of(context).colorScheme;
                       return Container(
                         height: 24,

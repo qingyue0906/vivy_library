@@ -114,7 +114,7 @@ class AudioEntry {
   /// 由文件 stat 同步可得，不依赖异步探测，故与 [sizeText] 同级直接显示。
   String get dateText {
     final d = modifiedTime;
-    final p = (int n) => n.toString().padLeft(2, '0');
+    String p(int n) => n.toString().padLeft(2, '0');
     return '${d.year}-${p(d.month)}-${p(d.day)} ${p(d.hour)}:${p(d.minute)}';
   }
 

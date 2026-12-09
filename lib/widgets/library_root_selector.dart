@@ -155,8 +155,9 @@ class _LibraryRootSelectorState extends State<LibraryRootSelector> {
     }
     if (_currentPath.isEmpty) return Strings.t('selectLibrary');
     final match = _allRoots.where((r) => r.path == _currentPath).toList();
-    if (match.isNotEmpty && match.first.name.isNotEmpty)
+    if (match.isNotEmpty && match.first.name.isNotEmpty) {
       return match.first.name;
+    }
     final segments = _currentPath.replaceAll('\\', '/').split('/');
     return segments.last;
   }
@@ -273,8 +274,7 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
   bool get _draggingEnabled => _searchCtrl.text.trim().isEmpty;
 
   /// 拖拽重排：移动底层列表后立即持久化（saveAll 按数组顺序写入）。
-  Future<void> _onReorder(int oldIndex, int newIndex) async {
-    if (newIndex > oldIndex) newIndex -= 1;
+  Future<void> _onReorderItem(int oldIndex, int newIndex) async {
     final item = _allRoots.removeAt(oldIndex);
     _allRoots.insert(newIndex, item);
     await _service.saveAll(_allRoots);
@@ -366,7 +366,7 @@ class _LibraryRootPanelState extends State<_LibraryRootPanel> {
                                     scrollController: controller,
                                     physics: physics,
                                     buildDefaultDragHandles: false,
-                                    onReorder: _onReorder,
+                                    onReorderItem: _onReorderItem,
                                     proxyDecorator: (child, index, animation) {
                                       final cs = Theme.of(context).colorScheme;
                                       return Material(

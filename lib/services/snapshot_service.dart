@@ -583,10 +583,7 @@ class SnapshotService {
           } catch (_) {}
         }
         if (bundle == null && attachments.isEmpty) continue;
-        result[item.path] = {
-          if (bundle != null) ...bundle,
-          'attachments': attachments,
-        };
+        result[item.path] = {...?bundle, 'attachments': attachments};
       }
     }
 

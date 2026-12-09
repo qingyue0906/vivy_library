@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
@@ -1367,7 +1366,7 @@ class _ArchiveOrFileImage extends StatelessWidget {
         cacheWidth: cacheWidth,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => _error(context),
+        errorBuilder: (_, _, _) => _error(context),
       );
     }
     final cached = ComicPlaylistService.peekPageBytes(page.id);
@@ -1381,7 +1380,7 @@ class _ArchiveOrFileImage extends StatelessWidget {
         cacheWidth: cacheWidth,
         filterQuality: FilterQuality.medium,
         gaplessPlayback: true,
-        errorBuilder: (_, __, ___) => _error(context),
+        errorBuilder: (_, _, _) => _error(context),
       );
     }
     return FutureBuilder<Uint8List?>(
@@ -1407,7 +1406,7 @@ class _ArchiveOrFileImage extends StatelessWidget {
           cacheWidth: cacheWidth,
           filterQuality: FilterQuality.medium,
           gaplessPlayback: true,
-          errorBuilder: (_, __, ___) => _error(context),
+          errorBuilder: (_, _, _) => _error(context),
         );
       },
     );
@@ -1546,8 +1545,8 @@ class _ZoomablePageState extends State<_ZoomablePage> {
         child: ClipRect(
           child: Transform(
             transform: Matrix4.identity()
-              ..translate(_offset.dx, _offset.dy)
-              ..scale(_scale),
+              ..translateByDouble(_offset.dx, _offset.dy, 0, 1)
+              ..scaleByDouble(_scale, _scale, _scale, 1),
             alignment: Alignment.center,
             child: OverflowBox(
               minWidth: 0,

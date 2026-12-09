@@ -1200,7 +1200,7 @@ class _FileBrowserPanelState extends State<FileBrowserPanel> {
       ],
     ).then((value) async {
       if (value == null) return;
-      if (!mounted) return;
+      if (!context.mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
         final script = widget.scriptService.scripts

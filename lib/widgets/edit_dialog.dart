@@ -666,8 +666,9 @@ class _EditDialogState extends State<EditDialog> {
     return Autocomplete<String>(
       optionsBuilder: (textEditingValue) {
         final text = textEditingValue.text.toLowerCase();
-        if (text.isEmpty)
+        if (text.isEmpty) {
           return suggestions.where((s) => !currentValues.contains(s));
+        }
         return suggestions.where(
           (s) => !currentValues.contains(s) && s.toLowerCase().contains(text),
         );

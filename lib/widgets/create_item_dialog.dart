@@ -907,8 +907,9 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
     return Autocomplete<String>(
       optionsBuilder: (textEditingValue) {
         final text = textEditingValue.text.toLowerCase();
-        if (text.isEmpty)
+        if (text.isEmpty) {
           return suggestions.where((s) => !currentValues.contains(s));
+        }
         return suggestions.where(
           (s) => !currentValues.contains(s) && s.toLowerCase().contains(text),
         );
@@ -944,10 +945,11 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
                 constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
                 onPressed: () {
                   final text = acController.text.trim();
-                  if (text.isNotEmpty)
+                  if (text.isNotEmpty) {
                     onAdd(text);
-                  else
+                  } else {
                     onCancel();
+                  }
                 },
               ),
             ),
@@ -1055,7 +1057,7 @@ class _CreateItemDialogState extends State<CreateItemDialog> {
           ),
         ),
         DropdownButtonFormField<String>(
-          value: _define,
+          initialValue: _define,
           items: ['item', 'dir', 'hide']
               .map(
                 (v) => DropdownMenuItem(

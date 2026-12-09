@@ -1,7 +1,5 @@
 import 'dart:async';
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:flutter_html/flutter_html.dart';
@@ -66,7 +64,7 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
   final Map<int, GlobalKey> _chapterKeys = {};
   // 滚动模式性能优化：缓存已构建章节/页面的实际高度，用于跳转时估算偏移（避免一次性构建全部内容）
   final Map<int, double> _itemHeights = {};
-  double _avgItemHeight = 600.0;
+  final double _avgItemHeight = 600.0;
   final ScrollController _contentScrollController = ScrollController();
   final ScrollController _tocScrollController = ScrollController();
   final ScrollController _treeScrollController = ScrollController();
@@ -76,7 +74,9 @@ class _EbookReaderPageState extends State<EbookReaderPage> with WindowListener {
 
   void _collectTreePaths(EbookFolderNode node) {
     _expandedNodes.add(node.path);
-    for (final c in node.children) _collectTreePaths(c);
+    for (final c in node.children) {
+      _collectTreePaths(c);
+    }
   }
 
   bool _isFullscreen = false;

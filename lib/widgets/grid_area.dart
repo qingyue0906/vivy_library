@@ -1591,6 +1591,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
       ],
     ).then((value) {
       if (value == null) return;
+      if (!context.mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
         final script = scriptService.scripts
@@ -1709,6 +1710,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
       ],
     ).then((value) {
       if (value == null) return;
+      if (!context.mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
         final script = scriptService.scripts
@@ -1913,6 +1915,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
       ],
     ).then((value) async {
       if (value == null) return;
+      if (!context.mounted) return;
       if (value.startsWith('script:')) {
         final scriptId = value.substring(7);
         final script = scriptService.scripts
@@ -1931,6 +1934,7 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
             context: context,
             builder: (_) => const ExePickerDialog(),
           );
+          if (!context.mounted) return;
           if (record != null) {
             Process.run(record.path, [file.path]);
           }
