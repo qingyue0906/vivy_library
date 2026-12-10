@@ -6,6 +6,7 @@ import '../providers/library_types.dart';
 import '../services/fvp_player.dart';
 import '../services/translations.dart';
 import '../utils/folder_collapse.dart';
+import 'smooth_scroll.dart';
 
 /// 播放列表「扁平化」后的可见项：文件夹头或文件叶，供 ListView.builder 使用。
 class PlayerFlatItem<TFile, TFolder> {
@@ -392,6 +393,105 @@ class _PlayerProgressSliderState extends State<PlayerProgressSlider> {
           style: TextStyle(color: timeColor, fontSize: 11),
         ),
       ],
+    );
+  }
+}
+
+/// 播放列表面板骨架：标题、排序控件、扫描指示、条目数、可滚动列表。
+///
+/// 视频/音频只负责提供条目构建器与各自的“扫描中”指示。
+class PlayerPlaylistPanel extends StatelessWidget {
+  final double width;
+  final ColorScheme cs;
+  final bool treeEmpty;
+  final int entryCount;
+  final Widget sortControls;
+  final Widget? busyIndicator;
+  final ScrollController scrollController;
+  final void Function(ScrollNotification) onScroll;
+  final int itemCount;
+  final IndexedWidgetBuilder itemBuilder;
+
+  const PlayerPlaylistPanel({
+    super.key,
+    required this.width,
+    required this.cs,
+    required this.treeEmpty,
+    required this.entryCount,
+    required this.sortControls,
+    required this.busyIndicator,
+    required this.scrollController,
+    required this.onScroll,
+    required this.itemCount,
+    required this.itemBuilder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: width,
+      color: cs.surfaceContainerHigh,
+      child: Column(
+        children: [
+          Container(
+            height: 36,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            alignment: Alignment.centerLeft,
+            child: Row(
+              children: [
+                Icon(Icons.queue_music, size: 16, color: cs.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text(
+                  Strings.t('playlist'),
+                  style: TextStyle(fontSize: 13, color: cs.onSurface),
+                ),
+                const SizedBox(width: 8),
+                sortControls,
+                const Spacer(),
+                ?busyIndicator,
+                const SizedBox(width: 8),
+                Text(
+                  '$entryCount',
+                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: treeEmpty
+                ? Center(
+                    child: Text(
+                      Strings.t('playListEmpty'),
+                      style: TextStyle(
+                        color: cs.onSurfaceVariant,
+                        fontSize: 12,
+                      ),
+                    ),
+                  )
+                : NotificationListener<ScrollNotification>(
+                    onNotification: (n) {
+                      onScroll(n);
+                      return false;
+                    },
+                    child: Scrollbar(
+                      controller: scrollController,
+                      thumbVisibility: true,
+                      child: SmoothScroll(
+                        controller: scrollController,
+                        builder: (context, controller, physics) =>
+                            ListView.builder(
+                              controller: controller,
+                              physics: physics,
+                              padding: const EdgeInsets.symmetric(vertical: 4),
+                              itemCount: itemCount,
+                              itemBuilder: itemBuilder,
+                            ),
+                      ),
+                    ),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }

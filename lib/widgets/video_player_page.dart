@@ -19,7 +19,6 @@ import '../providers/library_state.dart';
 import '../utils/folder_collapse.dart';
 import 'player_common.dart';
 import 'player_settings_page.dart';
-import 'smooth_scroll.dart';
 import 'window_maximize_state.dart';
 import 'window_caption_buttons.dart';
 

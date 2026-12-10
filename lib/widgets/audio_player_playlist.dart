@@ -2,104 +2,49 @@ part of 'audio_player_page.dart';
 
 extension _AudioPlayerPlaylist on _AudioPlayerPageState {
   Widget _buildPlaylistPanel(ColorScheme cs) {
-    return Container(
+    return PlayerPlaylistPanel(
       width: _playlistWidth,
-      color: cs.surfaceContainerHigh,
-      child: Column(
-        children: [
-          Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            alignment: Alignment.centerLeft,
-            child: Row(
-              children: [
-                Icon(Icons.queue_music, size: 16, color: cs.onSurfaceVariant),
-                const SizedBox(width: 6),
-                Text(
-                  Strings.t('playlist'),
-                  style: TextStyle(fontSize: 13, color: cs.onSurface),
-                ),
-                const SizedBox(width: 8),
-                _buildSortControls(cs),
-                const Spacer(),
-                if (_probing)
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: cs.primary,
-                    ),
-                  ),
-                const SizedBox(width: 8),
-                Text(
-                  '${widget.playlist.entries.length}',
-                  style: TextStyle(fontSize: 11, color: cs.onSurfaceVariant),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: widget.playlist.tree.isEmpty
-                ? Center(
-                    child: Text(
-                      Strings.t('playListEmpty'),
-                      style: TextStyle(
-                        color: cs.onSurfaceVariant,
-                        fontSize: 12,
-                      ),
-                    ),
-                  )
-                : NotificationListener<ScrollNotification>(
-                    onNotification: (n) {
-                      _onPlaylistScroll(n);
-                      return false;
-                    },
-                    child: Scrollbar(
-                      controller: _playlistScrollController,
-                      thumbVisibility: true,
-                      child: SmoothScroll(
-                        controller: _playlistScrollController,
-                        builder: (context, controller, physics) =>
-                            ListView.builder(
-                              controller: controller,
-                              physics: physics,
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              itemCount: _visibleItems().length,
-                              itemBuilder: (context, index) {
-                                final item = _visibleItems()[index];
-                                if (item.isFolder) {
-                                  return _buildFolderItem(
-                                    item.folder!,
-                                    cs,
-                                    item.depth,
-                                    item.hasKids,
-                                    item.expanded,
-                                  );
-                                }
-                                final f = item.file!;
-                                final gi = _entryIndex[f.path] ?? -1;
-                                final isCurrent =
-                                    gi == _currentIndex && f.isAudio;
-                                return _FileLeaf(
-                                  key: ValueKey(f.path),
-                                  entry: f,
-                                  cs: cs,
-                                  depth: item.depth,
-                                  isCurrent: isCurrent,
-                                  displayName: item.displayName,
-                                  onTap: f.isAudio
-                                      ? () => _playIndex(gi)
-                                      : null,
-                                );
-                              },
-                            ),
-                      ),
-                    ),
-                  ),
-          ),
-        ],
-      ),
+      cs: cs,
+      treeEmpty: widget.playlist.tree.isEmpty,
+      entryCount: widget.playlist.entries.length,
+      sortControls: _buildSortControls(cs),
+      busyIndicator: _probing
+          ? SizedBox(
+              width: 14,
+              height: 14,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: cs.primary,
+              ),
+            )
+          : null,
+      scrollController: _playlistScrollController,
+      onScroll: _onPlaylistScroll,
+      itemCount: _visibleItems().length,
+      itemBuilder: (context, index) {
+        final item = _visibleItems()[index];
+        if (item.isFolder) {
+          return _buildFolderItem(
+            item.folder!,
+            cs,
+            item.depth,
+            item.hasKids,
+            item.expanded,
+          );
+        }
+        final f = item.file!;
+        final gi = _entryIndex[f.path] ?? -1;
+        final isCurrent = gi == _currentIndex && f.isAudio;
+        return _FileLeaf(
+          key: ValueKey(f.path),
+          entry: f,
+          cs: cs,
+          depth: item.depth,
+          isCurrent: isCurrent,
+          displayName: item.displayName,
+          onTap: f.isAudio ? () => _playIndex(gi) : null,
+        );
+      },
     );
   }
 
