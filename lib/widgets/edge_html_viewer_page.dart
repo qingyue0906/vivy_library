@@ -10,6 +10,7 @@ import '../services/system_shell.dart';
 import '../services/translations.dart';
 import 'compact_level.dart';
 import 'window_maximize_state.dart';
+import 'window_caption_buttons.dart';
 
 /// 内置网页浏览器：以本地 HTTP 服务同源打开 Edge 保存的网页，
 /// 解决 file:// 直开时 CSS 被 CORS 拦截、`.js.下载` 脚本不执行的问题。
@@ -232,35 +233,14 @@ class _EdgeHtmlViewerPageState extends WindowMaximizeState<EdgeHtmlViewerPage> {
                   ),
                 ),
                 SizedBox(width: 10 * c),
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: Icons.horizontal_rule,
-                  tooltip: Strings.t('minimize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => windowManager.minimize(),
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
-                  tooltip: Strings.t('maximize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: toggleMaximize,
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: Icons.close,
-                  tooltip: Strings.t('closePanel'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => Navigator.of(context).pop(),
-                  color: Colors.red.shade400,
+                WindowCaptionButtons(
+                  iconColor: cs.onSurfaceVariant,
+                  isMaximized: isMaximized,
+                  onToggleMaximize: toggleMaximize,
+                  onClose: () => Navigator.of(context).pop(),
+                  closeTooltipKey: 'closePanel',
+                  toolbarStyle: true,
+                  scale: c,
                 ),
                 if (widget.htmlFiles.length > 1) ...[
                   SizedBox(width: 6 * c),

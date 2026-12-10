@@ -18,6 +18,7 @@ import 'compact_level.dart';
 import 'gif_image.dart';
 import 'smooth_scroll.dart';
 import 'window_maximize_state.dart';
+import 'window_caption_buttons.dart';
 
 /// 单个项目的过往版本浏览页。
 ///
@@ -282,32 +283,14 @@ class _VersionHistoryPageState extends WindowMaximizeState<VersionHistoryPage> {
                     ),
                   ),
                 ),
-                _toolbarButton(
-                  c: c,
-                  icon: Icons.horizontal_rule,
-                  tooltip: Strings.t('minimize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => windowManager.minimize(),
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarButton(
-                  c: c,
-                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
-                  tooltip: Strings.t('maximize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: toggleMaximize,
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarButton(
-                  c: c,
-                  icon: Icons.close,
-                  tooltip: Strings.t('closePanel'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => Navigator.of(context).pop(),
-                  color: Colors.red.shade400,
+                WindowCaptionButtons(
+                  iconColor: cs.onSurfaceVariant,
+                  isMaximized: isMaximized,
+                  onToggleMaximize: toggleMaximize,
+                  onClose: () => Navigator.of(context).pop(),
+                  closeTooltipKey: 'closePanel',
+                  toolbarStyle: true,
+                  scale: c,
                 ),
               ],
             ),

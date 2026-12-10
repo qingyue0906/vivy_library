@@ -29,6 +29,7 @@ import 'smooth_scroll.dart';
 import 'source_edit_dialog.dart';
 import 'video_player_page.dart';
 import 'window_maximize_state.dart';
+import 'window_caption_buttons.dart';
 
 part 'source_manager_entries.dart';
 part 'source_manager_attachments.dart';
@@ -426,35 +427,14 @@ class _SourceManagerPageState extends WindowMaximizeState<SourceManagerPage> {
                   ),
                 // 「添加来源」按钮不再放在标题栏：它属于左栏的条目列表，
                 // 已移到左栏标题行的右上方（见 [_buildEntriesHeader]）。
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: Icons.horizontal_rule,
-                  tooltip: Strings.t('minimize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => windowManager.minimize(),
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: isMaximized ? Icons.crop_square : Icons.crop_16_9,
-                  tooltip: Strings.t('maximize'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: toggleMaximize,
-                ),
-                SizedBox(width: 4 * c),
-                _toolbarIconButton(
-                  c: c,
-                  cs: cs,
-                  icon: Icons.close,
-                  tooltip: Strings.t('closePanel'),
-                  padding: 8,
-                  iconSize: 16,
-                  onTap: () => Navigator.of(context).pop(),
-                  color: Colors.red.shade400,
+                WindowCaptionButtons(
+                  iconColor: cs.onSurfaceVariant,
+                  isMaximized: isMaximized,
+                  onToggleMaximize: toggleMaximize,
+                  onClose: () => Navigator.of(context).pop(),
+                  closeTooltipKey: 'closePanel',
+                  toolbarStyle: true,
+                  scale: c,
                 ),
               ],
             ),

@@ -19,6 +19,7 @@ import '../utils/folder_collapse.dart';
 import 'player_common.dart';
 import 'smooth_scroll.dart';
 import 'window_maximize_state.dart';
+import 'window_caption_buttons.dart';
 
 part 'audio_player_playlist.dart';
 part 'audio_player_widgets.dart';
@@ -913,59 +914,18 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
               ),
             ),
           ),
-          _buildWindowControls(cs, iconColor: cs.onSurface),
+          WindowCaptionButtons(
+            iconColor: cs.onSurface,
+            isMaximized: isMaximized,
+            onToggleMaximize: toggleMaximize,
+            onClose: _close,
+            closeTooltipKey: 'closePlayer',
+            showFullscreen: true,
+            isFullscreen: _isFullscreen,
+            onToggleFullscreen: _toggleFullscreen,
+          ),
         ],
       ),
-    );
-  }
-
-  Widget _buildWindowControls(ColorScheme cs, {required Color iconColor}) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        IconButton(
-          icon: const Icon(Icons.horizontal_rule),
-          color: iconColor,
-          iconSize: 18,
-          splashRadius: 16,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: Strings.t('minimize'),
-          onPressed: () => windowManager.minimize(),
-        ),
-        IconButton(
-          icon: Icon(isMaximized ? Icons.crop_square : Icons.crop_16_9),
-          color: iconColor,
-          iconSize: 18,
-          splashRadius: 16,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: Strings.t('maximize'),
-          onPressed: toggleMaximize,
-        ),
-        IconButton(
-          icon: Icon(_isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen),
-          color: iconColor,
-          iconSize: 18,
-          splashRadius: 16,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: _isFullscreen
-              ? Strings.t('exitFullscreen')
-              : Strings.t('fullscreen'),
-          onPressed: _toggleFullscreen,
-        ),
-        IconButton(
-          icon: const Icon(Icons.close),
-          color: Colors.redAccent,
-          iconSize: 18,
-          splashRadius: 16,
-          padding: EdgeInsets.zero,
-          constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
-          tooltip: Strings.t('closePlayer'),
-          onPressed: _close,
-        ),
-      ],
     );
   }
 
@@ -990,7 +950,16 @@ class _AudioPlayerPageState extends WindowMaximizeState<AudioPlayerPage> {
               overflow: TextOverflow.ellipsis,
             ),
           ),
-          _buildWindowControls(cs, iconColor: Colors.white),
+          WindowCaptionButtons(
+            iconColor: Colors.white,
+            isMaximized: isMaximized,
+            onToggleMaximize: toggleMaximize,
+            onClose: _close,
+            closeTooltipKey: 'closePlayer',
+            showFullscreen: true,
+            isFullscreen: _isFullscreen,
+            onToggleFullscreen: _toggleFullscreen,
+          ),
         ],
       ),
     );
