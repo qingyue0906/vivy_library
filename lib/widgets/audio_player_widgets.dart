@@ -1,36 +1,5 @@
 part of 'audio_player_page.dart';
 
-/// 播放列表「扁平化」后的可见项：文件夹头或文件叶，供 ListView.builder 使用。
-class _FlatItem {
-  final bool isFolder;
-  final AudioFolderNode? folder;
-  final AudioEntry? file;
-  final int depth;
-  final bool expanded;
-  final bool hasKids;
-
-  /// 折叠文件叶的显示名（「文件夹1/文件夹2/文件.mp3」）；普通文件叶为 null。
-  final String? displayName;
-
-  _FlatItem.folder(this.folder, this.depth, this.expanded, this.hasKids)
-    : isFolder = true,
-      file = null,
-      displayName = null;
-
-  _FlatItem.file(this.file, this.depth)
-    : isFolder = false,
-      folder = null,
-      expanded = false,
-      hasKids = false,
-      displayName = null;
-
-  _FlatItem.collapsedFile(this.file, this.depth, this.displayName)
-    : isFolder = false,
-      folder = null,
-      expanded = false,
-      hasKids = false;
-}
-
 /// 播放列表中的单个文件叶（音频可点击播放；非音频灰显）。
 /// 自带状态：挂载时订阅条目 [AudioEntry.metaNotifier]，元数据由页面级后台扫描
 /// 慢慢探测完成后通过 [AudioEntry.setMeta] 通知本叶自更新，**不会触发父级整树重建**。
@@ -95,98 +64,54 @@ class _FileLeafState extends State<_FileLeaf> {
     final isCurrent = widget.isCurrent;
     final playable = f.isAudio;
     final cover = f.meta?.coverBytes;
-    final displayName = widget.displayName;
-    return Tooltip(
-      message: displayName ?? f.displayTitle,
-      waitDuration: const Duration(milliseconds: 500),
-      child: InkWell(
-        onTap: widget.onTap,
-        child: Container(
-          decoration: isCurrent
-              ? BoxDecoration(
-                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
-                  color: cs.primary.withValues(alpha: 0.16),
-                )
-              : null,
-          padding: EdgeInsets.only(
-            left: 8.0 + widget.depth * 14 + 14,
-            right: 8,
-            top: 6,
-            bottom: 6,
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (cover != null)
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: Image.memory(
-                    cover,
-                    width: 32,
-                    height: 32,
-                    fit: BoxFit.cover,
-                    cacheWidth: 64,
-                    cacheHeight: 64,
-                    errorBuilder: (_, _, _) =>
-                        _audioFileIcon(cs, playable, isCurrent),
-                  ),
-                )
-              else
-                _audioFileIcon(cs, playable, isCurrent, size: 32),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      displayName != null
-                          ? ellipsizePathMiddle(displayName)
-                          : f.displayTitle,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: playable
-                            ? (isCurrent ? cs.primary : cs.onSurface)
-                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 3),
-                    if (f.displayArtist.isNotEmpty)
-                      Text(
-                        f.displayArtist,
-                        style: TextStyle(
-                          fontSize: 10,
-                          color: cs.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    const SizedBox(height: 1),
-                    Text(
-                      '${f.formatText} · ${f.meta?.durationText ?? '--:--'} · ${f.sizeText}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    const SizedBox(height: 1),
-                    Text(
-                      f.dateText,
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: cs.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ],
-                ),
+    return PlayerPlaylistLeafShell(
+      cs: cs,
+      displayName: widget.displayName,
+      fallbackTitle: f.displayTitle,
+      playable: playable,
+      isCurrent: isCurrent,
+      depth: widget.depth,
+      leadingGap: 8,
+      leading: cover != null
+          ? ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: Image.memory(
+                cover,
+                width: 32,
+                height: 32,
+                fit: BoxFit.cover,
+                cacheWidth: 64,
+                cacheHeight: 64,
+                errorBuilder: (_, _, _) =>
+                    _audioFileIcon(cs, playable, isCurrent),
               ),
-              if (isCurrent)
-                const Icon(Icons.volume_up, size: 14, color: Colors.blue),
-            ],
+            )
+          : _audioFileIcon(cs, playable, isCurrent, size: 32),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 3),
+          if (f.displayArtist.isNotEmpty)
+            Text(
+              f.displayArtist,
+              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+              overflow: TextOverflow.ellipsis,
+            ),
+          const SizedBox(height: 1),
+          Text(
+            '${f.formatText} · ${f.meta?.durationText ?? '--:--'} · ${f.sizeText}',
+            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            overflow: TextOverflow.ellipsis,
           ),
-        ),
+          const SizedBox(height: 1),
+          Text(
+            f.dateText,
+            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            overflow: TextOverflow.ellipsis,
+          ),
+        ],
       ),
+      onTap: widget.onTap,
     );
   }
 }

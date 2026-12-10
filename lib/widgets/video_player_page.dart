@@ -92,7 +92,7 @@ class _VideoPlayerPageState extends WindowMaximizeState<VideoPlayerPage> {
 
   /// 播放列表「扁平化」缓存：仅含当前展开状态下可见的文件夹头/文件叶，供 ListView.builder
   /// 虚拟化渲染。随展开状态或列表内容变化置脏重建，平时直接复用，避免反复遍历整棵大树。
-  List<_FlatItem>? _flatList;
+  List<PlayerFlatItem<VideoEntry, VideoFolderNode>>? _flatList;
   bool _flatDirty = true;
 
   /// 最近一次真正打开视频的时间戳。用于过滤播放器在打开瞬间误发的

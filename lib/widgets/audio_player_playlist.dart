@@ -166,63 +166,26 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
 
   /// 播放列表头部排序控件：字段下拉（名称/大小/日期）+ 升降序箭头按钮。
   Widget _buildSortControls(ColorScheme cs) {
-    final itemStyle = TextStyle(fontSize: 12, color: cs.onSurfaceVariant);
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        DropdownButton<SortField>(
-          value: _sortField,
-          underline: const SizedBox.shrink(),
-          isDense: true,
-          iconSize: 16,
-          style: itemStyle,
-          items: [
-            DropdownMenuItem(
-              value: SortField.name,
-              child: Text(Strings.t('sortName')),
-            ),
-            DropdownMenuItem(
-              value: SortField.size,
-              child: Text(Strings.t('sortSize')),
-            ),
-            DropdownMenuItem(
-              value: SortField.date,
-              child: Text(Strings.t('sortDate')),
-            ),
-          ],
-          onChanged: (f) {
-            if (f == null || f == _sortField) return;
-            _refresh(() {
-              _sortField = f;
-              _applySort();
-            });
-            SettingsService.saveAudioSort(_sortField, _sortOrder);
-          },
-        ),
-        IconButton(
-          icon: Icon(
-            _sortOrder == SortOrder.ascending
-                ? Icons.arrow_upward
-                : Icons.arrow_downward,
-          ),
-          iconSize: 16,
-          splashRadius: 14,
-          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
-          color: cs.onSurfaceVariant,
-          tooltip: _sortOrder == SortOrder.ascending
-              ? Strings.t('sortAsc')
-              : Strings.t('sortDesc'),
-          onPressed: () {
-            _refresh(() {
-              _sortOrder = _sortOrder == SortOrder.ascending
-                  ? SortOrder.descending
-                  : SortOrder.ascending;
-              _applySort();
-            });
-            SettingsService.saveAudioSort(_sortField, _sortOrder);
-          },
-        ),
-      ],
+    return PlayerSortControls(
+      cs: cs,
+      field: _sortField,
+      order: _sortOrder,
+      onFieldChanged: (f) {
+        _refresh(() {
+          _sortField = f;
+          _applySort();
+        });
+        SettingsService.saveAudioSort(_sortField, _sortOrder);
+      },
+      onToggleOrder: () {
+        _refresh(() {
+          _sortOrder = _sortOrder == SortOrder.ascending
+              ? SortOrder.descending
+              : SortOrder.ascending;
+          _applySort();
+        });
+        SettingsService.saveAudioSort(_sortField, _sortOrder);
+      },
     );
   }
 
@@ -235,52 +198,23 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
     bool hasKids,
     bool expanded,
   ) {
-    return InkWell(
+    return PlayerPlaylistFolderTile(
       key: ValueKey('folder:${node.path}'),
-      onTap: hasKids
-          ? () => _refresh(() {
-              if (expanded) {
-                _expanded.remove(node.path);
-              } else {
-                _expanded.add(node.path);
-              }
-              _flatDirty = true;
-            })
-          : null,
-      child: Container(
-        padding: EdgeInsets.only(
-          left: 8.0 + depth * 14,
-          right: 8,
-          top: 4,
-          bottom: 4,
-        ),
-        child: Row(
-          children: [
-            if (hasKids)
-              Icon(
-                expanded ? Icons.expand_less : Icons.expand_more,
-                size: 16,
-                color: cs.onSurfaceVariant,
-              )
-            else
-              const SizedBox(width: 16),
-            const SizedBox(width: 4),
-            Icon(
-              expanded ? Icons.folder_open : Icons.folder,
-              size: 16,
-              color: expanded ? cs.primary : Colors.amber.shade400,
-            ),
-            const SizedBox(width: 6),
-            Expanded(
-              child: Text(
-                node.name,
-                style: TextStyle(fontSize: 12, color: cs.onSurface),
-                overflow: TextOverflow.ellipsis,
-              ),
-            ),
-          ],
-        ),
-      ),
+      cs: cs,
+      name: node.name,
+      depth: depth,
+      hasKids: hasKids,
+      expanded: expanded,
+      onToggle: () {
+        _refresh(() {
+          if (expanded) {
+            _expanded.remove(node.path);
+          } else {
+            _expanded.add(node.path);
+          }
+          _flatDirty = true;
+        });
+      },
     );
   }
 
@@ -288,9 +222,9 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
   /// 只放入可见的文件夹头与文件叶；折叠的文件夹及其子项不进入列表。
   /// 开启「单文件文件夹折叠」时，单文件节点（及向上整条单子项链）渲染为
   /// 单条折叠文件叶，显示名拼接「文件夹/文件」，点击行为仍指向链末端的文件。
-  List<_FlatItem> _buildFlatList() {
+  List<PlayerFlatItem<AudioEntry, AudioFolderNode>> _buildFlatList() {
     final collapse = SettingsService.loadCollapseSingleFileFoldersSync();
-    final list = <_FlatItem>[];
+    final list = <PlayerFlatItem<AudioEntry, AudioFolderNode>>[];
     void walk(AudioFolderNode node, int depth, {bool isRoot = false}) {
       if (!isRoot && collapse) {
         final leaf = collapseLeafFile(
@@ -300,7 +234,7 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
         );
         if (leaf != null) {
           list.add(
-            _FlatItem.collapsedFile(
+            PlayerFlatItem<AudioEntry, AudioFolderNode>.collapsedFile(
               leaf,
               depth,
               collapsedPath(
@@ -317,13 +251,22 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
       }
       final hasKids = node.children.isNotEmpty || node.files.isNotEmpty;
       final expanded = _expanded.contains(node.path);
-      list.add(_FlatItem.folder(node, depth, expanded, hasKids));
+      list.add(
+        PlayerFlatItem<AudioEntry, AudioFolderNode>.folder(
+          node,
+          depth,
+          expanded,
+          hasKids,
+        ),
+      );
       if (hasKids && expanded) {
         for (final c in node.children) {
           walk(c, depth + 1);
         }
         for (final f in node.files) {
-          list.add(_FlatItem.file(f, depth + 1));
+          list.add(
+            PlayerFlatItem<AudioEntry, AudioFolderNode>.file(f, depth + 1),
+          );
         }
       }
     }
@@ -335,7 +278,7 @@ extension _AudioPlayerPlaylist on _AudioPlayerPageState {
   }
 
   /// 返回当前可见项列表（带扁平化缓存，仅在展开状态/列表变化后置脏时重建）。
-  List<_FlatItem> _visibleItems() {
+  List<PlayerFlatItem<AudioEntry, AudioFolderNode>> _visibleItems() {
     if (_flatDirty || _flatList == null) {
       _flatList = _buildFlatList();
       _flatDirty = false;

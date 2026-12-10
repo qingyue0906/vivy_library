@@ -2,7 +2,257 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../providers/library_types.dart';
 import '../services/fvp_player.dart';
+import '../services/translations.dart';
+import '../utils/folder_collapse.dart';
+
+/// 播放列表「扁平化」后的可见项：文件夹头或文件叶，供 ListView.builder 使用。
+class PlayerFlatItem<TFile, TFolder> {
+  final bool isFolder;
+  final TFolder? folder;
+  final TFile? file;
+  final int depth;
+  final bool expanded;
+  final bool hasKids;
+
+  /// 折叠文件叶的显示名；普通文件叶为 null。
+  final String? displayName;
+
+  PlayerFlatItem.folder(this.folder, this.depth, this.expanded, this.hasKids)
+    : isFolder = true,
+      file = null,
+      displayName = null;
+
+  PlayerFlatItem.file(this.file, this.depth)
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false,
+      displayName = null;
+
+  PlayerFlatItem.collapsedFile(this.file, this.depth, this.displayName)
+    : isFolder = false,
+      folder = null,
+      expanded = false,
+      hasKids = false;
+}
+
+/// 播放列表头部排序控件：字段下拉 + 升降序箭头。
+class PlayerSortControls extends StatelessWidget {
+  final ColorScheme cs;
+  final SortField field;
+  final SortOrder order;
+  final ValueChanged<SortField> onFieldChanged;
+  final VoidCallback onToggleOrder;
+
+  const PlayerSortControls({
+    super.key,
+    required this.cs,
+    required this.field,
+    required this.order,
+    required this.onFieldChanged,
+    required this.onToggleOrder,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final itemStyle = TextStyle(fontSize: 12, color: cs.onSurfaceVariant);
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        DropdownButton<SortField>(
+          value: field,
+          underline: const SizedBox.shrink(),
+          isDense: true,
+          iconSize: 16,
+          style: itemStyle,
+          items: [
+            DropdownMenuItem(
+              value: SortField.name,
+              child: Text(Strings.t('sortName')),
+            ),
+            DropdownMenuItem(
+              value: SortField.size,
+              child: Text(Strings.t('sortSize')),
+            ),
+            DropdownMenuItem(
+              value: SortField.date,
+              child: Text(Strings.t('sortDate')),
+            ),
+          ],
+          onChanged: (f) {
+            if (f == null || f == field) return;
+            onFieldChanged(f);
+          },
+        ),
+        IconButton(
+          icon: Icon(
+            order == SortOrder.ascending
+                ? Icons.arrow_upward
+                : Icons.arrow_downward,
+          ),
+          iconSize: 16,
+          splashRadius: 14,
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          color: cs.onSurfaceVariant,
+          tooltip: order == SortOrder.ascending
+              ? Strings.t('sortAsc')
+              : Strings.t('sortDesc'),
+          onPressed: onToggleOrder,
+        ),
+      ],
+    );
+  }
+}
+
+/// 播放列表中的文件夹头（含展开/收起）。
+class PlayerPlaylistFolderTile extends StatelessWidget {
+  final ColorScheme cs;
+  final String name;
+  final int depth;
+  final bool hasKids;
+  final bool expanded;
+  final VoidCallback onToggle;
+
+  const PlayerPlaylistFolderTile({
+    super.key,
+    required this.cs,
+    required this.name,
+    required this.depth,
+    required this.hasKids,
+    required this.expanded,
+    required this.onToggle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: hasKids ? onToggle : null,
+      child: Container(
+        padding: EdgeInsets.only(
+          left: 8.0 + depth * 14,
+          right: 8,
+          top: 4,
+          bottom: 4,
+        ),
+        child: Row(
+          children: [
+            if (hasKids)
+              Icon(
+                expanded ? Icons.expand_less : Icons.expand_more,
+                size: 16,
+                color: cs.onSurfaceVariant,
+              )
+            else
+              const SizedBox(width: 16),
+            const SizedBox(width: 4),
+            Icon(
+              expanded ? Icons.folder_open : Icons.folder,
+              size: 16,
+              color: expanded ? cs.primary : Colors.amber.shade400,
+            ),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text(
+                name,
+                style: TextStyle(fontSize: 12, color: cs.onSurface),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 播放列表文件叶的外壳：当前项高亮、缩进、标题颜色、当前播放图标。
+class PlayerPlaylistLeafShell extends StatelessWidget {
+  final ColorScheme cs;
+  final String? displayName;
+  final String fallbackTitle;
+  final bool playable;
+  final bool isCurrent;
+  final int depth;
+  final double leadingGap;
+
+  /// 文件图标或封面；为 null 时不渲染。
+  final Widget? leading;
+
+  /// 标题下方的附加信息行。
+  final Widget? subtitle;
+
+  final VoidCallback? onTap;
+
+  const PlayerPlaylistLeafShell({
+    super.key,
+    required this.cs,
+    required this.displayName,
+    required this.fallbackTitle,
+    required this.playable,
+    required this.isCurrent,
+    required this.depth,
+    required this.leading,
+    required this.subtitle,
+    required this.onTap,
+    this.leadingGap = 6,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final title = displayName != null
+        ? ellipsizePathMiddle(displayName!)
+        : fallbackTitle;
+    return Tooltip(
+      message: displayName ?? fallbackTitle,
+      waitDuration: const Duration(milliseconds: 500),
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: isCurrent
+              ? BoxDecoration(
+                  border: Border(left: BorderSide(color: cs.primary, width: 3)),
+                  color: cs.primary.withValues(alpha: 0.16),
+                )
+              : null,
+          padding: EdgeInsets.only(
+            left: 8.0 + depth * 14 + 14,
+            right: 8,
+            top: 6,
+            bottom: 6,
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (leading != null) ...[leading!, SizedBox(width: leadingGap)],
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: playable
+                            ? (isCurrent ? cs.primary : cs.onSurface)
+                            : cs.onSurfaceVariant.withValues(alpha: 0.7),
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    ?subtitle,
+                  ],
+                ),
+              ),
+              if (isCurrent)
+                const Icon(Icons.volume_up, size: 14, color: Colors.blue),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// 播放列表循环模式（视频/音频共用）。
 enum PlayerRepeatMode { off, all, one, shuffle }
