@@ -34,12 +34,11 @@ class SettingsService {
     );
   }
 
-  static Future<void> saveSortPreferences(
-    SortField field,
-    SortOrder order,
-  ) async {
-    await AppDataService.setString(_sortFieldKey, field.name);
-    await AppDataService.setString(_sortOrderKey, order.name);
+  static Future<void> saveSortPreferences(SortField field, SortOrder order) {
+    return AppDataService.setStrings({
+      _sortFieldKey: field.name,
+      _sortOrderKey: order.name,
+    });
   }
 
   // --- Layout ---
@@ -53,12 +52,13 @@ class SettingsService {
     });
   }
 
-  static Future<void> saveLayout(LayoutState state) async {
-    final data = await AppDataService.loadSettings();
-    for (final entry in state.toMap().entries) {
-      data['$_layoutPrefix${entry.key}'] = entry.value;
-    }
-    await AppDataService.saveSettings(data);
+  static Future<void> saveLayout(LayoutState state) {
+    final values = state.toMap();
+    return AppDataService.updateSettings((data) {
+      for (final entry in values.entries) {
+        data['$_layoutPrefix${entry.key}'] = entry.value;
+      }
+    });
   }
 
   // --- Window state ---
@@ -74,12 +74,13 @@ class SettingsService {
     );
   }
 
-  static Future<void> saveWindowState(WindowState state) async {
-    final data = await AppDataService.loadSettings();
-    for (final entry in state.toMap().entries) {
-      data['$_windowPrefix${entry.key}'] = entry.value;
-    }
-    await AppDataService.saveSettings(data);
+  static Future<void> saveWindowState(WindowState state) {
+    final values = state.toMap();
+    return AppDataService.updateSettings((data) {
+      for (final entry in values.entries) {
+        data['$_windowPrefix${entry.key}'] = entry.value;
+      }
+    });
   }
 
   // --- Theme ---
@@ -138,12 +139,13 @@ class SettingsService {
     });
   }
 
-  static Future<void> saveGridSettings(GridSettings settings) async {
-    final data = await AppDataService.loadSettings();
-    for (final entry in settings.toMap().entries) {
-      data['$_gridPrefix${entry.key}'] = entry.value;
-    }
-    await AppDataService.saveSettings(data);
+  static Future<void> saveGridSettings(GridSettings settings) {
+    final values = settings.toMap();
+    return AppDataService.updateSettings((data) {
+      for (final entry in values.entries) {
+        data['$_gridPrefix${entry.key}'] = entry.value;
+      }
+    });
   }
 
   // --- Locale ---
@@ -190,12 +192,15 @@ class SettingsService {
     return SearchScope.fromMap(map);
   }
 
-  static Future<void> saveSearchScope(SearchScope scope) async {
-    final data = await AppDataService.loadSettings();
-    for (final f in SearchScope.allFields) {
-      data['$_searchScopePrefix$f'] = scope.isEnabled(f);
-    }
-    await AppDataService.saveSettings(data);
+  static Future<void> saveSearchScope(SearchScope scope) {
+    final enabled = {
+      for (final f in SearchScope.allFields) f: scope.isEnabled(f),
+    };
+    return AppDataService.updateSettings((data) {
+      for (final entry in enabled.entries) {
+        data['$_searchScopePrefix${entry.key}'] = entry.value;
+      }
+    });
   }
 
   // --- Class source ---
@@ -462,11 +467,13 @@ class SettingsService {
   }
 
   /// 持久化视频播放列表排序偏好（同时更新同步缓存）。
-  static Future<void> saveVideoSort(SortField field, SortOrder order) async {
+  static Future<void> saveVideoSort(SortField field, SortOrder order) {
     _cachedVideoSortField = field;
     _cachedVideoSortOrder = order;
-    await AppDataService.setString(_videoSortFieldKey, field.name);
-    await AppDataService.setString(_videoSortOrderKey, order.name);
+    return AppDataService.setStrings({
+      _videoSortFieldKey: field.name,
+      _videoSortOrderKey: order.name,
+    });
   }
 
   /// 异步预热音频播放列表排序偏好并填充同步缓存。
@@ -484,11 +491,13 @@ class SettingsService {
   }
 
   /// 持久化音频播放列表排序偏好（同时更新同步缓存）。
-  static Future<void> saveAudioSort(SortField field, SortOrder order) async {
+  static Future<void> saveAudioSort(SortField field, SortOrder order) {
     _cachedAudioSortField = field;
     _cachedAudioSortOrder = order;
-    await AppDataService.setString(_audioSortFieldKey, field.name);
-    await AppDataService.setString(_audioSortOrderKey, order.name);
+    return AppDataService.setStrings({
+      _audioSortFieldKey: field.name,
+      _audioSortOrderKey: order.name,
+    });
   }
 
   // 播放模式：0=顺序(off) 1=列表循环(all) 2=单曲循环(one) 3=随机(shuffle)。
@@ -824,18 +833,16 @@ class SettingsService {
     );
   }
 
-  static Future<void> saveBackgroundSettings(
-    BackgroundSettings settings,
-  ) async {
-    final data = await AppDataService.loadSettings();
-    if (settings.path != null) {
-      data['${_bgPrefix}path'] = settings.path;
-    } else {
-      data.remove('${_bgPrefix}path');
-    }
-    data['${_bgPrefix}leftOpacity'] = settings.leftOpacity;
-    data['${_bgPrefix}middleOpacity'] = settings.middleOpacity;
-    data['${_bgPrefix}rightOpacity'] = settings.rightOpacity;
-    await AppDataService.saveSettings(data);
+  static Future<void> saveBackgroundSettings(BackgroundSettings settings) {
+    return AppDataService.updateSettings((data) {
+      if (settings.path != null) {
+        data['${_bgPrefix}path'] = settings.path;
+      } else {
+        data.remove('${_bgPrefix}path');
+      }
+      data['${_bgPrefix}leftOpacity'] = settings.leftOpacity;
+      data['${_bgPrefix}middleOpacity'] = settings.middleOpacity;
+      data['${_bgPrefix}rightOpacity'] = settings.rightOpacity;
+    });
   }
 }

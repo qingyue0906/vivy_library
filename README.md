@@ -232,9 +232,12 @@ lib/
 ```
 %APPDATA%/vivy_library/
 ├── settings.json              # 全部应用设置
+├── settings.json.bak          # 上一次成功保存的备份（主文件损坏时自动恢复）
 ├── scripts.json               # 脚本元数据
 └── scripts/                   # 导入的 Python 脚本
 ```
+
+`%APPDATA%/vivy_library.settings.lock` 是多窗口/多实例共用的写入锁，不要手动删除。
 
 项目文件夹内还有两类隐藏元数据：
 
