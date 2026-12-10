@@ -4,6 +4,7 @@ import '../models/library_item.dart';
 import '../models/category_node.dart';
 import '../providers/library_state.dart';
 import '../services/translations.dart';
+import 'item_chip_editor.dart';
 import 'reference_editor.dart';
 import 'smooth_scroll.dart';
 

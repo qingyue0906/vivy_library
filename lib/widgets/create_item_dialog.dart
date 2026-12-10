@@ -9,6 +9,7 @@ import '../services/translations.dart';
 import 'image_cropper.dart';
 import 'compact_level.dart';
 import 'folder_tree_picker.dart';
+import 'item_chip_editor.dart';
 import 'reference_editor.dart';
 import 'smooth_scroll.dart';
 
