@@ -5,6 +5,7 @@ import 'package:vivy_library/models/library_item.dart';
 import 'package:vivy_library/providers/library_query.dart';
 import 'package:vivy_library/providers/library_types.dart';
 import 'package:vivy_library/services/settings_service.dart';
+import 'package:vivy_library/services/translations.dart';
 
 const _rootPath = r'C:\lib';
 const _folderPath = r'C:\lib\category';
@@ -66,6 +67,7 @@ LibraryQuery _query({
   SortField sortField = SortField.name,
   SortOrder sortOrder = SortOrder.ascending,
   bool groupingEnabled = false,
+  bool mergeDateGroups = true,
   bool Function(LibraryItem item)? hasSource,
 }) {
   return LibraryQuery(
@@ -82,6 +84,7 @@ LibraryQuery _query({
     sortField: sortField,
     sortOrder: sortOrder,
     groupingEnabled: groupingEnabled,
+    mergeDateGroups: mergeDateGroups,
     hasSource: hasSource ?? (_) => false,
   );
 }
@@ -311,6 +314,179 @@ void main() {
       final groups = query.groupedItems;
       expect(groups.map((g) => g.groupLabel), ['#', '0-9', 'A', 'B']);
       expect(groups.map((g) => g.entries.length), [1, 1, 1, 1]);
+    });
+
+    test('日期分组默认合并稀疏日期', () {
+      final items = [
+        _item(
+          name: 'a1',
+          info: _info(title: 'A1'),
+          modified: DateTime(2026, 8, 10),
+        ),
+        _item(
+          name: 'a2',
+          info: _info(title: 'A2'),
+          modified: DateTime(2026, 8, 10),
+        ),
+        _item(
+          name: 'b',
+          info: _info(title: 'B'),
+          modified: DateTime(2026, 8, 15),
+        ),
+        _item(
+          name: 'c',
+          info: _info(title: 'C'),
+          modified: DateTime(2026, 8, 16),
+        ),
+        _item(
+          name: 'd1',
+          info: _info(title: 'D1'),
+          modified: DateTime(2026, 8, 17),
+        ),
+        _item(
+          name: 'd2',
+          info: _info(title: 'D2'),
+          modified: DateTime(2026, 8, 17),
+        ),
+      ];
+      final query = _query(
+        allItems: items,
+        sortField: SortField.date,
+        sortOrder: SortOrder.ascending,
+        groupingEnabled: true,
+      );
+      final groups = query.groupedItems;
+
+      expect(groups.map((g) => g.groupLabel), [
+        '2026年8月10日',
+        '2026年8月15日至16日',
+        '2026年8月17日',
+      ]);
+      expect(groups[1].entries.map((e) => e.folderName), ['b', 'c']);
+    });
+
+    test('关闭日期合并后保留每天一个组', () {
+      final items = [
+        _item(
+          name: 'b',
+          info: _info(title: 'B'),
+          modified: DateTime(2026, 8, 15),
+        ),
+        _item(
+          name: 'c',
+          info: _info(title: 'C'),
+          modified: DateTime(2026, 8, 16),
+        ),
+      ];
+      final query = _query(
+        allItems: items,
+        sortField: SortField.date,
+        sortOrder: SortOrder.ascending,
+        groupingEnabled: true,
+        mergeDateGroups: false,
+      );
+      final groups = query.groupedItems;
+
+      expect(groups.map((g) => g.groupLabel), ['2026年8月15日', '2026年8月16日']);
+    });
+
+    test('日期范围标签支持跨月与跨年', () {
+      final crossMonth = _query(
+        allItems: [
+          _item(
+            name: 'a',
+            info: _info(title: 'A'),
+            modified: DateTime(2026, 8, 31),
+          ),
+          _item(
+            name: 'b',
+            info: _info(title: 'B'),
+            modified: DateTime(2026, 9, 1),
+          ),
+        ],
+        sortField: SortField.date,
+        sortOrder: SortOrder.ascending,
+        groupingEnabled: true,
+      );
+      expect(crossMonth.groupedItems.single.groupLabel, '2026年8月31日至9月1日');
+
+      final crossYear = _query(
+        allItems: [
+          _item(
+            name: 'a',
+            info: _info(title: 'A'),
+            modified: DateTime(2025, 12, 31),
+          ),
+          _item(
+            name: 'b',
+            info: _info(title: 'B'),
+            modified: DateTime(2026, 1, 1),
+          ),
+        ],
+        sortField: SortField.date,
+        sortOrder: SortOrder.ascending,
+        groupingEnabled: true,
+      );
+      expect(crossYear.groupedItems.single.groupLabel, '2025年12月31日至2026年1月1日');
+    });
+
+    test('日期降序时组和组内条目反转', () {
+      final items = [
+        _item(
+          name: 'a1',
+          info: _info(title: 'A1'),
+          modified: DateTime(2026, 8, 10),
+        ),
+        _item(
+          name: 'a2',
+          info: _info(title: 'A2'),
+          modified: DateTime(2026, 8, 10),
+        ),
+        _item(
+          name: 'b',
+          info: _info(title: 'B'),
+          modified: DateTime(2026, 8, 15),
+        ),
+        _item(
+          name: 'c',
+          info: _info(title: 'C'),
+          modified: DateTime(2026, 8, 16),
+        ),
+      ];
+      final query = _query(
+        allItems: items,
+        sortField: SortField.date,
+        sortOrder: SortOrder.descending,
+        groupingEnabled: true,
+      );
+      final groups = query.groupedItems;
+
+      expect(groups.map((g) => g.groupLabel), ['2026年8月15日至16日', '2026年8月10日']);
+      expect(groups.first.entries.map((e) => e.folderName), ['c', 'b']);
+    });
+
+    test('英文日期范围保留完整两端', () {
+      Strings.setLocale(AppLocale.en);
+      addTearDown(() => Strings.setLocale(AppLocale.zhHans));
+
+      final query = _query(
+        allItems: [
+          _item(
+            name: 'a',
+            info: _info(title: 'A'),
+            modified: DateTime(2026, 8, 15),
+          ),
+          _item(
+            name: 'b',
+            info: _info(title: 'B'),
+            modified: DateTime(2026, 8, 16),
+          ),
+        ],
+        sortField: SortField.date,
+        sortOrder: SortOrder.ascending,
+        groupingEnabled: true,
+      );
+      expect(query.groupedItems.single.groupLabel, '2026-8-15 – 2026-8-16');
     });
 
     test('类型/分级/来源/标星筛选', () {

@@ -62,6 +62,7 @@ class LibraryState extends ChangeNotifier {
   SortField _sortField = SortField.name;
   SortOrder _sortOrder = SortOrder.ascending;
   bool _groupingEnabled = false;
+  bool _mergeDateGroups = true;
 
   final LibrarySelection _selection = LibrarySelection();
 
@@ -147,7 +148,8 @@ class LibraryState extends ChangeNotifier {
         '${_filter.types.hashCode}|${_filter.ratings.hashCode}|'
         '${_filter.sources.hashCode}|${_filter.stars.hashCode}|'
         '$_sortField|$_sortOrder|'
-        '$_groupingEnabled';
+        '$_groupingEnabled|$_mergeDateGroups|'
+        '${Strings.currentLocale.name}';
   }
 
   LibraryQuery? _queryCache;
@@ -190,6 +192,7 @@ class LibraryState extends ChangeNotifier {
   ClassSource get classSource => _classSource;
   ItemFilter get itemFilter => _filter;
   bool get groupingEnabled => _groupingEnabled;
+  bool get mergeDateGroups => _mergeDateGroups;
   double get copyProgress => _copyProgress;
   String get copyStatus => _copyStatus;
   String? get selectedCategoryPath => _selectedCategoryPath;
@@ -237,6 +240,7 @@ class LibraryState extends ChangeNotifier {
       sortField: _sortField,
       sortOrder: _sortOrder,
       groupingEnabled: _groupingEnabled,
+      mergeDateGroups: _mergeDateGroups,
       hasSource: itemHasSource,
     );
     _queryCache = query;
@@ -347,6 +351,13 @@ class LibraryState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setMergeDateGroups(bool v) {
+    if (_mergeDateGroups == v) return;
+    _mergeDateGroups = v;
+    SettingsService.saveMergeDateGroups(v);
+    notifyListeners();
+  }
+
   /// 更新内容筛选（分级 + 类型白名单），即时持久化。
   void setItemFilter(ItemFilter filter) {
     _filter = filter;
@@ -403,6 +414,7 @@ class LibraryState extends ChangeNotifier {
     _searchScope = await SettingsService.loadSearchScope();
     _classSource = await SettingsService.loadClassSource();
     _groupingEnabled = await SettingsService.loadGroupingEnabled();
+    _mergeDateGroups = await SettingsService.loadMergeDateGroups();
     _showSystemFiles = await SettingsService.loadShowSystemFiles();
     _filter = await SettingsService.loadItemFilter();
     notifyListeners();

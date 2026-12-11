@@ -34,6 +34,8 @@ class SettingsPage extends StatefulWidget {
   final void Function(Color? color) onAccentChanged;
   final void Function(SearchScope scope) onSearchScopeChanged;
   final SearchScope searchScope;
+  final bool mergeDateGroups;
+  final ValueChanged<bool> onMergeDateGroupsChanged;
 
   const SettingsPage({
     super.key,
@@ -47,6 +49,8 @@ class SettingsPage extends StatefulWidget {
     required this.onAccentChanged,
     required this.onSearchScopeChanged,
     required this.searchScope,
+    required this.mergeDateGroups,
+    required this.onMergeDateGroupsChanged,
   });
 
   @override
@@ -63,6 +67,7 @@ class _SettingsPageState extends State<SettingsPage>
   late BackgroundSettings _bgSettings;
   late AppLocale _locale;
   late SearchScope _searchScope;
+  late bool _mergeDateGroups;
 
   final _itemsPerRowCtrl = TextEditingController();
   final _minItemsPerRowCtrl = TextEditingController();
@@ -86,6 +91,7 @@ class _SettingsPageState extends State<SettingsPage>
     _bgSettings = widget.backgroundSettings;
     _locale = Strings.currentLocale;
     _searchScope = widget.searchScope;
+    _mergeDateGroups = widget.mergeDateGroups;
     _syncNumberFields();
     _load();
   }

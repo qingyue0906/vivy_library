@@ -190,6 +190,8 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
           onLocaleChanged: widget.onLocaleChanged,
           onSearchScopeChanged: _state.setSearchScope,
           searchScope: _state.searchScope,
+          mergeDateGroups: _state.mergeDateGroups,
+          onMergeDateGroupsChanged: _state.setMergeDateGroups,
         ),
       ),
     );

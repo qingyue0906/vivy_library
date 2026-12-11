@@ -5,6 +5,7 @@ import '../models/library_item.dart';
 import '../models/search_query.dart';
 import '../services/settings_service.dart';
 import '../services/translations.dart';
+import 'date_grouping.dart';
 import 'library_types.dart';
 
 class GroupedEntries<T> {
@@ -32,6 +33,11 @@ class LibraryQuery {
   final SortOrder sortOrder;
   final bool groupingEnabled;
 
+  /// 按日期分组时，是否把稀疏日期合并为日期范围。
+  ///
+  /// false 时保留“每天一个组”的旧行为。
+  final bool mergeDateGroups;
+
   /// 项目是否有来源（磁盘 `.source/` 或快照内联数据），由 LibraryState 提供。
   final bool Function(LibraryItem item) hasSource;
 
@@ -48,6 +54,7 @@ class LibraryQuery {
     required this.sortField,
     required this.sortOrder,
     required this.groupingEnabled,
+    required this.mergeDateGroups,
     required this.hasSource,
   });
 
@@ -113,11 +120,27 @@ class LibraryQuery {
     if (!selectedShowsSubDirs) return _currentSubDirs = const [];
     final node = categoryRoot.findByPath(selectedCategoryPath!);
     final result = node?.subDirs ?? const <CategoryNode>[];
-    return _currentSubDirs = result.toList()
-      ..sort((a, b) {
-        final cmp = a.name.compareTo(b.name);
-        return sortOrder == SortOrder.ascending ? cmp : -cmp;
-      });
+    final nodes = result.toList();
+    switch (sortField) {
+      case SortField.name:
+        nodes.sort((a, b) {
+          final cmp = a.name.compareTo(b.name);
+          return sortOrder == SortOrder.ascending ? cmp : -cmp;
+        });
+      case SortField.size:
+        final sizes = {for (final n in nodes) n.path: n.sizeInBytes};
+        nodes.sort((a, b) {
+          final cmp = sizes[a.path]!.compareTo(sizes[b.path]!);
+          return sortOrder == SortOrder.ascending ? cmp : -cmp;
+        });
+      case SortField.date:
+        final dates = {for (final n in nodes) n.path: n.modifiedTime};
+        nodes.sort((a, b) {
+          final cmp = dates[a.path]!.compareTo(dates[b.path]!);
+          return sortOrder == SortOrder.ascending ? cmp : -cmp;
+        });
+    }
+    return _currentSubDirs = nodes;
   }
 
   /// 当前选中分类下的直接文件（逻辑与 [itemsInSelectedCategory] 对等）。
@@ -184,37 +207,85 @@ class LibraryQuery {
   List<GroupedEntries<CategoryNode>> get groupedSubDirs {
     final cached = _groupedSubDirs;
     if (cached != null) return cached;
-    final result = !groupingEnabled
-        ? [GroupedEntries('', filteredSubDirs)]
-        : groupBy(
-            filteredSubDirs,
-            (n) => groupKey(n.name, n.modifiedTime, n.sizeInBytes),
-          );
-    return _groupedSubDirs = result;
+    return _groupedSubDirs = _groupEntries(
+      items: filteredSubDirs,
+      nameOf: (n) => n.name,
+      dateOf: (n) => n.modifiedTime,
+      sizeOf: (n) => n.sizeInBytes,
+    );
   }
 
   List<GroupedEntries<LibraryItem>> get groupedItems {
     final cached = _groupedItems;
     if (cached != null) return cached;
-    final result = !groupingEnabled
-        ? [GroupedEntries('', filteredAndSortedItems)]
-        : groupBy(
-            filteredAndSortedItems,
-            (i) => groupKey(i.info.title, i.modifiedTime, i.sizeInBytes),
-          );
-    return _groupedItems = result;
+    return _groupedItems = _groupEntries(
+      items: filteredAndSortedItems,
+      nameOf: (i) => i.info.title,
+      dateOf: (i) => i.modifiedTime,
+      sizeOf: (i) => i.sizeInBytes,
+    );
   }
 
   List<GroupedEntries<DirectFile>> get groupedFiles {
     final cached = _groupedFiles;
     if (cached != null) return cached;
-    final result = !groupingEnabled
-        ? [GroupedEntries('', filteredDirectFiles)]
-        : groupBy(
-            filteredDirectFiles,
-            (f) => groupKey(f.name, f.modifiedTime, f.sizeInBytes),
-          );
-    return _groupedFiles = result;
+    return _groupedFiles = _groupEntries(
+      items: filteredDirectFiles,
+      nameOf: (f) => f.name,
+      dateOf: (f) => f.modifiedTime,
+      sizeOf: (f) => f.sizeInBytes,
+    );
+  }
+
+  List<GroupedEntries<T>> _groupEntries<T>({
+    required List<T> items,
+    required String Function(T) nameOf,
+    required DateTime Function(T) dateOf,
+    required int Function(T) sizeOf,
+  }) {
+    if (!groupingEnabled) return [GroupedEntries('', items)];
+    if (sortField == SortField.date) {
+      final groups = groupByDate<T>(
+        items,
+        dateOf: dateOf,
+        descending: sortOrder == SortOrder.descending,
+        mergeSparseDays: mergeDateGroups,
+      );
+      return [
+        for (final group in groups)
+          GroupedEntries(
+            group.start == group.end
+                ? _formatDate(group.start)
+                : _formatDateRange(group.start, group.end),
+            group.entries,
+          ),
+      ];
+    }
+    return groupBy<T>(
+      items,
+      (entry) => groupKey(nameOf(entry), dateOf(entry), sizeOf(entry)),
+    );
+  }
+
+  String _formatDate(DateTime d) =>
+      '${d.year}${Strings.t('year')}${d.month}${Strings.t('month')}'
+      '${d.day}${Strings.t('day')}';
+
+  /// 日期范围标签。中文/日文省略重复的年月，英文保留完整两端避免歧义。
+  String _formatDateRange(DateTime start, DateTime end) {
+    final separator = Strings.t('dateRangeSeparator');
+    final startText = _formatDate(start);
+    if (Strings.currentLocale == AppLocale.en) {
+      return '$startText$separator${_formatDate(end)}';
+    }
+    if (start.year == end.year && start.month == end.month) {
+      return '$startText$separator${end.day}${Strings.t('day')}';
+    }
+    if (start.year == end.year) {
+      return '$startText$separator${end.month}${Strings.t('month')}'
+          '${end.day}${Strings.t('day')}';
+    }
+    return '$startText$separator${_formatDate(end)}';
   }
 
   /// 按连续相同 key 分组（依赖调用方已排序）。
@@ -271,7 +342,8 @@ class LibraryQuery {
         if (mb < 65536) return '32 - 64 GB';
         return '> 64 GB';
       case SortField.date:
-        return '${dt.year}${Strings.t('year')}${dt.month}${Strings.t('month')}${dt.day}${Strings.t('day')}';
+        // 日期分组由 groupByDate 处理；这里保留单日兜底键。
+        return _formatDate(dt);
     }
   }
 

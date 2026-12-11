@@ -49,6 +49,25 @@ extension _SettingsPageUi on _SettingsPageState {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _sectionHeader(Strings.t('dateGrouping')),
+                  const SizedBox(height: 12),
+                  _buildSwitchRow(
+                    labelKey: 'mergeDateGroups',
+                    hintKey: 'mergeDateGroupsHint',
+                    value: _mergeDateGroups,
+                    onChanged: (v) {
+                      _refresh(() => _mergeDateGroups = v);
+                      widget.onMergeDateGroupsChanged(v);
+                    },
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 16),
+            _sectionCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                   _sectionHeader(Strings.t('gifDisplayMode')),
                   const SizedBox(height: 12),
                   _buildGifModeSelector(

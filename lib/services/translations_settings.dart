@@ -1024,6 +1024,31 @@ const Map<String, Map<AppLocale, String>> _settingsStrings = {
     AppLocale.en: 'Grouping',
     AppLocale.ja: 'グループ化',
   },
+  'dateGrouping': {
+    AppLocale.zhHans: '日期分组',
+    AppLocale.zhHant: '日期分組',
+    AppLocale.en: 'Date grouping',
+    AppLocale.ja: '日付グループ',
+  },
+  'mergeDateGroups': {
+    AppLocale.zhHans: '日期分组合并',
+    AppLocale.zhHant: '日期分組合併',
+    AppLocale.en: 'Merge date groups',
+    AppLocale.ja: '日付グループを結合',
+  },
+  'mergeDateGroupsHint': {
+    AppLocale.zhHans: '启用分组并按日期排序时，稀疏日期会合并为日期范围；关闭后每天单独成组。',
+    AppLocale.zhHant: '啟用分組並按日期排序時，稀疏日期會合併為日期範圍；關閉後每天單獨成組。',
+    AppLocale.en:
+        'When grouping by date, sparse days are merged into date ranges. Turn off to keep one group per day.',
+    AppLocale.ja: '日付でグループ化しているとき、件数の少ない日を日付範囲にまとめます。オフにすると毎日個別のグループになります。',
+  },
+  'dateRangeSeparator': {
+    AppLocale.zhHans: '至',
+    AppLocale.zhHant: '至',
+    AppLocale.en: ' – ',
+    AppLocale.ja: '～',
+  },
   'year': {
     AppLocale.zhHans: '年',
     AppLocale.zhHant: '年',

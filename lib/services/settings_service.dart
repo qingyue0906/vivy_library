@@ -795,6 +795,17 @@ class SettingsService {
     await AppDataService.setString('grouping_enabled', v.toString());
   }
 
+  // --- Date group merging ---
+
+  /// 稀疏日期是否合并为日期范围；默认开启。
+  static Future<bool> loadMergeDateGroups() async {
+    return (await AppDataService.getString('merge_date_groups')) != 'false';
+  }
+
+  static Future<void> saveMergeDateGroups(bool v) async {
+    await AppDataService.setString('merge_date_groups', v.toString());
+  }
+
   // --- Show system files (info/preview) ---
 
   static Future<bool> loadShowSystemFiles() async {

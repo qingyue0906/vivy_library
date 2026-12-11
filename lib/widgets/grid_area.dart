@@ -1231,6 +1231,8 @@ class _GridAreaState extends State<GridArea> with TickerProviderStateMixin {
           padding: EdgeInsets.only(left: 2 * c),
           child: Text(
             label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 10 * c,
               fontWeight: FontWeight.normal,
