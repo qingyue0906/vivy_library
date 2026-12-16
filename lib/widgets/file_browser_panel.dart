@@ -21,6 +21,8 @@ import '../services/version_service.dart';
 import 'exe_picker_dialog.dart';
 import 'file_properties_dialog.dart';
 import 'compact_level.dart';
+import 'app_context_menu.dart';
+import 'script_context_menu.dart';
 import 'gif_image.dart';
 import 'script_result_dialog.dart';
 import 'smooth_scroll.dart';

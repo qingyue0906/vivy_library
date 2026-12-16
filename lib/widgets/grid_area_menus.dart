@@ -16,108 +16,56 @@ extension _GridAreaMenus on _GridAreaState {
     final selectedFolders = state.selectedFolders;
     final isBatch = selectedFolders.length > 1;
 
-    final position = RelativeRect.fromLTRB(
-      globalPos.dx,
-      globalPos.dy,
-      globalPos.dx + 1,
-      globalPos.dy + 1,
-    );
-    showMenu<String>(
+    final metrics = AppContextMenuMetrics.compact(c);
+    showAppContextMenu(
       context: context,
-      position: position,
-      constraints: BoxConstraints(minWidth: 150 * c),
-      items: [
-        PopupMenuItem(
-          value: 'edit',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.edit, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                isBatch
-                    ? Strings.tn('batchEditN', {
-                        'n': '${selectedFolders.length}',
-                      })
-                    : Strings.t('edit'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+      position: globalPos,
+      metrics: metrics,
+      children: [
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.edit,
+          label: isBatch
+              ? Strings.tn('batchEditN', {'n': '${selectedFolders.length}'})
+              : Strings.t('edit'),
+          onPressed: () {
+            if (isBatch) {
+              onFolderBatchEditRequest(selectedFolders);
+            } else {
+              onFolderEditRequest(node);
+            }
+          },
         ),
-        PopupMenuItem(
-          value: 'locate',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.location_searching, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(Strings.t('locateHere'), style: TextStyle(fontSize: 11 * c)),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.location_searching,
+          label: Strings.t('locateHere'),
+          onPressed: () => _locateFolder(node.path),
         ),
-        PopupMenuItem(
-          value: 'enter',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.folder_open, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                Strings.t('enterFolder'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.folder_open,
+          label: Strings.t('enterFolder'),
+          onPressed: () => state.setSelectedCategory(node.path),
         ),
-        PopupMenuItem(
-          value: 'open_folder',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.open_in_new, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                Strings.t('openInExplorer'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.open_in_new,
+          label: Strings.t('openInExplorer'),
+          onPressed: () => _openInExplorer(node.path),
         ),
-        ..._buildScriptMenuItems(context),
-      ],
-    ).then((value) {
-      if (value == null) return;
-      if (!context.mounted) return;
-      if (value.startsWith('script:')) {
-        final scriptId = value.substring(7);
-        final script = scriptService.scripts
-            .where((s) => s.id == scriptId)
-            .firstOrNull;
-        if (script != null) {
-          _runScript(
+        ...buildScriptContextMenuItems(
+          context: context,
+          metrics: metrics,
+          scriptService: scriptService,
+          onRun: (script) => _runScript(
             context,
             script,
             selectedFolders.map((f) => f.path).toList(),
-          );
-        }
-        return;
-      }
-      switch (value) {
-        case 'edit':
-          if (isBatch) {
-            onFolderBatchEditRequest(selectedFolders);
-          } else {
-            onFolderEditRequest(node);
-          }
-        case 'locate':
-          _locateFolder(node.path);
-        case 'enter':
-          state.setSelectedCategory(node.path);
-        case 'open_folder':
-          _openInExplorer(node.path);
-      }
-    });
+          ),
+        ),
+      ],
+    );
   }
 
   void _showContextMenu(
@@ -135,104 +83,51 @@ extension _GridAreaMenus on _GridAreaState {
     final selectedItems = state.selectedItems;
     final isBatch = selectedItems.length > 1;
 
-    final position = RelativeRect.fromLTRB(
-      globalPos.dx,
-      globalPos.dy,
-      globalPos.dx + 1,
-      globalPos.dy + 1,
-    );
-
-    showMenu<String>(
+    final metrics = AppContextMenuMetrics.compact(c);
+    showAppContextMenu(
       context: context,
-      position: position,
-      constraints: BoxConstraints(minWidth: 150 * c),
-      items: [
-        PopupMenuItem(
-          value: 'edit',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.edit, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                isBatch
-                    ? Strings.tn('batchEditN', {'n': '${selectedItems.length}'})
-                    : Strings.t('edit'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+      position: globalPos,
+      metrics: metrics,
+      children: [
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.edit,
+          label: isBatch
+              ? Strings.tn('batchEditN', {'n': '${selectedItems.length}'})
+              : Strings.t('edit'),
+          onPressed: () => onEditRequest(selectedItems, isBatch),
         ),
-        PopupMenuItem(
-          value: 'locate',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.location_searching, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(Strings.t('locateHere'), style: TextStyle(fontSize: 11 * c)),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.location_searching,
+          label: Strings.t('locateHere'),
+          onPressed: () => _locateItem(tappedItem),
         ),
-        PopupMenuItem(
-          value: 'open_folder',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.folder_open, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                Strings.t('openInExplorer'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.open_in_new,
+          label: Strings.t('openInExplorer'),
+          onPressed: () => _openInExplorer(tappedItem.path),
         ),
         if (!isBatch)
-          PopupMenuItem(
-            value: 'save_version',
-            height: 28 * c,
-            child: Row(
-              children: [
-                Icon(Icons.history, size: 13 * c),
-                SizedBox(width: 6 * c),
-                Text(
-                  Strings.t('versionSaveAs'),
-                  style: TextStyle(fontSize: 11 * c),
-                ),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.history,
+            label: Strings.t('versionSaveAs'),
+            onPressed: () => _saveAsVersion(tappedItem),
           ),
-        ..._buildScriptMenuItems(context),
-      ],
-    ).then((value) {
-      if (value == null) return;
-      if (!context.mounted) return;
-      if (value.startsWith('script:')) {
-        final scriptId = value.substring(7);
-        final script = scriptService.scripts
-            .where((s) => s.id == scriptId)
-            .firstOrNull;
-        if (script != null) {
-          _runScript(
+        ...buildScriptContextMenuItems(
+          context: context,
+          metrics: metrics,
+          scriptService: scriptService,
+          onRun: (script) => _runScript(
             context,
             script,
             selectedItems.map((i) => i.path).toList(),
-          );
-        }
-        return;
-      }
-      switch (value) {
-        case 'edit':
-          onEditRequest(selectedItems, isBatch);
-        case 'locate':
-          _locateItem(tappedItem);
-        case 'open_folder':
-          _openInExplorer(tappedItem.path);
-        case 'save_version':
-          _saveAsVersion(tappedItem);
-      }
-    });
+          ),
+        ),
+      ],
+    );
   }
 
   void _locateFolder(String folderPath) {
@@ -334,149 +229,71 @@ extension _GridAreaMenus on _GridAreaState {
       _snapshotToast();
       return;
     }
-    final position = RelativeRect.fromLTRB(
-      globalPos.dx,
-      globalPos.dy,
-      globalPos.dx + 1,
-      globalPos.dy + 1,
-    );
-    showMenu<String>(
+    final metrics = AppContextMenuMetrics.compact(c);
+    showAppContextMenu(
       context: context,
-      position: position,
-      constraints: BoxConstraints(minWidth: 150 * c),
-      items: [
-        PopupMenuItem(
-          value: 'open',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.open_in_new, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                Strings.t('openWithDefault'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+      position: globalPos,
+      metrics: metrics,
+      children: [
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.open_in_new,
+          label: Strings.t('openWithDefault'),
+          onPressed: () => _openFile(file.path),
         ),
-        PopupMenuItem(
-          value: 'open_as',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.apps, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(Strings.t('openAs'), style: TextStyle(fontSize: 11 * c)),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.apps,
+          label: Strings.t('openAs'),
+          onPressed: () async {
+            if (!context.mounted) return;
+            final record = await showDialog<ExeRecord>(
+              context: context,
+              builder: (_) => const ExePickerDialog(),
+            );
+            if (!context.mounted) return;
+            if (record != null) {
+              SystemShell.openWith(record.path, file.path);
+            }
+          },
         ),
-        PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'rename',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.drive_file_rename_outline, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(Strings.t('rename'), style: TextStyle(fontSize: 11 * c)),
-            ],
-          ),
+        appContextMenuDivider(context, metrics),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.drive_file_rename_outline,
+          label: Strings.t('rename'),
+          onPressed: () {
+            if (!context.mounted) return;
+            _showRenameDialog(context, file);
+          },
         ),
-        PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'locate',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.folder_open, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(
-                Strings.t('openInExplorer'),
-                style: TextStyle(fontSize: 11 * c),
-              ),
-            ],
-          ),
+        appContextMenuDivider(context, metrics),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.folder_open,
+          label: Strings.t('openInExplorer'),
+          onPressed: () => SystemShell.revealInExplorer(file.path),
         ),
-        PopupMenuItem(
-          value: 'properties',
-          height: 28 * c,
-          child: Row(
-            children: [
-              Icon(Icons.info_outline, size: 13 * c),
-              SizedBox(width: 6 * c),
-              Text(Strings.t('properties'), style: TextStyle(fontSize: 11 * c)),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.info_outline,
+          label: Strings.t('properties'),
+          onPressed: () {
+            if (!context.mounted) return;
+            showDialog(
+              context: context,
+              builder: (_) => FilePropertiesDialog(file: File(file.path)),
+            );
+          },
         ),
-        ..._buildScriptMenuItems(context),
+        ...buildScriptContextMenuItems(
+          context: context,
+          metrics: metrics,
+          scriptService: scriptService,
+          onRun: (script) => _runScript(context, script, [file.path]),
+        ),
       ],
-    ).then((value) async {
-      if (value == null) return;
-      if (!context.mounted) return;
-      if (value.startsWith('script:')) {
-        final scriptId = value.substring(7);
-        final script = scriptService.scripts
-            .where((s) => s.id == scriptId)
-            .firstOrNull;
-        if (script != null) {
-          _runScript(context, script, [file.path]);
-        }
-        return;
-      }
-      switch (value) {
-        case 'open':
-          _openFile(file.path);
-        case 'open_as':
-          final record = await showDialog<ExeRecord>(
-            context: context,
-            builder: (_) => const ExePickerDialog(),
-          );
-          if (!context.mounted) return;
-          if (record != null) {
-            SystemShell.openWith(record.path, file.path);
-          }
-        case 'rename':
-          _showRenameDialog(context, file);
-        case 'locate':
-          SystemShell.revealInExplorer(file.path);
-        case 'properties':
-          showDialog(
-            context: context,
-            builder: (_) => FilePropertiesDialog(file: File(file.path)),
-          );
-      }
-    });
-  }
-
-  List<PopupMenuEntry<String>> _buildScriptMenuItems(BuildContext context) {
-    final c = CompactLevel.of(context);
-    final scripts = scriptService.scripts.where((s) => s.enabled).toList();
-    if (scripts.isEmpty) return const [];
-    return [
-      PopupMenuDivider(),
-      for (final script in scripts)
-        PopupMenuItem<String>(
-          value: 'script:${script.id}',
-          height: 28 * c,
-          child: Tooltip(
-            waitDuration: Duration.zero,
-            message: scriptService.readDescriptionSync(script),
-            child: Row(
-              children: [
-                Icon(Icons.code, size: 13 * c),
-                SizedBox(width: 6 * c),
-                Expanded(
-                  child: Text(
-                    script.name,
-                    style: TextStyle(fontSize: 11 * c),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-    ];
+    );
   }
 
   void _runScript(

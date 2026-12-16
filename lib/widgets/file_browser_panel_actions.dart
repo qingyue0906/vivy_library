@@ -11,252 +11,141 @@ extension _FileBrowserActions on _FileBrowserPanelState {
     final isBatch = selected.length > 1;
     final paths = isBatch ? selected : [file.path];
 
-    showMenu<String>(
+    const metrics = AppContextMenuMetrics.regular;
+    showAppContextMenu(
       context: context,
-      position: RelativeRect.fromLTRB(
-        globalPos.dx,
-        globalPos.dy,
-        globalPos.dx + 1,
-        globalPos.dy + 1,
-      ),
-      items: [
+      position: globalPos,
+      metrics: metrics,
+      children: [
         // 文件夹：菜单首项改为"进入文件夹"（在面板内下钻，而不是丢给资源管理器）
         if (!isBatch && file.isDir)
-          PopupMenuItem(
-            value: 'enter_dir',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.subdirectory_arrow_right, size: 14),
-                const SizedBox(width: 8),
-                Text(
-                  Strings.t('enterFolder'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.subdirectory_arrow_right,
+            label: Strings.t('enterFolder'),
+            onPressed: () => _enterDir(file.path),
           )
         else
-          PopupMenuItem(
-            value: 'open',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.open_in_new, size: 14),
-                const SizedBox(width: 8),
-                Text(
-                  isBatch ? Strings.t('open') : Strings.t('defaultOpen'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.open_in_new,
+            label: isBatch ? Strings.t('open') : Strings.t('defaultOpen'),
+            onPressed: () {
+              // 单个文件夹的"打开"也走面板内下钻（菜单项已替换为"进入文件夹"，
+              // 这里保留兜底，避免旧交互路径把文件夹丢给资源管理器）。
+              if (!isBatch && file.isDir) {
+                _enterDir(file.path);
+                return;
+              }
+              final type = widget.state
+                  .effectiveInfo(widget.item)
+                  .type
+                  .toLowerCase();
+              for (final p in paths) {
+                if (type == 'edgehtml' && isHtmlFile(p)) {
+                  widget.onBrowseHtmlFile?.call(p);
+                } else if (type == 'markdown' && isMarkdownFile(p)) {
+                  widget.onBrowseMarkdownFile?.call(p);
+                } else {
+                  _openFile(p);
+                }
+              }
+            },
           ),
         if (!isBatch && !file.isDir)
-          PopupMenuItem(
-            value: 'open_as',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.apps, size: 14),
-                const SizedBox(width: 8),
-                Text(Strings.t('openAs'), style: const TextStyle(fontSize: 12)),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.apps,
+            label: Strings.t('openAs'),
+            onPressed: () async {
+              if (!context.mounted) return;
+              final record = await showDialog<ExeRecord>(
+                context: context,
+                builder: (_) => const ExePickerDialog(),
+              );
+              if (!context.mounted) return;
+              if (record != null) {
+                SystemShell.openWith(record.path, file.path);
+              }
+            },
           ),
-        const PopupMenuDivider(),
+        appContextMenuDivider(context, metrics),
         if (!isBatch)
-          PopupMenuItem(
-            value: 'rename',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.drive_file_rename_outline, size: 14),
-                const SizedBox(width: 8),
-                Text(Strings.t('rename'), style: const TextStyle(fontSize: 12)),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.drive_file_rename_outline,
+            label: Strings.t('rename'),
+            onPressed: () {
+              if (!context.mounted) return;
+              _showRenameDialog(context, file);
+            },
           ),
-        if (!isBatch) const PopupMenuDivider(),
-        PopupMenuItem(
-          value: 'locate',
-          height: 32,
-          child: Row(
-            children: [
-              const Icon(Icons.folder_open, size: 14),
-              const SizedBox(width: 8),
-              Text(
-                Strings.t('showInExplorer'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
+        if (!isBatch) appContextMenuDivider(context, metrics),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.folder_open,
+          label: Strings.t('showInExplorer'),
+          onPressed: () {
+            if (isBatch) {
+              // 批量定位到当前浏览目录（可能在子目录内），而非项目根目录
+              SystemShell.openDirectory(_currentDir);
+            } else {
+              SystemShell.revealInExplorer(file.path);
+            }
+          },
         ),
-        PopupMenuItem(
-          value: 'export',
-          height: 32,
-          child: Row(
-            children: [
-              const Icon(Icons.file_upload, size: 14),
-              const SizedBox(width: 8),
-              Text(Strings.t('export'), style: const TextStyle(fontSize: 12)),
-            ],
-          ),
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.file_upload,
+          label: Strings.t('export'),
+          onPressed: () async {
+            if (!context.mounted) return;
+            await _exportPaths(context, paths);
+          },
         ),
         if (!isBatch)
-          PopupMenuItem(
-            value: 'properties',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, size: 14),
-                const SizedBox(width: 8),
-                Text(
-                  Strings.t('properties'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.info_outline,
+            label: Strings.t('properties'),
+            onPressed: () {
+              if (!context.mounted) return;
+              showDialog(
+                context: context,
+                builder: (_) => FilePropertiesDialog(file: File(file.path)),
+              );
+            },
           ),
         // 来源信息：单选=查看该文件的来源（无条目时可新建）；多选=过滤到
         // 所选文件集合。管理页内始终可"添加来源"。
-        PopupMenuItem(
-          value: 'source',
-          height: 32,
-          child: Row(
-            children: [
-              const Icon(Icons.source_outlined, size: 14),
-              const SizedBox(width: 8),
-              Text(
-                Strings.t('sourceInfo'),
-                style: const TextStyle(fontSize: 12),
-              ),
-            ],
-          ),
-        ),
-        ..._buildScriptMenuItems(context),
-        if (isBatch) ...[
-          const PopupMenuDivider(),
-          PopupMenuItem(
-            value: 'deselect',
-            height: 32,
-            child: Row(
-              children: [
-                const Icon(Icons.deselect, size: 14),
-                const SizedBox(width: 8),
-                Text(
-                  Strings.t('deselectAll'),
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
-    ).then((value) async {
-      if (value == null) return;
-      if (!context.mounted) return;
-      if (value.startsWith('script:')) {
-        final scriptId = value.substring(7);
-        final script = widget.scriptService.scripts
-            .where((s) => s.id == scriptId)
-            .firstOrNull;
-        if (script != null) {
-          _runScript(context, script, paths);
-        }
-        return;
-      }
-      switch (value) {
-        case 'enter_dir':
-          _enterDir(file.path);
-        case 'open':
-          {
-            // 单个文件夹的"打开"也走面板内下钻（菜单项已替换为"进入文件夹"，
-            // 这里保留兜底，避免旧交互路径把文件夹丢给资源管理器）。
-            if (!isBatch && file.isDir) {
-              _enterDir(file.path);
-              break;
-            }
-            final type = widget.state
-                .effectiveInfo(widget.item)
-                .type
-                .toLowerCase();
-            for (final p in paths) {
-              if (type == 'edgehtml' && isHtmlFile(p)) {
-                widget.onBrowseHtmlFile?.call(p);
-              } else if (type == 'markdown' && isMarkdownFile(p)) {
-                widget.onBrowseMarkdownFile?.call(p);
-              } else {
-                _openFile(p);
-              }
-            }
-          }
-        case 'open_as':
-          final record = await showDialog<ExeRecord>(
-            context: context,
-            builder: (_) => const ExePickerDialog(),
-          );
-          if (record != null) {
-            SystemShell.openWith(record.path, file.path);
-          }
-        case 'source':
-          await _openSourceManager(
+        appContextMenuItem(
+          metrics: metrics,
+          icon: Icons.source_outlined,
+          label: Strings.t('sourceInfo'),
+          onPressed: () => _openSourceManager(
             filterPaths: {
               for (final path in paths)
                 SourceService.toRelPath(widget.item.path, path),
             },
-          );
-        case 'rename':
-          _showRenameDialog(context, file);
-        case 'locate':
-          if (isBatch) {
-            // 批量定位到当前浏览目录（可能在子目录内），而非项目根目录
-            SystemShell.openDirectory(_currentDir);
-          } else {
-            SystemShell.revealInExplorer(file.path);
-          }
-        case 'export':
-          await _exportPaths(context, paths);
-        case 'properties':
-          showDialog(
-            context: context,
-            builder: (_) => FilePropertiesDialog(file: File(file.path)),
-          );
-        case 'deselect':
-          widget.state.clearBrowserSelection();
-      }
-    });
-  }
-
-  List<PopupMenuEntry<String>> _buildScriptMenuItems(BuildContext context) {
-    final scripts = widget.scriptService.scripts
-        .where((s) => s.enabled)
-        .toList();
-    if (scripts.isEmpty) return const [];
-    return [
-      const PopupMenuDivider(),
-      for (final script in scripts)
-        PopupMenuItem<String>(
-          value: 'script:${script.id}',
-          height: 32,
-          child: Tooltip(
-            waitDuration: Duration.zero,
-            message: widget.scriptService.readDescriptionSync(script),
-            child: Row(
-              children: [
-                const Icon(Icons.code, size: 14),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    script.name,
-                    style: const TextStyle(fontSize: 12),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ],
-            ),
           ),
         ),
-    ];
+        ...buildScriptContextMenuItems(
+          context: context,
+          metrics: metrics,
+          scriptService: widget.scriptService,
+          onRun: (script) => _runScript(context, script, paths),
+        ),
+        if (isBatch) ...[
+          appContextMenuDivider(context, metrics),
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.deselect,
+            label: Strings.t('deselectAll'),
+            onPressed: widget.state.clearBrowserSelection,
+          ),
+        ],
+      ],
+    );
   }
 
   void _runScript(

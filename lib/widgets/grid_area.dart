@@ -27,6 +27,8 @@ import 'package:flutter/services.dart';
 import 'package:image_size_getter/image_size_getter.dart';
 import 'package:image_size_getter/file_input.dart';
 import 'compact_level.dart';
+import 'app_context_menu.dart';
+import 'script_context_menu.dart';
 import 'script_result_dialog.dart';
 import 'smooth_scroll.dart';
 import 'version_create_dialog.dart';
