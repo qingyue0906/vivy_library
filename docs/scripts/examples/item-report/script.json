@@ -1,0 +1,37 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.item-report",
+  "version": "1.0.0",
+  "name": {
+    "zh-Hans": "项目信息报告",
+    "zh-Hant": "項目資訊報告",
+    "en": "Item Info Report",
+    "ja": "アイテム情報レポート"
+  },
+  "description": {
+    "zh-Hans": "列出选中项目的信息；演示输入参数和网格类型过滤",
+    "zh-Hant": "列出選取項目的資訊；示範輸入參數與網格類型過濾",
+    "en": "List selected item information; demonstrates inputs and grid type filtering",
+    "ja": "選択したアイテムの情報を一覧表示します。入力パラメーターとグリッドの種類フィルターの例です"
+  },
+  "entry": "main.py",
+  "icon": { "type": "builtin", "name": "description" },
+  "execution": { "mode": "result" },
+  "menus": [
+    { "location": "grid", "target": "item", "type": "video" }
+  ],
+  "inputs": [
+    {
+      "key": "prefix",
+      "type": "text",
+      "label": { "zh-Hans": "每行前缀", "en": "Line prefix" },
+      "default": "-"
+    },
+    {
+      "key": "include_description",
+      "type": "boolean",
+      "label": { "zh-Hans": "包含描述", "en": "Include description" },
+      "default": true
+    }
+  ]
+}

@@ -20,7 +20,8 @@ import 'file_browser_panel.dart';
 import 'file_properties_dialog.dart';
 import 'exe_picker_dialog.dart';
 import '../models/exe_record.dart';
-import '../services/script_service.dart';
+import '../services/scripts/script_service.dart';
+import '../services/scripts/script_context_builder.dart';
 import 'class_nav_bar.dart';
 import 'drag_select.dart';
 import 'package:flutter/services.dart';
@@ -29,7 +30,7 @@ import 'package:image_size_getter/file_input.dart';
 import 'compact_level.dart';
 import 'app_context_menu.dart';
 import 'script_context_menu.dart';
-import 'script_result_dialog.dart';
+import 'scripts/script_launcher.dart';
 import 'smooth_scroll.dart';
 import 'version_create_dialog.dart';
 

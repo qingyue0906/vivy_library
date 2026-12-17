@@ -16,6 +16,7 @@ import '../services/system_shell.dart';
 import '../services/translations.dart';
 import '../utils/app_quit.dart';
 import 'smooth_scroll.dart';
+import 'scripts/scripts_settings_view.dart';
 
 part 'settings_page_about.dart';
 part 'settings_page_general.dart';
@@ -24,6 +25,7 @@ part 'settings_page_theme.dart';
 part 'settings_page_ui.dart';
 
 class SettingsPage extends StatefulWidget {
+  final int initialTabIndex;
   final String libraryRootPath;
   final void Function(ThemeMode mode) onThemeChanged;
   final void Function(GridSettings settings) onGridSettingsChanged;
@@ -39,6 +41,7 @@ class SettingsPage extends StatefulWidget {
 
   const SettingsPage({
     super.key,
+    this.initialTabIndex = 0,
     required this.libraryRootPath,
     required this.onThemeChanged,
     required this.onGridSettingsChanged,
@@ -87,7 +90,11 @@ class _SettingsPageState extends State<SettingsPage>
   @override
   void initState() {
     super.initState();
-    _tabCtrl = TabController(length: 5, vsync: this);
+    _tabCtrl = TabController(
+      length: 5,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 4),
+    );
     _bgSettings = widget.backgroundSettings;
     _locale = Strings.currentLocale;
     _searchScope = widget.searchScope;

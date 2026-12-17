@@ -1,20 +1,29 @@
 import 'package:flutter/material.dart';
 import '../providers/library_state.dart';
+import '../services/scripts/script_context_builder.dart';
+import '../services/scripts/script_service.dart';
 import '../services/translations.dart';
+import 'app_context_menu.dart';
 import 'compact_level.dart';
+import 'scripts/script_icon.dart';
+import 'scripts/script_launcher.dart';
 
 class TopBar extends StatelessWidget {
   final LibraryState state;
+  final ScriptService scriptService;
   final TextEditingController searchController;
   final VoidCallback onSettingsTap;
+  final VoidCallback? onManageScriptsTap;
   final VoidCallback? onGridDisplayTap;
   final VoidCallback? onFilterTap;
 
   const TopBar({
     super.key,
     required this.state,
+    required this.scriptService,
     required this.searchController,
     required this.onSettingsTap,
+    this.onManageScriptsTap,
     this.onGridDisplayTap,
     this.onFilterTap,
   });
@@ -40,6 +49,8 @@ class TopBar extends StatelessWidget {
         _buildGridDisplayButton(c),
         SizedBox(width: 2 * c),
         _buildFilterButton(context, c),
+        SizedBox(width: 2 * c),
+        _buildScriptButton(context, c),
         SizedBox(width: 2 * c),
         IconButton(
           icon: Icon(Icons.settings, size: 14 * c, color: cs.onSurfaceVariant),
@@ -240,6 +251,107 @@ class TopBar extends StatelessWidget {
       padding: EdgeInsets.zero,
       constraints: BoxConstraints(minWidth: 22 * c, minHeight: 22 * c),
       onPressed: onGridDisplayTap,
+    );
+  }
+
+  /// 右上角脚本按钮：点击后展开与右键菜单同款的脚本菜单。
+  Widget _buildScriptButton(BuildContext context, double c) {
+    final cs = Theme.of(context).colorScheme;
+    return Builder(
+      builder: (buttonContext) => IconButton(
+        tooltip: Strings.t('scriptToolbarTooltip'),
+        icon: Icon(
+          Icons.extension_outlined,
+          size: 14 * c,
+          color: cs.onSurfaceVariant,
+        ),
+        padding: EdgeInsets.zero,
+        constraints: BoxConstraints(minWidth: 22 * c, minHeight: 22 * c),
+        onPressed: () => _openScriptMenu(buttonContext, c),
+      ),
+    );
+  }
+
+  Future<void> _openScriptMenu(BuildContext buttonContext, double c) async {
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    if (box == null) return;
+    final pos = box.localToGlobal(Offset(0, box.size.height + 2));
+    final metrics = AppContextMenuMetrics.compact(c);
+    final language = Strings.languageTag;
+    final scripts = state.isSnapshotMode
+        ? const <InstalledScript>[]
+        : scriptService.scriptsForMenu(
+            location: ScriptMenuLocation.toolbar,
+            language: language,
+          );
+    final children = <Widget>[];
+    if (state.isSnapshotMode) {
+      children.add(
+        appContextMenuDisabledItem(
+          metrics: metrics,
+          icon: Icons.lock_outline,
+          label: Strings.t('scriptSnapshotDisabled'),
+        ),
+      );
+    } else if (scripts.isEmpty) {
+      children.add(
+        appContextMenuDisabledItem(
+          metrics: metrics,
+          icon: Icons.extension_off_outlined,
+          label: Strings.t('scriptMenuEmpty'),
+        ),
+      );
+      if (onManageScriptsTap != null) {
+        children.add(appContextMenuDivider(buttonContext, metrics));
+        children.add(
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.settings_outlined,
+            label: Strings.t('scriptManageOpen'),
+            onPressed: onManageScriptsTap!,
+          ),
+        );
+      }
+    } else {
+      for (final script in scripts) {
+        children.add(
+          appContextMenuItem(
+            metrics: metrics,
+            iconWidget: ScriptIcon(
+              icon: script.manifest.icon,
+              packageDir: script.packageDir,
+              size: metrics.iconSize,
+            ),
+            label: script.manifest.displayName(language),
+            tooltip: script.manifest.displayDescription(language),
+            onPressed: () {
+              ScriptLauncher(service: scriptService, state: state).launch(
+                buttonContext,
+                script,
+                location: ScriptMenuLocation.toolbar,
+                target: const ScriptTargetData(),
+              );
+            },
+          ),
+        );
+      }
+      if (onManageScriptsTap != null) {
+        children.add(appContextMenuDivider(buttonContext, metrics));
+        children.add(
+          appContextMenuItem(
+            metrics: metrics,
+            icon: Icons.settings_outlined,
+            label: Strings.t('scriptManageOpen'),
+            onPressed: onManageScriptsTap!,
+          ),
+        );
+      }
+    }
+    await showAppContextMenu(
+      context: buttonContext,
+      position: pos,
+      metrics: metrics,
+      children: children,
     );
   }
 

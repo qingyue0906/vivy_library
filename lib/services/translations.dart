@@ -37,6 +37,23 @@ class Strings {
 
   static AppLocale get currentLocale => _locale;
 
+  /// 传给脚本与用于解析脚本本地化文本的 BCP-47 语言标签。
+  ///
+  /// `system` 的界面兜底行为是简体中文，因此同样解析为 zh-Hans。
+  static String get languageTag {
+    switch (_locale) {
+      case AppLocale.zhHans:
+      case AppLocale.system:
+        return 'zh-Hans';
+      case AppLocale.zhHant:
+        return 'zh-Hant';
+      case AppLocale.en:
+        return 'en';
+      case AppLocale.ja:
+        return 'ja';
+    }
+  }
+
   static String _key(String k, [Map<String, String>? args]) {
     final entry = _all[k];
     if (entry == null) return k;

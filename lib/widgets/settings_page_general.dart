@@ -217,9 +217,9 @@ extension _SettingsPageGeneral on _SettingsPageState {
       if (dir == null) return;
 
       final settings = await AppDataService.loadSettings();
-
       final export = {
-        'version': '0.1.0',
+        'format_version': 2,
+        'app_version': '0.1.4',
         'exported_at': DateTime.now().toIso8601String(),
         'settings': settings,
       };
@@ -232,26 +232,12 @@ extension _SettingsPageGeneral on _SettingsPageState {
         ArchiveFile('settings.json', dataBytes.length, dataBytes),
       );
 
-      final scriptsMeta = widget.scriptService.scripts
-          .map((s) => s.toJson())
-          .toList();
-      final scriptsBytes = utf8.encode(
-        const JsonEncoder.withIndent('  ').convert(scriptsMeta),
-      );
-      archive.addFile(
-        ArchiveFile('scripts.json', scriptsBytes.length, scriptsBytes),
-      );
-
-      final scriptsDir = _resolveScriptsDir();
-      final scriptsFolder = Directory(scriptsDir);
-      if (await scriptsFolder.exists()) {
-        await for (final f in scriptsFolder.list()) {
-          if (f is File && f.path.endsWith('.py')) {
-            final bytes = await f.readAsBytes();
-            final name = _basename(f.path);
-            archive.addFile(ArchiveFile('scripts/$name', bytes.length, bytes));
-          }
-        }
+      // 脚本包与启用状态；不包含便携 Python 与可按 requirements 重建的依赖目录。
+      final scriptFiles = await widget.scriptService.collectBackupFiles();
+      for (final entry in scriptFiles.entries) {
+        archive.addFile(
+          ArchiveFile(entry.key, entry.value.length, entry.value),
+        );
       }
 
       final zipBytes = ZipEncoder().encode(archive);
@@ -289,14 +275,7 @@ extension _SettingsPageGeneral on _SettingsPageState {
 
       final file = File(path);
       if (!file.existsSync()) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(Strings.t('fileNotExist')),
-              duration: const Duration(seconds: 2),
-            ),
-          );
-        }
+        _showGeneralSnack(Strings.t('fileNotExist'));
         return;
       }
 
@@ -304,33 +283,54 @@ extension _SettingsPageGeneral on _SettingsPageState {
       final archive = ZipDecoder().decodeBytes(zipBytes);
 
       String? dataJson;
-      String? scriptsMetaJson;
+      String? scriptsStateJson;
+      String? scriptsMetaLegacy;
+      final scriptFiles = <String, Uint8List>{};
+      var hasLegacyFlatScript = false;
       for (final entry in archive) {
-        if (entry.isFile) {
-          if (entry.name == 'settings.json') {
-            dataJson = utf8.decode(entry.content);
-          } else if (entry.name == 'scripts.json') {
-            scriptsMetaJson = utf8.decode(entry.content);
+        if (!entry.isFile) continue;
+        final name = entry.name.replaceAll('\\', '/');
+        final bytes = Uint8List.fromList(entry.content);
+        if (name == 'settings.json') {
+          dataJson = utf8.decode(bytes);
+        } else if (name == 'scripts-state.json') {
+          scriptsStateJson = utf8.decode(bytes);
+        } else if (name == 'scripts.json') {
+          scriptsMetaLegacy = name;
+        } else if (name.startsWith('scripts/')) {
+          final rest = name.substring('scripts/'.length);
+          if (!rest.contains('/') && rest.toLowerCase().endsWith('.py')) {
+            hasLegacyFlatScript = true;
           }
+          scriptFiles[name] = bytes;
         }
       }
 
       if (dataJson == null) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(Strings.t('invalidImportFile')),
-              backgroundColor: Colors.red,
-            ),
-          );
-        }
+        _showGeneralSnack(Strings.t('invalidImportFile'));
+        return;
+      }
+      if (scriptsMetaLegacy != null || hasLegacyFlatScript) {
+        _showGeneralSnack(Strings.t('oldBackupNotSupported'));
         return;
       }
 
+      // 路径校验在 restoreFromBackup 中完成：先在临时目录验证脚本包，再替换。
       final data = jsonDecode(dataJson) as Map;
+      final hasScriptPayload = scriptFiles.isNotEmpty;
+      if (hasScriptPayload) {
+        if (widget.scriptService.runner.hasActiveJobs) {
+          _showGeneralSnack(Strings.t('scriptBusy'), error: true);
+          return;
+        }
+        // 提前校验脚本，避免设置已经覆盖后才发现脚本损坏。
+        await widget.scriptService.validateBackupFiles(scriptFiles);
+      }
+
       if (data['settings'] != null) {
         final importedSettings = data['settings'] as Map<String, dynamic>;
         await AppDataService.saveSettings(importedSettings);
+        await widget.scriptService.runtimes.reloadFromSettings();
 
         final oldTheme = importedSettings['theme_mode'] as String?;
         if (oldTheme != null) {
@@ -380,44 +380,184 @@ extension _SettingsPageGeneral on _SettingsPageState {
         }
       }
 
-      if (scriptsMetaJson != null) {
-        final scriptsList = (jsonDecode(scriptsMetaJson) as List)
-            .map((e) => ScriptEntry.fromJson(e as Map<String, dynamic>))
-            .toList();
-        final scriptsDirPath = _resolveScriptsDir();
-        await Directory(scriptsDirPath).create(recursive: true);
-        for (final entry in archive) {
-          if (entry.isFile && entry.name.startsWith('scripts/')) {
-            final fileName = entry.name.substring('scripts/'.length);
-            if (fileName.isNotEmpty) {
-              await File(
-                '$scriptsDirPath/$fileName',
-              ).writeAsBytes(entry.content);
-            }
-          }
-        }
-        await widget.scriptService.replaceAllScripts(scriptsList);
+      List<InstalledScript> restored = const [];
+      if (hasScriptPayload) {
+        restored = await widget.scriptService.restoreFromBackup(
+          scriptFiles,
+          scriptsStateJson,
+        );
       }
 
       if (mounted) _refresh(() {});
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(Strings.t('dataImported')),
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        _showGeneralSnack(Strings.t('dataImported'));
+      }
+      if (mounted && restored.isNotEmpty) {
+        await _promptRestoredDependencies(restored);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(Strings.tn('importFailed', {'error': '$e'})),
-            backgroundColor: Colors.red,
-          ),
+        _showGeneralSnack(
+          Strings.tn('importFailed', {'error': '$e'}),
+          error: true,
         );
       }
     }
+  }
+
+  void _showGeneralSnack(String message, {bool error = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: error ? Colors.red : null,
+        duration: Duration(seconds: error ? 4 : 2),
+      ),
+    );
+  }
+
+  /// 恢复数据后统一检查一次已恢复脚本的缺失依赖。
+  Future<void> _promptRestoredDependencies(List<InstalledScript> scripts) async {
+    final service = widget.scriptService;
+    ResolvedPython runtime;
+    try {
+      runtime = await service.runtimes.resolve();
+    } on PythonRuntimeException {
+      return;
+    } catch (_) {
+      return;
+    }
+    final missing = <InstalledScript, List<RequirementEntry>>{};
+    for (final script in scripts) {
+      if (!await service.dependencies.hasRequirementsFile(script.packageDir)) {
+        continue;
+      }
+      final report = await service.dependencies.inspect(
+        scriptId: script.id,
+        packageDir: script.packageDir,
+        runtime: runtime,
+      );
+      if (report.error == null && report.hasMissing) {
+        missing[script] = report.missing;
+      }
+    }
+    if (missing.isEmpty || !mounted) return;
+    final install = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(
+          Strings.t('importDepsMissingTitle'),
+          style: const TextStyle(fontSize: 13),
+        ),
+        content: SizedBox(
+          width: 460,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  Strings.t('restoreDepsMissingMsg'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+                const SizedBox(height: 8),
+                for (final entry in missing.entries) ...[
+                  Text(
+                    entry.key.manifest.displayName(Strings.languageTag),
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  for (final req in entry.value)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 8, bottom: 2),
+                      child: Text(
+                        req.raw,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          fontFamily: 'monospace',
+                        ),
+                      ),
+                    ),
+                ],
+                const SizedBox(height: 6),
+                Text(
+                  Strings.t('importDepsSkipHint'),
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              Strings.t('importDepsSkipInstall'),
+              style: const TextStyle(fontSize: 12),
+            ),
+          ),
+          if (runtime.hasPip)
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(
+                Strings.t('importDepsInstallMissing'),
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (install != true || !mounted) return;
+    final rootNavigator = Navigator.of(context, rootNavigator: true);
+    unawaited(
+      showDialog<void>(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          content: Row(
+            children: [
+              const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  Strings.t('requirementsInstalling'),
+                  style: const TextStyle(fontSize: 12),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    var failed = 0;
+    try {
+      for (final entry in missing.entries) {
+        final result = await service.dependencies.install(
+          scriptId: entry.key.id,
+          packageDir: entry.key.packageDir,
+          runtime: runtime,
+          entries: entry.value,
+        );
+        if (!result.success) failed++;
+      }
+    } finally {
+      if (mounted) rootNavigator.pop();
+    }
+    if (!mounted) return;
+    _showGeneralSnack(
+      failed == 0
+          ? Strings.t('requirementsInstallSuccess')
+          : Strings.tn('restoreDepsSomeFailed', {'n': '$failed'}),
+      error: failed != 0,
+    );
   }
 
   Future<void> _clearData() async {
@@ -454,7 +594,12 @@ extension _SettingsPageGeneral on _SettingsPageState {
     if (confirmed != true) return;
 
     try {
-      await AppDataService.clearAll();
+      await AppDataService.clearAll(preserve: const {'scripts/python'});
+      await widget.scriptService.ensureLayoutDirs();
+      await widget.scriptService.ensureRuntimeFiles();
+      await widget.scriptService.runtimes.selectAuto();
+      await widget.scriptService.runtimes.refreshManaged();
+      await widget.scriptService.reload();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -473,5 +618,16 @@ extension _SettingsPageGeneral on _SettingsPageState {
         );
       }
     }
+  }
+
+  Widget _smallButton(String label, IconData icon, VoidCallback onTap) {
+    return TextButton.icon(
+      onPressed: onTap,
+      icon: Icon(icon, size: 14),
+      label: Text(label, style: const TextStyle(fontSize: 11)),
+      style: TextButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      ),
+    );
   }
 }

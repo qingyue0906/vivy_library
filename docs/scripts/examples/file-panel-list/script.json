@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.file-panel-list",
+  "version": "1.0.0",
+  "name": {
+    "zh-Hans": "文件清单",
+    "zh-Hant": "檔案清單",
+    "en": "File Listing",
+    "ja": "ファイル一覧"
+  },
+  "description": {
+    "zh-Hans": "在结果窗口列出文件面板中选中的文件",
+    "zh-Hant": "在結果視窗列出檔案面板中選取的檔案",
+    "en": "List selected files from the file panel in the result window",
+    "ja": "ファイルパネルで選択したファイルを結果ウィンドウに一覧表示します"
+  },
+  "entry": "main.py",
+  "icon": { "type": "builtin", "name": "list" },
+  "execution": { "mode": "result" },
+  "menus": [
+    { "location": "filePanel", "target": "file" }
+  ]
+}

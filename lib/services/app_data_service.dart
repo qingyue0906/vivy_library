@@ -152,14 +152,47 @@ class AppDataService {
   static Future<void> removeKey(String key) =>
       updateSettings((data) => data.remove(key));
 
-  static Future<void> clearAll() {
+  /// 清空数据目录。默认全部删除；[preserve] 为相对 baseDir 的路径集合
+  /// （使用 `/` 分隔，例如 `scripts/python`），命中的文件或目录及其祖先
+  /// 目录会保留，其余内容删除。
+  static Future<void> clearAll({Set<String> preserve = const {}}) {
+    final normalized = preserve
+        .map((v) => v.replaceAll('\\', '/').split('/').where((s) => s.isNotEmpty).join('/'))
+        .where((v) => v.isNotEmpty)
+        .toSet();
     return _enqueueSettings(
       () => _withSettingsFileLock(() async {
         final dir = Directory(baseDir);
-        if (await dir.exists()) await dir.delete(recursive: true);
+        if (await dir.exists()) {
+          if (normalized.isEmpty) {
+            await dir.delete(recursive: true);
+          } else {
+            await _deleteChildrenExcept(dir, '', normalized);
+          }
+        }
         await ensureDir();
       }),
     );
+  }
+
+  static Future<void> _deleteChildrenExcept(
+    Directory dir,
+    String relPrefix,
+    Set<String> preserve,
+  ) async {
+    await for (final entity in dir.list(followLinks: false)) {
+      final name = entity.path.replaceAll('\\', '/').split('/').last;
+      final rel = relPrefix.isEmpty ? name : '$relPrefix/$name';
+      if (preserve.contains(rel)) continue;
+      final hasPreservedDescendant = preserve.any((v) => v.startsWith('$rel/'));
+      if (hasPreservedDescendant && entity is Directory) {
+        await _deleteChildrenExcept(entity, rel, preserve);
+        continue;
+      }
+      try {
+        await entity.delete(recursive: true);
+      } catch (_) {}
+    }
   }
 
   /// 等待当前排队的设置写入全部落盘（退出前调用）。

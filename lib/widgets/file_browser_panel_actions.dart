@@ -129,12 +129,16 @@ extension _FileBrowserActions on _FileBrowserPanelState {
             },
           ),
         ),
-        ...buildScriptContextMenuItems(
-          context: context,
-          metrics: metrics,
-          scriptService: widget.scriptService,
-          onRun: (script) => _runScript(context, script, paths),
-        ),
+        if (_allPathsAreFiles(paths))
+          ...buildScriptContextMenuItems(
+            context: context,
+            metrics: metrics,
+            scriptService: widget.scriptService,
+            location: ScriptMenuLocation.filePanel,
+            targetKind: ScriptTargetKind.file,
+            fileExtensions: paths.map(_extensionOf).toList(),
+            onRun: (script) => _launchScript(context, script, paths),
+          ),
         if (isBatch) ...[
           appContextMenuDivider(context, metrics),
           appContextMenuItem(
@@ -148,26 +152,51 @@ extension _FileBrowserActions on _FileBrowserPanelState {
     );
   }
 
-  void _runScript(
+  bool _allPathsAreFiles(List<String> paths) {
+    if (paths.isEmpty) return false;
+    for (final path in paths) {
+      if (FileSystemEntity.typeSync(path) != FileSystemEntityType.file) {
+        return false;
+      }
+    }
+    return true;
+  }
+
+  String _extensionOf(String path) {
+    final name = _baseName(path);
+    final dot = name.lastIndexOf('.');
+    return dot > 0 ? name.substring(dot + 1).toLowerCase() : '';
+  }
+
+  void _launchScript(
     BuildContext context,
-    ScriptEntry script,
+    InstalledScript script,
     List<String> paths,
   ) {
-    if (script.execMode == ScriptExecMode.terminal) {
-      widget.scriptService.executeScriptTerminal(script, paths);
-    } else {
-      final future = script.execMode == ScriptExecMode.silent
-          ? widget.scriptService.executeScriptSilent(script, paths)
-          : widget.scriptService.executeScript(script, paths);
-      future.then((result) {
-        if (context.mounted) {
-          showDialog(
-            context: context,
-            builder: (_) => ScriptResultDialog(result: result),
-          );
-        }
-      });
-    }
+    final entries = paths
+        .map((path) => ScriptContextBuilder.filePayloadFromPath(
+              widget.state,
+              path,
+              nameOverride: _baseName(path),
+              isDirOverride: false,
+            ))
+        .toList();
+    final target = ScriptTargetData(
+      kind: ScriptTargetKind.file,
+      files: entries,
+      panelDir: _currentDir,
+      panelEntries: entries,
+      currentDirOverride: _currentDir,
+    );
+    ScriptLauncher(
+      service: widget.scriptService,
+      state: widget.state,
+    ).launch(
+      context,
+      script,
+      location: ScriptMenuLocation.filePanel,
+      target: target,
+    );
   }
 
   void _showRenameDialog(BuildContext context, _FileEntry file) {

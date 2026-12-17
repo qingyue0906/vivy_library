@@ -58,10 +58,17 @@ extension _GridAreaMenus on _GridAreaState {
           context: context,
           metrics: metrics,
           scriptService: scriptService,
-          onRun: (script) => _runScript(
+          location: ScriptMenuLocation.grid,
+          targetKind: ScriptTargetKind.dir,
+          onRun: (script) => launchScript(
             context,
             script,
-            selectedFolders.map((f) => f.path).toList(),
+            ScriptTargetData(
+              kind: ScriptTargetKind.dir,
+              folders: selectedFolders
+                  .map((f) => ScriptContextBuilder.folderPayload(state, f))
+                  .toList(),
+            ),
           ),
         ),
       ],
@@ -120,10 +127,20 @@ extension _GridAreaMenus on _GridAreaState {
           context: context,
           metrics: metrics,
           scriptService: scriptService,
-          onRun: (script) => _runScript(
+          location: ScriptMenuLocation.grid,
+          targetKind: ScriptTargetKind.item,
+          itemTypes: selectedItems
+              .map((i) => state.effectiveInfo(i).type.toLowerCase())
+              .toList(),
+          onRun: (script) => launchScript(
             context,
             script,
-            selectedItems.map((i) => i.path).toList(),
+            ScriptTargetData(
+              kind: ScriptTargetKind.item,
+              items: selectedItems
+                  .map((i) => ScriptContextBuilder.itemPayload(state, i))
+                  .toList(),
+            ),
           ),
         ),
       ],
@@ -290,32 +307,33 @@ extension _GridAreaMenus on _GridAreaState {
           context: context,
           metrics: metrics,
           scriptService: scriptService,
-          onRun: (script) => _runScript(context, script, [file.path]),
+          location: ScriptMenuLocation.grid,
+          targetKind: ScriptTargetKind.file,
+          fileExtensions: [file.extension],
+          onRun: (script) => launchScript(
+            context,
+            script,
+            ScriptTargetData(
+              kind: ScriptTargetKind.file,
+              files: [ScriptContextBuilder.directFilePayload(state, file)],
+            ),
+          ),
         ),
       ],
     );
   }
 
-  void _runScript(
+  void launchScript(
     BuildContext context,
-    ScriptEntry script,
-    List<String> paths,
+    InstalledScript script,
+    ScriptTargetData target,
   ) {
-    if (script.execMode == ScriptExecMode.terminal) {
-      scriptService.executeScriptTerminal(script, paths);
-    } else {
-      final future = script.execMode == ScriptExecMode.silent
-          ? scriptService.executeScriptSilent(script, paths)
-          : scriptService.executeScript(script, paths);
-      future.then((result) {
-        if (context.mounted) {
-          showDialog(
-            context: context,
-            builder: (_) => ScriptResultDialog(result: result),
-          );
-        }
-      });
-    }
+    ScriptLauncher(service: scriptService, state: state).launch(
+      context,
+      script,
+      location: ScriptMenuLocation.grid,
+      target: target,
+    );
   }
 
   void _showRenameDialog(BuildContext context, DirectFile file) {

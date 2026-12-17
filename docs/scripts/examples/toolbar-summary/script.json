@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "com.example.toolbar-summary",
+  "version": "1.0.0",
+  "name": {
+    "zh-Hans": "当前状态摘要",
+    "zh-Hant": "目前狀態摘要",
+    "en": "Current State Summary",
+    "ja": "現在の状態を要約"
+  },
+  "description": {
+    "zh-Hans": "在结果窗口显示资源库目录、当前目录和选中数量",
+    "zh-Hant": "在結果視窗顯示資源庫目錄、目前目錄與選取數量",
+    "en": "Show library root, current folder and selection counts in the result window",
+    "ja": "ライブラリのルート、現在のフォルダー、選択件数を結果ウィンドウに表示します"
+  },
+  "entry": "main.py",
+  "icon": { "type": "builtin", "name": "info" },
+  "execution": { "mode": "result" },
+  "menus": [
+    { "location": "toolbar" }
+  ]
+}

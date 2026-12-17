@@ -121,9 +121,14 @@
 
 ### 脚本引擎
 
-- 导入 `.py` 脚本并在选中路径上运行（右键菜单触发）
-- 三种运行模式：结果对话框、终端、静默
-- 每个脚本可独立启用/禁用，描述从 docstring 解析
+- 脚本以文件夹包存在（`script.json` + 入口脚本 + 可选 `requirements.txt` / 图标 / 资源），支持导入文件夹或 zip，导出为 zip
+- 通过 `script.json` 声明注册位置：右上角脚本按钮菜单、网格右键菜单（项目类型/文件夹/文件后缀过滤）、文件面板右键菜单
+- 每次调用只启动一次，通过 stdin JSON 传入资源库目录、当前目录、全部选中目标、语言、脚本数据目录与参数
+- 声明式 `inputs` 参数表单；脚本配置支持多语言名称、描述与内置/自定义图片图标
+- 运行方式由脚本配置决定：结果窗口（实时输出、可取消）、终端、静默
+- 设置 → 脚本 中可下载/切换 python.org 官方便携 Python（默认装到 `%APPDATA%/vivy_library/scripts/python/<version>/`）、保留自定义 Python 与自动检测
+- 依赖按“脚本 × Python ABI”隔离安装，管理页可查看 `requirements.txt` 状态并逐项安装；导入时提示缺失依赖
+- 每个脚本可独立启用/禁用；完整开发规范与示例见 [docs/scripts/README.md](docs/scripts/README.md)，破坏性变更见 [docs/breaking-changes/0.1.4.md](docs/breaking-changes/0.1.4.md)
 
 ### 多语言
 
@@ -151,7 +156,7 @@
 
 ### 构建
 
-- `build.bat`（仓库根目录，Windows）一键构建 release：自动取当天日期注入 `APP_VERSION`（如 `Build260804`），设置页显示"版本 0.1.3 Build260804"
+- `build.bat`（仓库根目录，Windows）一键构建 release：自动取当天日期注入 `APP_VERSION`（如 `Build260804`），设置页显示"版本 0.1.4 Build260804"
 - 版本号运行时从 exe 元数据读取（`package_info_plus`），与 `pubspec.yaml` 自动保持一致；未注入日期时仅显示版本号
 - 支持透传额外参数（如 `build.bat --debug`）
 
@@ -233,8 +238,18 @@ lib/
 %APPDATA%/vivy_library/
 ├── settings.json              # 全部应用设置
 ├── settings.json.bak          # 上一次成功保存的备份（主文件损坏时自动恢复）
-├── scripts.json               # 脚本元数据
-└── scripts/                   # 导入的 Python 脚本
+├── snapshot/                  # 资源库快照
+└── scripts/                   # 脚本子系统
+    ├── installed/<id>/        # 导入的脚本包（script.json、入口脚本、资源等）
+    ├── data/
+    │   ├── state.json         # 脚本启用状态
+    │   └── <id>/
+    │       ├── data/          # 脚本持久化数据
+    │       └── deps/<abi>/    # 按 Python ABI 隔离的依赖
+    ├── python/<version>/      # 从 python.org 下载的便携 Python
+    ├── runtime/               # 应用管理的 bootstrap 与依赖探针
+    ├── cache/                 # 版本目录缓存、下载/导入/恢复暂存、终端临时文件
+    └── backup/                # 旧版 .py 脚本隔离备份
 ```
 
 `%APPDATA%/vivy_library.settings.lock` 是多窗口/多实例共用的写入锁，不要手动删除。

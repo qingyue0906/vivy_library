@@ -101,7 +101,8 @@ ButtonStyle appContextMenuItemStyle(AppContextMenuMetrics metrics) {
 
 Widget _menuItemRow(
   AppContextMenuMetrics metrics, {
-  required IconData icon,
+  IconData? icon,
+  Widget? iconWidget,
   required String label,
   required bool hasSubmenu,
 }) {
@@ -113,11 +114,15 @@ Widget _menuItemRow(
     0.0,
     metrics.maxWidth - metrics.horizontalPadding * 2 - reservedForArrow,
   );
+  final iconSize = metrics.iconSize;
+  final iconChild = iconWidget == null
+      ? Icon(icon, size: iconSize)
+      : SizedBox(width: iconSize, height: iconSize, child: iconWidget);
   return ConstrainedBox(
     constraints: BoxConstraints(maxWidth: maxContentWidth),
     child: Row(
       children: [
-        Icon(icon, size: metrics.iconSize),
+        iconChild,
         SizedBox(width: metrics.iconGap),
         Expanded(
           child: Text(
@@ -132,16 +137,21 @@ Widget _menuItemRow(
 }
 
 /// 普通菜单项（点击执行 [onPressed]，菜单自动关闭）。
+///
+/// [icon] 与 [iconWidget] 二选一；后者用于脚本自定义图标。
 Widget appContextMenuItem({
   required AppContextMenuMetrics metrics,
-  required IconData icon,
+  IconData? icon,
+  Widget? iconWidget,
   required String label,
   String? tooltip,
   required VoidCallback onPressed,
 }) {
+  assert(icon != null || iconWidget != null);
   Widget row = _menuItemRow(
     metrics,
     icon: icon,
+    iconWidget: iconWidget,
     label: label,
     hasSubmenu: false,
   );
@@ -155,13 +165,36 @@ Widget appContextMenuItem({
   );
 }
 
+/// 禁用的提示型菜单项（例如“暂无可用脚本”）。
+Widget appContextMenuDisabledItem({
+  required AppContextMenuMetrics metrics,
+  IconData? icon,
+  Widget? iconWidget,
+  required String label,
+}) {
+  assert(icon != null || iconWidget != null);
+  return MenuItemButton(
+    onPressed: null,
+    style: appContextMenuItemStyle(metrics),
+    child: _menuItemRow(
+      metrics,
+      icon: icon,
+      iconWidget: iconWidget,
+      label: label,
+      hasSubmenu: false,
+    ),
+  );
+}
+
 /// 带二级菜单的菜单项（悬停或点击展开 [children]）。
 Widget appContextMenuSubmenu({
   required AppContextMenuMetrics metrics,
-  required IconData icon,
+  IconData? icon,
+  Widget? iconWidget,
   required String label,
   required List<Widget> children,
 }) {
+  assert(icon != null || iconWidget != null);
   return SubmenuButton(
     style: appContextMenuItemStyle(metrics),
     menuStyle: appContextMenuStyle(metrics),
@@ -169,7 +202,13 @@ Widget appContextMenuSubmenu({
       Icon(Icons.chevron_right, size: metrics.iconSize + 1),
     ),
     menuChildren: children,
-    child: _menuItemRow(metrics, icon: icon, label: label, hasSubmenu: true),
+    child: _menuItemRow(
+      metrics,
+      icon: icon,
+      iconWidget: iconWidget,
+      label: label,
+      hasSubmenu: true,
+    ),
   );
 }
 

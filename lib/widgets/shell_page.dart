@@ -175,11 +175,12 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
     await _state.scan(path);
   }
 
-  void _openSettings() {
+  void _openSettings({int initialTab = 0}) {
     Navigator.push(
       context,
       MaterialPageRoute(
         builder: (_) => SettingsPage(
+          initialTabIndex: initialTab,
           libraryRootPath: _state.currentRootPath,
           scriptService: widget.scriptService,
           onThemeChanged: widget.onThemeChanged,
@@ -508,11 +509,17 @@ class _ShellPageState extends State<ShellPage> with WindowListener {
                     // 中段：TopBar（设置/搜索靠左，排序/顺序/刷新/网格靠右）；监听 _state 以刷新排序/顺序/搜索显示
                     Expanded(
                       child: ListenableBuilder(
-                        listenable: _state,
+                        listenable: Listenable.merge([
+                          _state,
+                          widget.scriptService,
+                        ]),
                         builder: (context, _) => TopBar(
                           state: _state,
+                          scriptService: widget.scriptService,
                           searchController: _searchController,
                           onSettingsTap: _openSettings,
+                          onManageScriptsTap: () =>
+                              _openSettings(initialTab: 3),
                           onGridDisplayTap: _openGridDisplaySettings,
                           onFilterTap: _openFilterPanel,
                         ),
