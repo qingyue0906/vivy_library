@@ -165,6 +165,42 @@ const Map<String, Map<AppLocale, String>> _dataStrings = {
     AppLocale.en: 'Rename Snapshot',
     AppLocale.ja: 'スナップショット名を変更',
   },
+  'editLibraryPath': {
+    AppLocale.zhHans: '编辑资源库路径',
+    AppLocale.zhHant: '編輯資源庫路徑',
+    AppLocale.en: 'Edit Library Path',
+    AppLocale.ja: 'ライブラリパスを編集',
+  },
+  'libraryPath': {
+    AppLocale.zhHans: '资源库路径',
+    AppLocale.zhHant: '資源庫路徑',
+    AppLocale.en: 'Library Path',
+    AppLocale.ja: 'ライブラリパス',
+  },
+  'browseFolder': {
+    AppLocale.zhHans: '浏览…',
+    AppLocale.zhHant: '瀏覽…',
+    AppLocale.en: 'Browse…',
+    AppLocale.ja: '参照…',
+  },
+  'snapshotPathConflict': {
+    AppLocale.zhHans: '该路径已被另一个快照组使用',
+    AppLocale.zhHant: '該路徑已被另一個快照組使用',
+    AppLocale.en: 'This path is already used by another snapshot group',
+    AppLocale.ja: 'このパスは別のスナップショットグループで使用されています',
+  },
+  'snapshotPathUpdated': {
+    AppLocale.zhHans: '资源库路径已更新',
+    AppLocale.zhHant: '資源庫路徑已更新',
+    AppLocale.en: 'Library path updated',
+    AppLocale.ja: 'ライブラリパスを更新しました',
+  },
+  'snapshotPathUpdateFailed': {
+    AppLocale.zhHans: '更新资源库路径失败',
+    AppLocale.zhHant: '更新資源庫路徑失敗',
+    AppLocale.en: 'Failed to update library path',
+    AppLocale.ja: 'ライブラリパスの更新に失敗しました',
+  },
 
   // ======== 来源信息（.source/） ========
   'delete': {

@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 
 import '../models/snapshot_meta.dart';
@@ -25,6 +26,8 @@ class SnapshotPanel extends StatefulWidget {
 
 class _SnapshotPanelState extends State<SnapshotPanel> {
   List<SnapshotMeta> _snapshots = [];
+  List<SnapshotGroup> _groups = [];
+  final Set<String> _expandedGroupIds = {};
   bool _isLoading = true;
   bool _showAll = false; // "管理所有快照"视图
   bool _creating = false; // 创建进行中，防重复触发
@@ -34,6 +37,8 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
 
   LibraryState get _state => widget.state;
   String get _libPath => _state.currentRootPath;
+
+  String _keyOf(SnapshotMeta meta) => '${meta.groupId}/${meta.id}';
 
   @override
   void initState() {
@@ -48,13 +53,22 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
   }
 
   Future<void> _load() async {
-    final list = _showAll
-        ? await SnapshotService.listAll()
-        : (_libPath.isEmpty
-              ? <SnapshotMeta>[]
-              : await SnapshotService.listFor(_libPath));
+    if (_showAll) {
+      final groups = await SnapshotService.listGroups();
+      if (!mounted) return;
+      setState(() {
+        _groups = groups;
+        _snapshots = [for (final g in groups) ...g.snapshots];
+        _isLoading = false;
+      });
+      return;
+    }
+    final list = _libPath.isEmpty
+        ? <SnapshotMeta>[]
+        : await SnapshotService.listFor(_libPath);
     if (!mounted) return;
     setState(() {
+      _groups = [];
       _snapshots = list;
       _isLoading = false;
     });
@@ -115,7 +129,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
   void _startRename(SnapshotMeta meta) {
     setState(() {
       _expandedId = null;
-      _renamingId = meta.id;
+      _renamingId = _keyOf(meta);
       _renameCtrl.text = meta.name;
     });
   }
@@ -126,7 +140,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     final newName = _renameCtrl.text.trim();
     setState(() => _renamingId = null);
     if (newName.isEmpty || newName == meta.name) return;
-    await SnapshotService.rename(_libPath, meta.id, newName, meta.note);
+    await SnapshotService.rename(meta.groupId, meta.id, newName, meta.note);
     await _refresh();
   }
 
@@ -153,19 +167,59 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    await SnapshotService.delete(_libPath, meta.id);
+    await SnapshotService.delete(meta.groupId, meta.id);
     if (!mounted) return;
     await _refresh();
   }
 
   Future<void> _onReorderItem(int oldIndex, int newIndex) async {
+    if (_snapshots.isEmpty) return;
+    final groupId = _snapshots.first.groupId;
     final item = _snapshots.removeAt(oldIndex);
     _snapshots.insert(newIndex, item);
     await SnapshotService.reorder(
-      _libPath,
+      groupId,
       _snapshots.map((m) => m.id).toList(),
     );
     if (mounted) setState(() {});
+  }
+
+  // ===== 编辑资源库组路径 =====
+
+  Future<void> _editGroupPath(SnapshotGroup group) async {
+    final newPath = await showDialog<String>(
+      context: context,
+      builder: (_) => _EditLibraryPathDialog(initialPath: group.libraryPath),
+    );
+    if (newPath == null || !mounted) return;
+    final result = await SnapshotService.setGroupLibraryPath(group.id, newPath);
+    if (!mounted) return;
+    switch (result.status) {
+      case SnapshotPathUpdateStatus.success:
+        _state.onSnapshotLibraryPathChanged(group.id, result.libraryPath);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(Strings.t('snapshotPathUpdated'))),
+        );
+        await _refresh();
+        break;
+      case SnapshotPathUpdateStatus.conflict:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(Strings.t('snapshotPathConflict')),
+            backgroundColor: Colors.red,
+          ),
+        );
+        break;
+      case SnapshotPathUpdateStatus.emptyPath:
+      case SnapshotPathUpdateStatus.notFound:
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(Strings.t('snapshotPathUpdateFailed')),
+            backgroundColor: Colors.red,
+          ),
+        );
+        break;
+    }
   }
 
   // ===== 构建 =====
@@ -212,7 +266,10 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                   if (_showAll)
                     TextButton(
                       onPressed: () {
-                        setState(() => _showAll = false);
+                        setState(() {
+                          _showAll = false;
+                          _isLoading = true;
+                        });
                         _refresh();
                       },
                       child: Text(
@@ -263,8 +320,12 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                               // 注意：不能用 shrinkWrap，否则内容超出面板高度时
                               // 会撑高 SmoothScroll 的 Stack 造成 RenderFlex 溢出。
                               children: [
-                                for (final meta in _snapshots)
-                                  _buildTile(meta, showLibrary: true),
+                                for (final group in _groups) ...[
+                                  _buildGroupHeader(group),
+                                  if (_expandedGroupIds.contains(group.id))
+                                    for (final meta in group.snapshots)
+                                      _buildTile(meta),
+                                ],
                               ],
                             ),
                           )
@@ -306,7 +367,12 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
               children: [
                 TextButton.icon(
                   onPressed: () {
-                    setState(() => _showAll = true);
+                    setState(() {
+                      _showAll = true;
+                      _isLoading = true;
+                      // 每次进入"管理所有快照"默认全部收起
+                      _expandedGroupIds.clear();
+                    });
                     _refresh();
                   },
                   icon: const Icon(Icons.history, size: 15),
@@ -336,18 +402,87 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
     SystemShell.openDirectory(SnapshotService.snapshotRoot);
   }
 
-  Widget _buildTile(
-    SnapshotMeta meta, {
-    Widget? dragHandle,
-    bool showLibrary = false,
-  }) {
+  /// "管理所有快照"中的资源库组标题：点击整行收起/展开（默认收起），
+  /// 右侧编辑按钮独立修改该组资源库路径。
+  Widget _buildGroupHeader(SnapshotGroup group) {
+    final cs = Theme.of(context).colorScheme;
+    final seg = group.libraryPath.replaceAll('\\', '/').split('/');
+    final name = seg.isNotEmpty && seg.last.isNotEmpty
+        ? seg.last
+        : group.libraryPath;
+    final expanded = _expandedGroupIds.contains(group.id);
+    return Material(
+      key: ValueKey('group-${group.id}'),
+      color: cs.surfaceContainerLow,
+      child: ListTile(
+        dense: true,
+        onTap: () {
+          setState(() {
+            if (expanded) {
+              _expandedGroupIds.remove(group.id);
+            } else {
+              _expandedGroupIds.add(group.id);
+            }
+          });
+        },
+        leading: Icon(
+          expanded ? Icons.expand_less : Icons.expand_more,
+          size: 16,
+          color: cs.onSurfaceVariant,
+        ),
+        title: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w600,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            Text(
+              '${group.snapshots.length}',
+              style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
+        subtitle: Tooltip(
+          message: group.libraryPath,
+          child: Text(
+            group.libraryPath,
+            style: TextStyle(fontSize: 10, color: cs.onSurfaceVariant),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+        trailing: IconButton(
+          icon: const Icon(Icons.edit_outlined, size: 15),
+          tooltip: Strings.t('editLibraryPath'),
+          padding: const EdgeInsets.all(6),
+          constraints: const BoxConstraints(minWidth: 28, minHeight: 28),
+          onPressed: () => _editGroupPath(group),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTile(SnapshotMeta meta, {Widget? dragHandle}) {
+    final key = _keyOf(meta);
+    final active = _state.activeSnapshot;
+    final isSelected =
+        _state.isSnapshotMode &&
+        active != null &&
+        active.id == meta.id &&
+        active.groupId == meta.groupId;
     return Column(
-      key: ValueKey(meta.id),
+      key: ValueKey(key),
       children: [
         ListTile(
           dense: true,
-          selected:
-              _state.isSnapshotMode && _state.activeSnapshot?.id == meta.id,
+          selected: isSelected,
           selectedTileColor: Theme.of(
             context,
           ).colorScheme.primaryContainer.withValues(alpha: 0.4),
@@ -359,7 +494,7 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
           title: Text(
-            showLibrary ? _libraryLabel(meta) : meta.name,
+            meta.name,
             style: const TextStyle(fontSize: 12.5),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
@@ -376,15 +511,13 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
           onTap: () => _enter(meta),
           trailing: InkWell(
             onTap: () {
-              setState(
-                () => _expandedId = _expandedId == meta.id ? null : meta.id,
-              );
+              setState(() => _expandedId = _expandedId == key ? null : key);
             },
             borderRadius: BorderRadius.circular(14),
             child: Padding(
               padding: const EdgeInsets.all(8),
               child: Icon(
-                _expandedId == meta.id ? Icons.expand_less : Icons.expand_more,
+                _expandedId == key ? Icons.expand_less : Icons.expand_more,
                 size: 16,
               ),
             ),
@@ -393,19 +526,14 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
         AnimatedSize(
           duration: const Duration(milliseconds: 150),
           curve: Curves.easeOut,
-          child: _renamingId == meta.id
+          child: _renamingId == key
               ? _buildRenameRow(meta)
-              : (_expandedId == meta.id
+              : (_expandedId == key
                     ? _buildMenu(meta)
                     : const SizedBox(width: double.infinity)),
         ),
       ],
     );
-  }
-
-  String _libraryLabel(SnapshotMeta meta) {
-    final seg = meta.sourcePath.replaceAll('\\', '/').split('/');
-    return '${seg.last} · ${meta.name}';
   }
 
   Widget _buildRenameRow(SnapshotMeta meta) {
@@ -501,6 +629,103 @@ class _SnapshotPanelState extends State<SnapshotPanel> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// 编辑资源库组路径对话框：支持直接输入或选择文件夹。
+class _EditLibraryPathDialog extends StatefulWidget {
+  final String initialPath;
+  const _EditLibraryPathDialog({required this.initialPath});
+
+  @override
+  State<_EditLibraryPathDialog> createState() => _EditLibraryPathDialogState();
+}
+
+class _EditLibraryPathDialogState extends State<_EditLibraryPathDialog> {
+  late final TextEditingController _pathCtrl;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _pathCtrl = TextEditingController(text: widget.initialPath);
+  }
+
+  @override
+  void dispose() {
+    _pathCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _browse() async {
+    final path = await FilePicker.platform.getDirectoryPath(
+      dialogTitle: Strings.t('editLibraryPath'),
+    );
+    if (path == null || !mounted) return;
+    setState(() {
+      _pathCtrl.text = path;
+      _error = null;
+    });
+  }
+
+  void _submit() {
+    final path = _pathCtrl.text.trim();
+    if (path.isEmpty) {
+      setState(() => _error = Strings.t('snapshotPathUpdateFailed'));
+      return;
+    }
+    Navigator.of(context).pop(path);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(
+        Strings.t('editLibraryPath'),
+        style: const TextStyle(fontSize: 15),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: _pathCtrl,
+            autofocus: true,
+            style: const TextStyle(fontSize: 13),
+            decoration: InputDecoration(
+              labelText: Strings.t('libraryPath'),
+              errorText: _error,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
+            onSubmitted: (_) => _submit(),
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: _browse,
+              icon: const Icon(Icons.folder_open, size: 15),
+              label: Text(
+                Strings.t('browseFolder'),
+                style: const TextStyle(fontSize: 12),
+              ),
+            ),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(Strings.t('cancel')),
+        ),
+        FilledButton(onPressed: _submit, child: Text(Strings.t('save'))),
+      ],
     );
   }
 }

@@ -175,17 +175,14 @@ void main() {
     expect(namesAt(tree, itemDir), ['sub', 'top.txt']);
 
     // 落盘内容：仍保留 files，不应出现 dirs
-    final snapDir =
-        '${SnapshotService.snapshotRoot}$sep'
-        '${SnapshotService.hashFor(libDir)}';
-    final id = Directory(snapDir)
-        .listSync()
-        .whereType<Directory>()
-        .map((d) => d.path.replaceAll('\\', '/').split('/').last)
-        .first;
+    final treesDir = Directory(
+      '${SnapshotService.snapshotRoot}$sep'
+      '${SnapshotService.hashFor(libDir)}${sep}trees',
+    );
+    final treeFiles = treesDir.listSync().whereType<File>().toList();
+    expect(treeFiles, hasLength(1));
     final raw =
-        jsonDecode(File('$snapDir$sep$id${sep}tree.json').readAsStringSync())
-            as Map<String, dynamic>;
+        jsonDecode(treeFiles.single.readAsStringSync()) as Map<String, dynamic>;
     expect(raw['version'], 1);
     final item = ((raw['tree'] as Map<String, dynamic>)['items'] as List)
         .cast<Map<String, dynamic>>()
@@ -213,7 +210,8 @@ void main() {
     // 手动抹掉 version 字段，模拟"更早版本写出的 tree.json"
     final treePath =
         '${SnapshotService.snapshotRoot}$sep'
-        '${SnapshotService.hashFor(libDir)}$sep${meta!.id}${sep}tree.json';
+        '${SnapshotService.hashFor(libDir)}$sep'
+        'trees$sep${meta!.id}.json';
     final file = File(treePath);
     final raw = jsonDecode(file.readAsStringSync()) as Map<String, dynamic>;
     raw.remove('version');

@@ -1178,6 +1178,16 @@ class LibraryState extends ChangeNotifier {
     return true;
   }
 
+  /// 管理页编辑了某个快照组的资源库路径后同步当前会话：
+  /// 若正在查看该组的快照，更新快照元数据与返回时的源库路径。
+  void onSnapshotLibraryPathChanged(String groupId, String newPath) {
+    final meta = _snapshot.meta;
+    if (meta == null || meta.groupId != groupId) return;
+    _snapshot.updateMetaSourcePath(groupId, newPath);
+    if (_snapshot.isActive) _currentRootPath = newPath;
+    notifyListeners();
+  }
+
   /// 退出快照模式，返回源资源库。源路径已不存在时进入"未选择资源库"状态，
   /// 并返回 false（调用方可提示用户）。
   Future<bool> exitSnapshot() async {

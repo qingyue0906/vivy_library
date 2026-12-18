@@ -35,6 +35,13 @@ class SnapshotSession {
     _treeVersion = tree.version;
   }
 
+  /// 资源库组路径被编辑后同步当前快照的 sourcePath。
+  void updateMetaSourcePath(String groupId, String newPath) {
+    final meta = _meta;
+    if (meta == null || meta.groupId != groupId) return;
+    _meta = meta.copyWith(sourcePath: newPath);
+  }
+
   void reset() {
     _active = false;
     _meta = null;
