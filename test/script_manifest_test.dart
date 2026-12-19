@@ -16,21 +16,14 @@ Map<String, dynamic> _baseManifest() => {
   'execution': {'mode': 'result'},
   'menus': [
     {'location': 'toolbar'},
-    {
-      'location': 'grid',
-      'target': 'item',
-      'type': 'Video',
-    },
+    {'location': 'grid', 'target': 'item', 'type': 'Video'},
     {
       'location': 'grid',
       'target': 'file',
       'extensions': ['.MP4', 'mkv'],
     },
     {'location': 'grid', 'target': 'dir'},
-    {
-      'location': 'filePanel',
-      'target': 'file',
-    },
+    {'location': 'filePanel', 'target': 'file'},
   ],
   'inputs': [
     {
@@ -47,12 +40,79 @@ Map<String, dynamic> _baseManifest() => {
       'label': 'Mode',
       'required': true,
       'options': [
-        {'value': 'a', 'label': {'en': 'A'}},
-        {'value': 'b', 'label': {'en': 'B'}},
+        {
+          'value': 'a',
+          'label': {'en': 'A'},
+        },
+        {
+          'value': 'b',
+          'label': {'en': 'B'},
+        },
       ],
       'default': 'b',
     },
     {'key': 'overwrite', 'type': 'boolean', 'label': 'Overwrite'},
+  ],
+};
+
+Map<String, dynamic> _multiManifest() => {
+  'schemaVersion': 2,
+  'id': 'com.example.multi',
+  'version': '2.0.0',
+  'name': {'zh-Hans': '多动作', 'en': 'Multi'},
+  'description': {'en': 'Script desc'},
+  'entry': 'main.py',
+  'icon': {'type': 'builtin', 'name': 'star'},
+  'execution': {'mode': 'result'},
+  'inputs': [
+    {'key': 'note', 'type': 'text', 'label': 'Note'},
+  ],
+  'actions': [
+    {
+      'id': 'summary',
+      'label': {'zh-Hans': '摘要', 'en': 'Summary'},
+      'menus': [
+        {
+          'location': 'toolbar',
+          'label': {'zh-Hans': '脚本：摘要'},
+          'icon': {'type': 'builtin', 'name': 'info'},
+        },
+      ],
+    },
+    {
+      'id': 'convert',
+      'label': {'zh-Hans': '转换', 'en': 'Convert'},
+      'description': {'en': 'Convert desc'},
+      'icon': {'type': 'builtin', 'name': 'build'},
+      'inputs': [
+        {
+          'key': 'quality',
+          'type': 'number',
+          'label': 'Quality',
+          'default': 80,
+          'min': 1,
+          'max': 100,
+        },
+      ],
+      'execution': {'mode': 'silent'},
+      'menus': [
+        {'location': 'grid', 'target': 'item', 'type': 'video'},
+        {
+          'location': 'grid',
+          'target': 'file',
+          'extensions': ['mp4'],
+          'label': {'en': 'Convert File'},
+        },
+      ],
+    },
+    {
+      'id': 'bare',
+      'label': 'Bare',
+      'inputs': [],
+      'menus': [
+        {'location': 'grid', 'target': 'dir'},
+      ],
+    },
   ],
 };
 
@@ -83,9 +143,19 @@ void main() {
           reason: id,
         );
       }
-      final badSchema = _baseManifest()..['schemaVersion'] = 2;
+      final badSchema = _baseManifest()..['schemaVersion'] = 3;
       expect(
         () => ScriptManifestParser.parseMap(badSchema),
+        throwsA(isA<ScriptValidationException>()),
+      );
+      final schema2WithV1Menus = _baseManifest()..['schemaVersion'] = 2;
+      expect(
+        () => ScriptManifestParser.parseMap(schema2WithV1Menus),
+        throwsA(isA<ScriptValidationException>()),
+      );
+      final v1WithActions = _baseManifest()..['actions'] = [];
+      expect(
+        () => ScriptManifestParser.parseMap(v1WithActions),
         throwsA(isA<ScriptValidationException>()),
       );
       final badMenu = _baseManifest()
@@ -137,6 +207,92 @@ void main() {
         () => ScriptManifestParser.parseMap(dup),
         throwsA(isA<ScriptValidationException>()),
       );
+    });
+
+    test('schemaVersion 2 解析多动作、继承回退与位置级覆盖', () {
+      final m = ScriptManifestParser.parseMap(_multiManifest());
+      expect(m.schemaVersion, 2);
+      expect(m.menus, isEmpty);
+      expect(m.actions.length, 3);
+      expect(m.effectiveActions.length, 3);
+      final summary = m.actions[0];
+      expect(summary.id, 'summary');
+      expect(summary.label.resolve('zh-Hans'), '摘要');
+      expect(summary.description?.resolve('en'), 'Script desc');
+      expect(summary.icon.name, 'star');
+      expect(summary.inputs.map((i) => i.key), ['note']);
+      expect(summary.executionMode, ScriptExecMode.result);
+      expect(summary.menus.single.location, ScriptMenuLocation.toolbar);
+      expect(summary.menus.single.label?.resolve('zh-Hans'), '脚本：摘要');
+      expect(summary.menus.single.icon?.name, 'info');
+      final convert = m.actions[1];
+      expect(convert.description?.resolve('en'), 'Convert desc');
+      expect(convert.icon.name, 'build');
+      expect(convert.inputs.single.key, 'quality');
+      expect(convert.executionMode, ScriptExecMode.silent);
+      expect(convert.menus[1].extensions, ['mp4']);
+      expect(convert.menus[1].label?.resolve('en'), 'Convert File');
+      final bare = m.actions[2];
+      expect(bare.inputs, isEmpty);
+      expect(bare.executionMode, ScriptExecMode.result);
+      expect(bare.description?.resolve('en'), 'Script desc');
+      expect(bare.icon.name, 'star');
+    });
+
+    test('schemaVersion 1 effectiveActions 包装为 default 动作', () {
+      final m = ScriptManifestParser.parseMap(_baseManifest());
+      final actions = m.effectiveActions;
+      expect(actions.length, 1);
+      expect(actions.single.id, 'default');
+      expect(actions.single.label.resolve('zh-Hans'), '示例');
+      expect(actions.single.inputs.length, 3);
+      expect(actions.single.executionMode, ScriptExecMode.result);
+      expect(actions.single.menus.length, 5);
+    });
+
+    test('schemaVersion 2 拒绝非法 actions 与位置覆盖', () {
+      Map<String, dynamic> withAction(
+        void Function(Map<String, dynamic>) mutate,
+      ) {
+        final map = _multiManifest();
+        final action = (map['actions'] as List).first as Map<String, dynamic>;
+        mutate(action);
+        return map;
+      }
+
+      final invalid = <Map<String, dynamic>>[
+        _multiManifest()..remove('actions'),
+        _multiManifest()..['actions'] = <dynamic>[],
+        _multiManifest()..['actions'] = 'nope',
+        _multiManifest()..['menus'] = <dynamic>[],
+        withAction((a) => a['id'] = '-bad'),
+        withAction((a) => a['id'] = 'x' * 65),
+        withAction((a) => a.remove('label')),
+        withAction((a) => a['label'] = ''),
+        withAction((a) => a['menus'] = <dynamic>[]),
+        withAction((a) => a.remove('menus')),
+        withAction((a) => a['execution'] = {'mode': 'fast'}),
+        withAction((a) => a['inputs'] = 'bad'),
+        withAction((a) => (a['menus'] as List).first['label'] = ''),
+        withAction(
+          (a) => (a['menus'] as List).first['icon'] = {
+            'type': 'builtin',
+            'name': 'nope',
+          },
+        ),
+        withAction((a) => (a['menus'] as List).first['target'] = 'item'),
+        withAction((a) => (a['menus'] as List).first['location'] = 'sidebar'),
+      ];
+      final dup = _multiManifest();
+      ((dup['actions'] as List)[1] as Map<String, dynamic>)['id'] = 'summary';
+      invalid.add(dup);
+      for (final map in invalid) {
+        expect(
+          () => ScriptManifestParser.parseMap(map),
+          throwsA(isA<ScriptValidationException>()),
+          reason: '$map',
+        );
+      }
     });
   });
 
@@ -220,10 +376,12 @@ void main() {
 <a href="3.8.18/">3.8.18/</a>
 <a href="3.9.0/">3.9.0/</a>
 ''';
-      expect(
-        PythonRuntimeService.parseOfficialVersionList(html),
-        ['3.14.0', '3.13.10', '3.13.2', '3.9.0'],
-      );
+      expect(PythonRuntimeService.parseOfficialVersionList(html), [
+        '3.14.0',
+        '3.13.10',
+        '3.13.2',
+        '3.9.0',
+      ]);
     });
   });
 
@@ -238,7 +396,9 @@ void main() {
       final folder = dir.uri.pathSegments.where((s) => s.isNotEmpty).last;
       expect(manifest.id, endsWith(folder));
       expect(ids.add(manifest.id), isTrue);
-      expect(manifest.menus, isNotEmpty);
+      final actions = manifest.effectiveActions;
+      expect(actions, isNotEmpty);
+      expect(actions.every((a) => a.menus.isNotEmpty), isTrue);
       expect(File('${dir.path}/requirements.txt').existsSync(), isFalse);
     }
   });

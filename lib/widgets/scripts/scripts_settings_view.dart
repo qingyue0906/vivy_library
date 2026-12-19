@@ -130,7 +130,8 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
             _buildScriptsHeader(context),
             const SizedBox(height: 8),
             if (service.invalidPackages.isNotEmpty) ...[
-              for (final bad in service.invalidPackages) _invalidCard(context, bad),
+              for (final bad in service.invalidPackages)
+                _invalidCard(context, bad),
               const SizedBox(height: 6),
             ],
             if (scripts.isEmpty)
@@ -235,7 +236,9 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
         ),
     ];
     if (selection.kind == PythonSelectionKind.managed &&
-        !runtimes.managed.any((m) => m.versionDir == selection.managedVersion)) {
+        !runtimes.managed.any(
+          (m) => m.versionDir == selection.managedVersion,
+        )) {
       items.add((
         selection.storageKey,
         'Python ${selection.managedVersion} · ${Strings.t('pythonRuntimeMissing')}',
@@ -282,10 +285,7 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                       value: currentValue,
                       isExpanded: true,
                       isDense: true,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: cs.onSurface,
-                      ),
+                      style: TextStyle(fontSize: 12, color: cs.onSurface),
                       items: [
                         for (final item in items)
                           DropdownMenuItem(
@@ -390,7 +390,8 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
 
   Widget _managedRuntimeRow(BuildContext context, ManagedPythonRuntime m) {
     final cs = Theme.of(context).colorScheme;
-    final active = runtimes.selection.kind == PythonSelectionKind.managed &&
+    final active =
+        runtimes.selection.kind == PythonSelectionKind.managed &&
         runtimes.selection.managedVersion == m.versionDir;
     return Padding(
       padding: const EdgeInsets.only(top: 5),
@@ -440,7 +441,9 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                   m.isValid ? m.directory : '${m.directory} · ${m.error}',
                   style: TextStyle(
                     fontSize: 10,
-                    color: m.isValid ? cs.onSurfaceVariant : Colors.red.shade600,
+                    color: m.isValid
+                        ? cs.onSurfaceVariant
+                        : Colors.red.shade600,
                   ),
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -512,12 +515,18 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
             style: FilledButton.styleFrom(backgroundColor: Colors.red),
-            child: Text(Strings.t('scriptDelete'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('scriptDelete'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
         ],
       ),
@@ -572,7 +581,11 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.warning_amber_outlined, size: 16, color: Colors.red.shade600),
+          Icon(
+            Icons.warning_amber_outlined,
+            size: 16,
+            color: Colors.red.shade600,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Column(
@@ -580,7 +593,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
               children: [
                 Text(
                   bad.directoryName,
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
                 Text(
                   bad.error,
@@ -686,8 +702,9 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                       spacing: 4,
                       runSpacing: 3,
                       children: [
-                        for (final reg in manifest.menus)
-                          _tag(context, _registrationLabel(reg), cs.primary),
+                        if (manifest.actions.isEmpty)
+                          for (final reg in manifest.menus)
+                            _tag(context, _registrationLabel(reg), cs.primary),
                         _tag(
                           context,
                           '${Strings.t('scriptExecModeReadOnly')}: ${_execModeLabel(manifest.executionMode)}',
@@ -695,6 +712,52 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                         ),
                       ],
                     ),
+                    if (manifest.actions.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      for (final action in manifest.actions)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 4),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 3,
+                                crossAxisAlignment: WrapCrossAlignment.center,
+                                children: [
+                                  Text(
+                                    action.label.resolve(language),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (action.executionMode !=
+                                      manifest.executionMode)
+                                    _tag(
+                                      context,
+                                      _execModeLabel(action.executionMode),
+                                      cs.tertiary,
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 2),
+                              Wrap(
+                                spacing: 4,
+                                runSpacing: 3,
+                                children: [
+                                  for (final reg in action.menus)
+                                    _tag(
+                                      context,
+                                      _registrationLabel(reg),
+                                      cs.primary,
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
                   ],
                 ),
               ),
@@ -747,7 +810,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                   style: const TextStyle(fontSize: 11),
                 ),
                 style: TextButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 2,
+                  ),
                   minimumSize: const Size(0, 26),
                   tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                 ),
@@ -758,7 +824,9 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
             Padding(
               padding: const EdgeInsets.only(left: 4, right: 4, bottom: 4),
               child: ScriptRequirementsPanel(
-                key: ValueKey('${script.id}:${script.version}:${script.packageDir}'),
+                key: ValueKey(
+                  '${script.id}:${script.version}:${script.packageDir}',
+                ),
                 service: service,
                 script: script,
               ),
@@ -795,9 +863,7 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
           if (reg.itemType == null || reg.itemType!.isEmpty) {
             return '$loc · ${Strings.t('scriptTargetItem')}';
           }
-          return Strings.tn('scriptRegGridItemType', {
-            'type': reg.itemType!,
-          });
+          return Strings.tn('scriptRegGridItemType', {'type': reg.itemType!});
         }
         if (reg.target == ScriptTargetKind.dir) {
           return '$loc · ${Strings.t('scriptTargetDir')}';
@@ -922,11 +988,7 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
       final installed = await service.commitImport(plan);
       plan = null;
       if (installAfter && runtimeForInstall != null && toInstall.isNotEmpty) {
-        await _installAfterImport(
-          installed,
-          runtimeForInstall,
-          toInstall,
-        );
+        await _installAfterImport(installed, runtimeForInstall, toInstall);
       } else {
         _snack(
           Strings.tn('scriptImported', {
@@ -964,7 +1026,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
@@ -1018,7 +1083,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, _ImportDepsChoice.cancel),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, _ImportDepsChoice.skip),
@@ -1095,7 +1163,9 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
                 if (blocked.isNotEmpty) ...[
                   const SizedBox(height: 6),
                   Text(
-                    Strings.tn('importDepsBlockedMsg', {'n': '${blocked.length}'}),
+                    Strings.tn('importDepsBlockedMsg', {
+                      'n': '${blocked.length}',
+                    }),
                     style: TextStyle(
                       fontSize: 10,
                       color: Colors.orange.shade800,
@@ -1132,7 +1202,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, _ImportDepsChoice.cancel),
-            child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+            child: Text(
+              Strings.t('cancel'),
+              style: const TextStyle(fontSize: 12),
+            ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, _ImportDepsChoice.skip),
@@ -1325,8 +1398,7 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
               ),
               const SizedBox(height: 8),
               InkWell(
-                onTap: () =>
-                    setDialogState(() => deleteData = !deleteData),
+                onTap: () => setDialogState(() => deleteData = !deleteData),
                 child: Row(
                   children: [
                     Checkbox(
@@ -1348,7 +1420,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx, false),
-              child: Text(Strings.t('cancel'), style: const TextStyle(fontSize: 12)),
+              child: Text(
+                Strings.t('cancel'),
+                style: const TextStyle(fontSize: 12),
+              ),
             ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, true),
@@ -1367,7 +1442,10 @@ class _ScriptsSettingsViewState extends State<ScriptsSettingsView> {
       await service.deleteScript(script, deleteData: deleteData);
       _snack(Strings.t('scriptDeleted'));
     } catch (e) {
-      _snack(e is ScriptBusyException ? Strings.t('scriptBusy') : '$e', error: true);
+      _snack(
+        e is ScriptBusyException ? Strings.t('scriptBusy') : '$e',
+        error: true,
+      );
     }
   }
 }

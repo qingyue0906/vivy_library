@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../models/script_installed.dart';
 import '../../models/script_manifest.dart';
+import '../../models/script_menu_item.dart';
 import '../app_data_service.dart';
 import 'python_runtime_service.dart';
 import 'script_dependency_service.dart';
@@ -18,6 +19,7 @@ import 'script_runner.dart';
 
 export '../../models/script_installed.dart';
 export '../../models/script_manifest.dart';
+export '../../models/script_menu_item.dart';
 
 /// 脚本仓库：扫描已安装包、导入导出、启用状态、菜单匹配。
 class ScriptService extends ChangeNotifier {
@@ -46,10 +48,7 @@ class ScriptService extends ChangeNotifier {
       paths: paths,
       probePath: () => probeScriptPath,
     );
-    runner = ScriptRunner(
-      paths: paths,
-      bootstrapPath: () => bootstrapPath,
-    );
+    runner = ScriptRunner(paths: paths, bootstrapPath: () => bootstrapPath);
     this.runtimes.isManagedRuntimeBusy = runner.isManagedVersionBusy;
     dependencies.isScriptBusy = runner.isScriptBusy;
   }
@@ -64,8 +63,7 @@ class ScriptService extends ChangeNotifier {
   String get probeScriptPath => paths.probeScriptPath;
 
   List<InstalledScript> get scripts => List.unmodifiable(_scripts);
-  List<InvalidScriptPackage> get invalidPackages =>
-      List.unmodifiable(_invalid);
+  List<InvalidScriptPackage> get invalidPackages => List.unmodifiable(_invalid);
   bool get initialized => _initialized;
 
   InstalledScript? byId(String id) {
@@ -111,7 +109,9 @@ class ScriptService extends ChangeNotifier {
     try {
       return await rootBundle.loadString(assetKey);
     } catch (_) {
-      final fallback = File(p.join(Directory.current.path, 'assets', 'scripts', name));
+      final fallback = File(
+        p.join(Directory.current.path, 'assets', 'scripts', name),
+      );
       if (await fallback.exists()) {
         return fallback.readAsString(encoding: utf8);
       }
@@ -134,7 +134,8 @@ class ScriptService extends ChangeNotifier {
       final text = await _loadAssetText(name);
       final file = File(path);
       try {
-        if (await file.exists() && await file.readAsString(encoding: utf8) == text) {
+        if (await file.exists() &&
+            await file.readAsString(encoding: utf8) == text) {
           continue;
         }
       } catch (_) {}
@@ -293,7 +294,9 @@ class ScriptService extends ChangeNotifier {
       }
 
       String packageRoot = rawDir.path;
-      if (!await File(p.join(packageRoot, ScriptManifestParser.manifestFileName)).exists()) {
+      if (!await File(
+        p.join(packageRoot, ScriptManifestParser.manifestFileName),
+      ).exists()) {
         final dirs = <Directory>[];
         await for (final e in rawDir.list(followLinks: false)) {
           if (e is Directory) {
@@ -315,7 +318,9 @@ class ScriptService extends ChangeNotifier {
       String? existingVersion;
       if (await target.exists()) {
         try {
-          existingVersion = ScriptManifestParser.parsePackage(target.path).version;
+          existingVersion = ScriptManifestParser.parsePackage(
+            target.path,
+          ).version;
         } catch (_) {}
       }
       return ScriptImportPlan(
@@ -400,9 +405,7 @@ class ScriptService extends ChangeNotifier {
     for (final file in files) {
       final rel = p.relative(file.path, from: root).replaceAll('\\', '/');
       final bytes = await file.readAsBytes();
-      archive.addFile(
-        ArchiveFile('$prefix/$rel', bytes.length, bytes),
-      );
+      archive.addFile(ArchiveFile('$prefix/$rel', bytes.length, bytes));
     }
     final encoded = ZipEncoder().encode(archive);
     return Uint8List.fromList(encoded);
@@ -432,14 +435,16 @@ class ScriptService extends ChangeNotifier {
 
   static bool _isJunkPath(String rel) {
     final parts = rel.replaceAll('\\', '/').split('/');
-    if (parts.any((seg) =>
-        seg == '__pycache__' ||
-        seg == '.git' ||
-        seg == '.venv' ||
-        seg == 'venv' ||
-        seg == '.DS_Store' ||
-        seg == '.idea' ||
-        seg == '.vscode')) {
+    if (parts.any(
+      (seg) =>
+          seg == '__pycache__' ||
+          seg == '.git' ||
+          seg == '.venv' ||
+          seg == 'venv' ||
+          seg == '.DS_Store' ||
+          seg == '.idea' ||
+          seg == '.vscode',
+    )) {
       return true;
     }
     final lower = rel.toLowerCase();
@@ -491,8 +496,7 @@ class ScriptService extends ChangeNotifier {
     for (final entry in archive) {
       if (!entry.isFile) continue;
       final rawName = entry.name.replaceAll('\\', '/');
-      if (rawName.startsWith('/') ||
-          RegExp(r'^[A-Za-z]:').hasMatch(rawName)) {
+      if (rawName.startsWith('/') || RegExp(r'^[A-Za-z]:').hasMatch(rawName)) {
         throw ScriptValidationException('zip 包含绝对路径：${entry.name}');
       }
       final normalized = p.posix.normalize(rawName);
@@ -529,9 +533,28 @@ class ScriptService extends ChangeNotifier {
   static bool _isWindowsReservedSegment(String segment) {
     final base = segment.split('.').first.toLowerCase();
     return const {
-      'con', 'prn', 'aux', 'nul',
-      'com1', 'com2', 'com3', 'com4', 'com5', 'com6', 'com7', 'com8', 'com9',
-      'lpt1', 'lpt2', 'lpt3', 'lpt4', 'lpt5', 'lpt6', 'lpt7', 'lpt8', 'lpt9',
+      'con',
+      'prn',
+      'aux',
+      'nul',
+      'com1',
+      'com2',
+      'com3',
+      'com4',
+      'com5',
+      'com6',
+      'com7',
+      'com8',
+      'com9',
+      'lpt1',
+      'lpt2',
+      'lpt3',
+      'lpt4',
+      'lpt5',
+      'lpt6',
+      'lpt7',
+      'lpt8',
+      'lpt9',
     }.contains(base);
   }
 
@@ -542,7 +565,9 @@ class ScriptService extends ChangeNotifier {
     for (final script in _scripts) {
       final files = await _collectPackageFiles(script.packageDir);
       for (final file in files) {
-        final rel = p.relative(file.path, from: script.packageDir).replaceAll('\\', '/');
+        final rel = p
+            .relative(file.path, from: script.packageDir)
+            .replaceAll('\\', '/');
         result['scripts/${script.id}/$rel'] = await file.readAsBytes();
       }
     }
@@ -582,7 +607,9 @@ class ScriptService extends ChangeNotifier {
         if (e is! Directory) continue;
         final manifest = ScriptManifestParser.parsePackage(e.path);
         if (manifest.id != p.basename(e.path)) {
-          throw ScriptValidationException('备份中脚本目录名与 id 不一致：${p.basename(e.path)}');
+          throw ScriptValidationException(
+            '备份中脚本目录名与 id 不一致：${p.basename(e.path)}',
+          );
         }
         count++;
       }
@@ -619,7 +646,9 @@ class ScriptService extends ChangeNotifier {
       throw ScriptBusyException('backup-restore');
     }
 
-    final tempRoot = Directory(p.join(paths.restoreDir, 'restore-${_uuid.v4()}'));
+    final tempRoot = Directory(
+      p.join(paths.restoreDir, 'restore-${_uuid.v4()}'),
+    );
     await tempRoot.create(recursive: true);
     Directory? oldInstalled;
     try {
@@ -642,7 +671,9 @@ class ScriptService extends ChangeNotifier {
         if (e is! Directory) continue;
         final manifest = ScriptManifestParser.parsePackage(e.path);
         if (manifest.id != p.basename(e.path)) {
-          throw ScriptValidationException('备份中脚本目录名与 id 不一致：${p.basename(e.path)}');
+          throw ScriptValidationException(
+            '备份中脚本目录名与 id 不一致：${p.basename(e.path)}',
+          );
         }
         staged.add(e);
       }
@@ -679,7 +710,9 @@ class ScriptService extends ChangeNotifier {
               followLinks: false,
             );
             if (entity == FileSystemEntityType.directory) {
-              await Directory(p.join(installed.path, name)).delete(recursive: true);
+              await Directory(
+                p.join(installed.path, name),
+              ).delete(recursive: true);
             } else if (entity != FileSystemEntityType.notFound) {
               await File(p.join(installed.path, name)).delete();
             }
@@ -687,14 +720,14 @@ class ScriptService extends ChangeNotifier {
         }
         for (final name in movedOld) {
           try {
-            await Directory(p.join(oldInstalled.path, name)).rename(
-              p.join(installed.path, name),
-            );
+            await Directory(
+              p.join(oldInstalled.path, name),
+            ).rename(p.join(installed.path, name));
           } catch (_) {
             try {
-              await File(p.join(oldInstalled.path, name)).rename(
-                p.join(installed.path, name),
-              );
+              await File(
+                p.join(oldInstalled.path, name),
+              ).rename(p.join(installed.path, name));
             } catch (_) {}
           }
         }
@@ -724,7 +757,11 @@ class ScriptService extends ChangeNotifier {
 
   // ======== 菜单匹配 ========
 
-  List<InstalledScript> scriptsForMenu({
+  /// 返回当前位置/目标下实际显示的菜单项。
+  ///
+  /// 每个动作独立成项：同一动作有多个注册项同时命中也只显示一次（取声明顺序中
+  /// 第一个命中的注册项）；同一脚本的不同动作各自出现。
+  List<ScriptMenuItem> menuItemsForMenu({
     required ScriptMenuLocation location,
     ScriptTargetKind? kind,
     List<String> itemTypes = const [],
@@ -737,36 +774,60 @@ class ScriptService extends ChangeNotifier {
         kind != ScriptTargetKind.file) {
       return const [];
     }
-    final matched = <InstalledScript>[];
-    final seen = <String>{};
+    final matched = <ScriptMenuItem>[];
     for (final script in _scripts) {
       if (!script.enabled) continue;
-      var ok = false;
-      for (final reg in script.manifest.menus) {
-        if (reg.location != location) continue;
-        if (location == ScriptMenuLocation.toolbar) {
-          ok = true;
-          break;
-        }
-        if (reg.matches(
-          kind: kind!,
-          itemTypes: itemTypes,
-          fileExtensions: fileExtensions,
-        )) {
-          ok = true;
-          break;
+      for (final action in script.manifest.effectiveActions) {
+        for (final reg in action.menus) {
+          if (reg.location != location) continue;
+          final ok = location == ScriptMenuLocation.toolbar
+              ? true
+              : reg.matches(
+                  kind: kind!,
+                  itemTypes: itemTypes,
+                  fileExtensions: fileExtensions,
+                );
+          if (ok) {
+            matched.add(
+              ScriptMenuItem(script: script, action: action, registration: reg),
+            );
+            break;
+          }
         }
       }
-      if (ok && seen.add(script.id)) matched.add(script);
     }
     matched.sort((a, b) {
-      final c = a.manifest
-          .displayName(language)
+      final c = a
+          .label(language)
           .toLowerCase()
-          .compareTo(b.manifest.displayName(language).toLowerCase());
-      return c != 0 ? c : a.id.compareTo(b.id);
+          .compareTo(b.label(language).toLowerCase());
+      if (c != 0) return c;
+      final s = a.script.id.compareTo(b.script.id);
+      return s != 0 ? s : a.action.id.compareTo(b.action.id);
     });
-    return matched;
+    return List.unmodifiable(matched);
+  }
+
+  /// 兼容旧调用：按脚本去重后的匹配脚本（顺序与 [menuItemsForMenu] 一致）。
+  List<InstalledScript> scriptsForMenu({
+    required ScriptMenuLocation location,
+    ScriptTargetKind? kind,
+    List<String> itemTypes = const [],
+    List<String> fileExtensions = const [],
+    String language = 'en',
+  }) {
+    final seen = <String>{};
+    final result = <InstalledScript>[];
+    for (final item in menuItemsForMenu(
+      location: location,
+      kind: kind,
+      itemTypes: itemTypes,
+      fileExtensions: fileExtensions,
+      language: language,
+    )) {
+      if (seen.add(item.script.id)) result.add(item.script);
+    }
+    return result;
   }
 }
 

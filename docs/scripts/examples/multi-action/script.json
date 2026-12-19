@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 2,
+  "id": "multi-action",
+  "version": "1.0.0",
+  "name": {
+    "zh-Hans": "多动作示例",
+    "zh-Hant": "多動作範例",
+    "en": "Multi Action Demo",
+    "ja": "マルチアクション例"
+  },
+  "description": {
+    "zh-Hans": "一个脚本声明多个动作，在不同位置显示不同文字并触发不同功能",
+    "zh-Hant": "一個腳本宣告多個動作，在不同位置顯示不同文字並觸發不同功能",
+    "en": "One script with multiple actions, per-location labels and different functions",
+    "ja": "1 つのスクリプトで複数アクションを宣言し、位置ごとの表示と機能を切り替えます"
+  },
+  "entry": "main.py",
+  "icon": { "type": "builtin", "name": "auto_awesome" },
+  "execution": { "mode": "result" },
+  "actions": [
+    {
+      "id": "summary",
+      "label": {
+        "zh-Hans": "显示选中摘要",
+        "zh-Hant": "顯示選取摘要",
+        "en": "Show Selection Summary",
+        "ja": "選択内容の概要を表示"
+      },
+      "icon": { "type": "builtin", "name": "info" },
+      "menus": [
+        {
+          "location": "toolbar",
+          "label": {
+            "zh-Hans": "脚本：选中摘要",
+            "zh-Hant": "腳本：選取摘要",
+            "en": "Scripts: Selection Summary",
+            "ja": "スクリプト：選択概要"
+          }
+        }
+      ]
+    },
+    {
+      "id": "count",
+      "label": {
+        "zh-Hans": "统计选中项数量",
+        "zh-Hant": "統計選取項數量",
+        "en": "Count Selected",
+        "ja": "選択数をカウント"
+      },
+      "execution": { "mode": "silent" },
+      "menus": [
+        { "location": "toolbar" }
+      ]
+    },
+    {
+      "id": "tag",
+      "label": {
+        "zh-Hans": "添加前缀",
+        "zh-Hant": "加入前綴",
+        "en": "Add Prefix",
+        "ja": "接頭辞を追加"
+      },
+      "description": {
+        "zh-Hans": "用指定前缀列出选中目标",
+        "en": "List selected targets with a prefix"
+      },
+      "inputs": [
+        {
+          "key": "prefix",
+          "type": "text",
+          "label": { "zh-Hans": "前缀", "en": "Prefix" },
+          "default": "[收藏] "
+        }
+      ],
+      "menus": [
+        { "location": "grid", "target": "item" },
+        {
+          "location": "grid",
+          "target": "dir",
+          "label": {
+            "zh-Hans": "用前缀列出文件夹",
+            "en": "List Folders with Prefix"
+          }
+        },
+        {
+          "location": "filePanel",
+          "target": "file",
+          "label": {
+            "zh-Hans": "用前缀列出文件",
+            "en": "List Files with Prefix"
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -49,7 +49,8 @@ class LocalizedText {
         if (keyBase == base) return e.value;
       }
     }
-    final en = values[ScriptLanguage.en] ??
+    final en =
+        values[ScriptLanguage.en] ??
         values.entries
             .where((e) => e.key.toLowerCase().startsWith('en'))
             .map((e) => e.value)
@@ -79,11 +80,19 @@ class ScriptMenuRegistration {
   /// 仅 file 目标有效：允许的后缀（小写、不带点）；空表示全部。
   final List<String> extensions;
 
+  /// 可选的位置级显示覆盖：同一动作注册在不同位置时可以显示不同文字/说明/图标。
+  final LocalizedText? label;
+  final LocalizedText? description;
+  final ScriptIconSpec? icon;
+
   const ScriptMenuRegistration({
     required this.location,
     this.target,
     this.itemType,
     this.extensions = const [],
+    this.label,
+    this.description,
+    this.icon,
   });
 
   bool matches({
@@ -216,6 +225,30 @@ const List<String> kBuiltinScriptIconNames = [
   'zip',
 ];
 
+/// 脚本声明的一个动作（功能）：拥有自己的标题、图标、参数表单、运行方式和菜单注册。
+///
+/// schemaVersion 2 的 `actions[]` 解析后字段已套用脚本级回退；
+/// schemaVersion 1 旧脚本由 [ScriptManifest.effectiveActions] 包装成一个隐式动作。
+class ScriptAction {
+  final String id;
+  final LocalizedText label;
+  final LocalizedText? description;
+  final ScriptIconSpec icon;
+  final List<ScriptInputDef> inputs;
+  final ScriptExecMode executionMode;
+  final List<ScriptMenuRegistration> menus;
+
+  const ScriptAction({
+    required this.id,
+    required this.label,
+    this.description,
+    required this.icon,
+    this.inputs = const [],
+    required this.executionMode,
+    this.menus = const [],
+  });
+}
+
 class ScriptManifest {
   final int schemaVersion;
   final String id;
@@ -227,6 +260,9 @@ class ScriptManifest {
   final ScriptExecMode executionMode;
   final List<ScriptMenuRegistration> menus;
   final List<ScriptInputDef> inputs;
+
+  /// schemaVersion 2 的多动作定义；schemaVersion 1 为空。
+  final List<ScriptAction> actions;
 
   /// 安装/暂存目录（解析完成后填入，不属于 script.json）。
   final String? packageDir;
@@ -242,6 +278,7 @@ class ScriptManifest {
     required this.executionMode,
     this.menus = const [],
     this.inputs = const [],
+    this.actions = const [],
     this.packageDir,
   });
 
@@ -256,8 +293,25 @@ class ScriptManifest {
     executionMode: executionMode,
     menus: menus,
     inputs: inputs,
+    actions: actions,
     packageDir: dir,
   );
+
+  /// 对外生效的动作列表：v2 用声明的 `actions`，v1 包装为单个 `default` 动作。
+  List<ScriptAction> get effectiveActions {
+    if (actions.isNotEmpty) return actions;
+    return [
+      ScriptAction(
+        id: 'default',
+        label: name,
+        description: description,
+        icon: icon,
+        inputs: inputs,
+        executionMode: executionMode,
+        menus: menus,
+      ),
+    ];
+  }
 
   String displayName(String language) => name.resolve(language);
   String displayDescription(String language) =>
@@ -278,18 +332,40 @@ class ScriptManifest {
     'description': description?.values,
     'entry': entry,
     'execution': {'mode': executionMode.name},
-    'menus': [
-      for (final m in menus)
+    'menus': [for (final m in menus) menuRegistrationToDebugJson(m)],
+    'actions': [
+      for (final a in actions)
         {
-          'location': m.location.name,
-          if (m.target != null) 'target': m.target!.name,
-          if (m.itemType != null) 'type': m.itemType,
-          if (m.extensions.isNotEmpty) 'extensions': m.extensions,
+          'id': a.id,
+          'label': a.label.values,
+          if (a.description != null) 'description': a.description!.values,
+          'icon': _iconToDebugJson(a.icon),
+          'execution': {'mode': a.executionMode.name},
+          'inputs': [for (final i in a.inputs) i.key],
+          'menus': [for (final m in a.menus) menuRegistrationToDebugJson(m)],
         },
     ],
-    'inputs': [for (final i in inputs) {'key': i.key, 'type': i.type.name}],
+    'inputs': [
+      for (final i in inputs) {'key': i.key, 'type': i.type.name},
+    ],
   };
 }
+
+Map<String, dynamic> menuRegistrationToDebugJson(ScriptMenuRegistration m) => {
+  'location': m.location.name,
+  if (m.target != null) 'target': m.target!.name,
+  if (m.itemType != null) 'type': m.itemType,
+  if (m.extensions.isNotEmpty) 'extensions': m.extensions,
+  if (m.label != null) 'label': m.label!.values,
+  if (m.description != null) 'description': m.description!.values,
+  if (m.icon != null) 'icon': _iconToDebugJson(m.icon!),
+};
+
+Map<String, dynamic> _iconToDebugJson(ScriptIconSpec icon) => {
+  'type': icon.type.name,
+  if (icon.name != null) 'name': icon.name,
+  if (icon.path != null) 'path': icon.path,
+};
 
 String prettyJson(Object? value) =>
     const JsonEncoder.withIndent('  ').convert(value);

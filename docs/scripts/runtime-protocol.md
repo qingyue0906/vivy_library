@@ -54,7 +54,7 @@
     "dir": "C:\\Users\\me\\AppData\\Roaming\\vivy_library\\scripts\\com.example.demo",
     "dataDir": "C:\\Users\\me\\AppData\\Roaming\\vivy_library\\scripts\\data\\com.example.demo\\data"
   },
-  "trigger": { "location": "grid" },
+  "trigger": { "location": "grid", "action": "default" },
   "library": {
     "root": "D:\\Library",
     "currentDir": "D:\\Library\\Anime",
@@ -122,6 +122,7 @@
 | `app` | `name`、`version`。 |
 | `script` | `id`、`version`、`dir`（脚本包目录，只读视角）、`dataDir`（可写持久化目录，已在启动前创建）。 |
 | `trigger.location` | `toolbar`、`grid` 或 `filePanel`。 |
+| `trigger.action` | 本次触发的动作 id（`script.json` 的 `actions[].id`）。`schemaVersion: 1` 的旧脚本没有动作声明，固定为 `"default"`。 |
 | `library` | `root`（当前资源库根目录，未打开资源库时可为空字符串）、`currentDir`（见下）、`isSnapshot`。 |
 | `target` | 本次调用的操作目标，见下。 |
 | `selection` | 调用时界面选择快照：`grid` 包含项目/目录/直属文件；`filePanel` 包含当前目录和选中条目。 |
@@ -206,14 +207,38 @@ root = ctx["library"]["root"]
 data_dir = ctx["script"]["dataDir"]
 params = ctx["params"]
 
+trigger = ctx["trigger"] if isinstance(ctx.get("trigger"), dict) else {}
+location = trigger.get("location", "")
+action = trigger.get("action", "default")
 kind = ctx["target"]["kind"]
-if ctx["trigger"]["location"] == "toolbar":
+if location == "toolbar":
     # 右上角按钮触发：目标为空，用 selection 判断用户当前选中了什么
     files = [e["path"] for e in ctx["selection"]["filePanel"]["entries"] if not e["isDir"]]
 else:
     # 菜单触发：一次拿到全部选中目标
     paths = ctx["target"]["paths"]
 ```
+
+### 多动作脚本的分派
+
+`schemaVersion: 2` 的脚本通常按 `trigger.action` 分派功能；同一个脚本的每个动作可能有不同的表单、运行方式和菜单文字，但应用只启动一次进程、只传入一份上下文：
+
+```python
+trigger = ctx["trigger"]
+action = trigger.get("action", "default")
+if trigger["location"] == "toolbar" and action == "manage":
+    open_manager_gui()
+elif action == "add":
+    add_to_list(ctx["target"])
+elif action == "remove":
+    remove_from_list(ctx["target"])
+else:
+    # 兼容旧菜单或未知动作
+    sys.exit(2)
+```
+
+- 动作的 `label`（或位置级覆盖标题）会作为参数表单标题、结果窗口标题展示；脚本名仍显示在管理页与导出文件名。
+- 参数表单值与运行方式来自触发的动作（动作未写时继承脚本级 `inputs` / `execution`）。
 
 ## 输出、退出码与取消
 

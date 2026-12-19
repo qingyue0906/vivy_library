@@ -69,6 +69,7 @@ class ScriptLauncher {
     InstalledScript script, {
     required ScriptMenuLocation location,
     required ScriptTargetData target,
+    ScriptAction? action,
   }) async {
     if (state.isSnapshotMode) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -106,15 +107,17 @@ class ScriptLauncher {
     }
     if (!context.mounted) return;
 
-    var params = <String, dynamic>{};
     final manifest = script.manifest;
-    if (manifest.inputs.isNotEmpty) {
+    final resolvedAction = action ?? manifest.effectiveActions.first;
+    final actionLabel = resolvedAction.label.resolve(Strings.languageTag);
+    var params = <String, dynamic>{};
+    if (resolvedAction.inputs.isNotEmpty) {
       final result = await showDialog<Map<String, dynamic>>(
         context: context,
         barrierDismissible: false,
         builder: (_) => ScriptInputsDialog(
-          scriptName: manifest.displayName(Strings.languageTag),
-          inputs: manifest.inputs,
+          scriptName: actionLabel,
+          inputs: resolvedAction.inputs,
           language: Strings.languageTag,
         ),
       );
@@ -137,16 +140,17 @@ class ScriptLauncher {
       language: Strings.languageTag,
       appVersion: await _appVersion(),
       invocationId: _uuid.v4(),
+      actionId: resolvedAction.id,
     );
     final contextJson = jsonEncode(contextMap);
-    final runMode = switch (manifest.executionMode) {
+    final runMode = switch (resolvedAction.executionMode) {
       ScriptExecMode.result => ScriptRunMode.result,
       ScriptExecMode.terminal => ScriptRunMode.terminal,
       ScriptExecMode.silent => ScriptRunMode.silent,
     };
     final request = ScriptExecutionRequest(
       scriptId: script.id,
-      scriptName: manifest.displayName(Strings.languageTag),
+      scriptName: actionLabel,
       scriptVersion: script.version,
       runtime: runtimeRefOf(resolved),
       packageDir: script.packageDir,

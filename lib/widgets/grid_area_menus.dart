@@ -60,9 +60,9 @@ extension _GridAreaMenus on _GridAreaState {
           scriptService: scriptService,
           location: ScriptMenuLocation.grid,
           targetKind: ScriptTargetKind.dir,
-          onRun: (script) => launchScript(
+          onRun: (item) => launchScript(
             context,
-            script,
+            item,
             ScriptTargetData(
               kind: ScriptTargetKind.dir,
               folders: selectedFolders
@@ -132,9 +132,9 @@ extension _GridAreaMenus on _GridAreaState {
           itemTypes: selectedItems
               .map((i) => state.effectiveInfo(i).type.toLowerCase())
               .toList(),
-          onRun: (script) => launchScript(
+          onRun: (item) => launchScript(
             context,
-            script,
+            item,
             ScriptTargetData(
               kind: ScriptTargetKind.item,
               items: selectedItems
@@ -310,9 +310,9 @@ extension _GridAreaMenus on _GridAreaState {
           location: ScriptMenuLocation.grid,
           targetKind: ScriptTargetKind.file,
           fileExtensions: [file.extension],
-          onRun: (script) => launchScript(
+          onRun: (item) => launchScript(
             context,
-            script,
+            item,
             ScriptTargetData(
               kind: ScriptTargetKind.file,
               files: [ScriptContextBuilder.directFilePayload(state, file)],
@@ -325,14 +325,15 @@ extension _GridAreaMenus on _GridAreaState {
 
   void launchScript(
     BuildContext context,
-    InstalledScript script,
+    ScriptMenuItem item,
     ScriptTargetData target,
   ) {
     ScriptLauncher(service: scriptService, state: state).launch(
       context,
-      script,
+      item.script,
       location: ScriptMenuLocation.grid,
       target: target,
+      action: item.action,
     );
   }
 

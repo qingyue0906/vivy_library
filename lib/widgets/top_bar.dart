@@ -278,9 +278,9 @@ class TopBar extends StatelessWidget {
     final pos = box.localToGlobal(Offset(0, box.size.height + 2));
     final metrics = AppContextMenuMetrics.compact(c);
     final language = Strings.languageTag;
-    final scripts = state.isSnapshotMode
-        ? const <InstalledScript>[]
-        : scriptService.scriptsForMenu(
+    final items = state.isSnapshotMode
+        ? const <ScriptMenuItem>[]
+        : scriptService.menuItemsForMenu(
             location: ScriptMenuLocation.toolbar,
             language: language,
           );
@@ -293,7 +293,7 @@ class TopBar extends StatelessWidget {
           label: Strings.t('scriptSnapshotDisabled'),
         ),
       );
-    } else if (scripts.isEmpty) {
+    } else if (items.isEmpty) {
       children.add(
         appContextMenuDisabledItem(
           metrics: metrics,
@@ -313,23 +313,24 @@ class TopBar extends StatelessWidget {
         );
       }
     } else {
-      for (final script in scripts) {
+      for (final item in items) {
         children.add(
           appContextMenuItem(
             metrics: metrics,
             iconWidget: ScriptIcon(
-              icon: script.manifest.icon,
-              packageDir: script.packageDir,
+              icon: item.icon,
+              packageDir: item.script.packageDir,
               size: metrics.iconSize,
             ),
-            label: script.manifest.displayName(language),
-            tooltip: script.manifest.displayDescription(language),
+            label: item.label(language),
+            tooltip: item.description(language),
             onPressed: () {
               ScriptLauncher(service: scriptService, state: state).launch(
                 buttonContext,
-                script,
+                item.script,
                 location: ScriptMenuLocation.toolbar,
                 target: const ScriptTargetData(),
+                action: item.action,
               );
             },
           ),

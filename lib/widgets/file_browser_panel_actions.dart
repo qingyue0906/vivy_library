@@ -137,7 +137,7 @@ extension _FileBrowserActions on _FileBrowserPanelState {
             location: ScriptMenuLocation.filePanel,
             targetKind: ScriptTargetKind.file,
             fileExtensions: paths.map(_extensionOf).toList(),
-            onRun: (script) => _launchScript(context, script, paths),
+            onRun: (item) => _launchScript(context, item, paths),
           ),
         if (isBatch) ...[
           appContextMenuDivider(context, metrics),
@@ -170,16 +170,18 @@ extension _FileBrowserActions on _FileBrowserPanelState {
 
   void _launchScript(
     BuildContext context,
-    InstalledScript script,
+    ScriptMenuItem item,
     List<String> paths,
   ) {
     final entries = paths
-        .map((path) => ScriptContextBuilder.filePayloadFromPath(
-              widget.state,
-              path,
-              nameOverride: _baseName(path),
-              isDirOverride: false,
-            ))
+        .map(
+          (path) => ScriptContextBuilder.filePayloadFromPath(
+            widget.state,
+            path,
+            nameOverride: _baseName(path),
+            isDirOverride: false,
+          ),
+        )
         .toList();
     final target = ScriptTargetData(
       kind: ScriptTargetKind.file,
@@ -188,14 +190,12 @@ extension _FileBrowserActions on _FileBrowserPanelState {
       panelEntries: entries,
       currentDirOverride: _currentDir,
     );
-    ScriptLauncher(
-      service: widget.scriptService,
-      state: widget.state,
-    ).launch(
+    ScriptLauncher(service: widget.scriptService, state: widget.state).launch(
       context,
-      script,
+      item.script,
       location: ScriptMenuLocation.filePanel,
       target: target,
+      action: item.action,
     );
   }
 

@@ -134,6 +134,7 @@ class ScriptContextBuilder {
     required String language,
     required String appVersion,
     required String invocationId,
+    String actionId = 'default',
   }) {
     final root = state.currentRootPath;
     final isFilePanel = location == ScriptMenuLocation.filePanel;
@@ -146,21 +147,18 @@ class ScriptContextBuilder {
     final isMenuTrigger = location != ScriptMenuLocation.toolbar;
     final groupItems = isMenuTrigger
         ? target.items
-        : state.selectedItems
-            .map((i) => itemPayload(state, i))
-            .toList();
+        : state.selectedItems.map((i) => itemPayload(state, i)).toList();
     final groupFolders = isMenuTrigger
         ? target.folders
-        : state.selectedFolders
-            .map((f) => folderPayload(state, f))
-            .toList();
+        : state.selectedFolders.map((f) => folderPayload(state, f)).toList();
     final groupFiles = isMenuTrigger
         ? target.files
         : (state.selectedFile != null
-            ? [directFilePayload(state, state.selectedFile!)]
-            : const <Map<String, dynamic>>[]);
+              ? [directFilePayload(state, state.selectedFile!)]
+              : const <Map<String, dynamic>>[]);
 
-    final panelEntries = target.panelEntries ??
+    final panelEntries =
+        target.panelEntries ??
         state.selectedBrowserPaths
             .map((path) => filePayloadFromPath(state, path))
             .toList();
@@ -169,7 +167,9 @@ class ScriptContextBuilder {
     for (final list in [target.items, target.folders, target.files]) {
       for (final m in list) {
         final path = m['path'];
-        if (path is String && !targetPaths.contains(path)) targetPaths.add(path);
+        if (path is String && !targetPaths.contains(path)) {
+          targetPaths.add(path);
+        }
       }
     }
 
@@ -177,17 +177,14 @@ class ScriptContextBuilder {
       'protocolVersion': 1,
       'invocationId': invocationId,
       'language': language,
-      'app': {
-        'name': 'Vivy Library',
-        'version': appVersion,
-      },
+      'app': {'name': 'Vivy Library', 'version': appVersion},
       'script': {
         'id': manifest.id,
         'version': manifest.version,
         'dir': manifest.packageDir ?? '',
         'dataDir': dataDir,
       },
-      'trigger': {'location': location.name},
+      'trigger': {'location': location.name, 'action': actionId},
       'library': {
         'root': root,
         'currentDir': currentDir,

@@ -66,7 +66,8 @@ else:
 
 - **一个脚本 = 一个文件夹**，文件夹名必须等于 `script.json` 的 `id`。
 - 应用每次触发只启动脚本 **一次**，所有目标都在 stdin JSON 中传入。不要再假设应用会对每个路径启动一次进程。
-- 运行方式由 `script.json` 的 `execution.mode` 决定，管理界面不能修改：
+- `schemaVersion: 2` 的脚本用 `actions` 声明任意多个动作：每个动作有独立标题/图标/说明/参数表单/运行方式，可注册到任意多个位置，同一动作在不同位置还能用注册项的 `label` 覆盖文字。触发时脚本从 `ctx["trigger"]["action"]` 得知点了哪个动作。`schemaVersion: 1` 的顶层 `menus` 旧写法继续兼容（隐式动作 `default`）。详见 [package-format.md](package-format.md) 与 [menus.md](menus.md)。
+- 运行方式由 `script.json` 的 `execution.mode` 决定，管理界面不能修改（`schemaVersion: 2` 的动作可用自己的 `execution` 覆盖）：
   - `result`：结果窗口实时显示 stdout/stderr、退出码和耗时，可取消；
   - `terminal`：打开独立控制台窗口；
   - `silent`：成功不打扰，失败弹出提示并可查看详情。

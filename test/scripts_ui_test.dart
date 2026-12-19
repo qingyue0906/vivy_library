@@ -40,20 +40,26 @@ void main() {
     await tester.runAsync(() async {
       final src = Directory(p.join(temp.path, 'src', 'com.example.ui-demo'));
       await src.create(recursive: true);
-      await File(p.join(src.path, 'script.json')).writeAsString(jsonEncode({
-        'schemaVersion': 1,
-        'id': 'com.example.ui-demo',
-        'version': '1.2.3',
-        'name': {'zh-Hans': '界面测试脚本', 'en': 'UI Demo'},
-        'description': {'zh-Hans': '用于界面渲染测试'},
-        'entry': 'main.py',
-        'execution': {'mode': 'silent'},
-        'menus': [
-          {'location': 'toolbar'},
-          {'location': 'grid', 'target': 'item', 'type': 'video'},
-          {'location': 'filePanel', 'target': 'file', 'extensions': ['mp4']},
-        ],
-      }));
+      await File(p.join(src.path, 'script.json')).writeAsString(
+        jsonEncode({
+          'schemaVersion': 1,
+          'id': 'com.example.ui-demo',
+          'version': '1.2.3',
+          'name': {'zh-Hans': '界面测试脚本', 'en': 'UI Demo'},
+          'description': {'zh-Hans': '用于界面渲染测试'},
+          'entry': 'main.py',
+          'execution': {'mode': 'silent'},
+          'menus': [
+            {'location': 'toolbar'},
+            {'location': 'grid', 'target': 'item', 'type': 'video'},
+            {
+              'location': 'filePanel',
+              'target': 'file',
+              'extensions': ['mp4'],
+            },
+          ],
+        }),
+      );
       await File(p.join(src.path, 'main.py')).writeAsString('print("hi")\n');
       final plan = await service.prepareImport(src.path);
       await service.commitImport(plan);
@@ -94,17 +100,19 @@ void main() {
     await tester.runAsync(() async {
       final src = Directory(p.join(temp.path, 'src', 'com.example.topbar'));
       await src.create(recursive: true);
-      await File(p.join(src.path, 'script.json')).writeAsString(jsonEncode({
-        'schemaVersion': 1,
-        'id': 'com.example.topbar',
-        'version': '1.0.0',
-        'name': {'zh-Hans': '工具栏脚本'},
-        'entry': 'main.py',
-        'execution': {'mode': 'result'},
-        'menus': [
-          {'location': 'toolbar'},
-        ],
-      }));
+      await File(p.join(src.path, 'script.json')).writeAsString(
+        jsonEncode({
+          'schemaVersion': 1,
+          'id': 'com.example.topbar',
+          'version': '1.0.0',
+          'name': {'zh-Hans': '工具栏脚本'},
+          'entry': 'main.py',
+          'execution': {'mode': 'result'},
+          'menus': [
+            {'location': 'toolbar'},
+          ],
+        }),
+      );
       await File(p.join(src.path, 'main.py')).writeAsString('print(1)\n');
       final plan = await service.prepareImport(src.path);
       await service.commitImport(plan);
@@ -211,5 +219,99 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
     expect(result, {'name': 'hello', 'count': 2, 'flag': false, 'mode': 'b'});
+  });
+
+  testWidgets('schemaVersion 2：工具栏按动作/位置覆盖显示，设置页列出动作与徽章', (tester) async {
+    await tester.runAsync(() async {
+      final src = Directory(p.join(temp.path, 'src', 'com.example.multi-ui'));
+      await src.create(recursive: true);
+      await File(p.join(src.path, 'script.json')).writeAsString(
+        jsonEncode({
+          'schemaVersion': 2,
+          'id': 'com.example.multi-ui',
+          'version': '2.0.0',
+          'name': {'zh-Hans': '多动作界面'},
+          'entry': 'main.py',
+          'execution': {'mode': 'silent'},
+          'actions': [
+            {
+              'id': 'first',
+              'label': {'zh-Hans': '动作甲'},
+              'menus': [
+                {
+                  'location': 'toolbar',
+                  'label': {'zh-Hans': '工具栏甲'},
+                },
+                {'location': 'grid', 'target': 'item'},
+              ],
+            },
+            {
+              'id': 'second',
+              'label': {'zh-Hans': '动作乙'},
+              'menus': [
+                {'location': 'toolbar'},
+                {'location': 'filePanel', 'target': 'file'},
+              ],
+            },
+          ],
+        }),
+      );
+      await File(p.join(src.path, 'main.py')).writeAsString('print(1)\n');
+      final plan = await service.prepareImport(src.path);
+      await service.commitImport(plan);
+      // 指向不存在的自定义路径，避免设置页触发真实 Python 探针的定时器。
+      await service.runtimes.selectCustom(
+        p.join(temp.path, 'missing-python.exe'),
+      );
+    });
+
+    final libraryState = LibraryState();
+    final search = TextEditingController();
+    addTearDown(() {
+      libraryState.dispose();
+      search.dispose();
+    });
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SizedBox(
+            width: 800,
+            child: TopBar(
+              state: libraryState,
+              scriptService: service,
+              searchController: search,
+              onSettingsTap: () {},
+              onManageScriptsTap: () {},
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await tester.tap(find.byTooltip('脚本'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text('工具栏甲'), findsOneWidget);
+    expect(find.text('动作乙'), findsOneWidget);
+    expect(find.text('多动作界面'), findsNothing);
+
+    tester.view.physicalSize = const Size(1100, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: ScriptsSettingsView(scriptService: service)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text('多动作界面'), findsOneWidget);
+    expect(find.text('动作甲'), findsOneWidget);
+    expect(find.text('动作乙'), findsOneWidget);
+    expect(find.text('网格菜单 · 项目'), findsOneWidget);
+    expect(find.text('文件面板菜单 · 文件'), findsOneWidget);
+    expect(find.text('右上角菜单'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
   });
 }
